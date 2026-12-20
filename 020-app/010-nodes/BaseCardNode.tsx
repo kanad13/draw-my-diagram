@@ -15,8 +15,11 @@ export type AppNode = Node<FlowNodeData>;
 export function BaseCardNode({ data, selected }: NodeProps<AppNode>) {
   const [hovered, setHovered] = useState(false);
   const toneStyle = getToneStyle(data.tone);
-  const hasSideLabel = (data.handles ?? []).some(
-    (h) => (h.kind === 'labeled' || h.kind === 'button') && (h.position === 'left' || h.position === 'right')
+  const hasLeftLabel = (data.handles ?? []).some(
+    (h) => (h.kind === 'labeled' || h.kind === 'button') && h.position === 'left'
+  );
+  const hasRightLabel = (data.handles ?? []).some(
+    (h) => (h.kind === 'labeled' || h.kind === 'button') && h.position === 'right'
   );
   const hasBottomLabel = (data.handles ?? []).some(
     (h) => (h.kind === 'labeled' || h.kind === 'button') && h.position === 'bottom'
@@ -39,7 +42,8 @@ export function BaseCardNode({ data, selected }: NodeProps<AppNode>) {
         <div
           className={[
             'flex h-full flex-col justify-between gap-1.5',
-            hasSideLabel ? 'px-4 pr-14' : 'px-3',
+            hasLeftLabel ? 'pl-14' : 'pl-3',
+            hasRightLabel ? 'pr-14' : 'pr-3',
             hasTopLabel ? 'pt-6' : 'pt-2.5',
             hasBottomLabel ? 'pb-6' : 'pb-2.5',
           ].join(' ')}

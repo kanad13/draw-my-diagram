@@ -139,8 +139,8 @@ function validateDiagram(fileName) {
     if (!NODE_KINDS.has(node.kind)) errors.push(`${ctx}: invalid kind "${node.kind}"`);
     if (typeof node.title !== 'string' || node.title.trim().length === 0 || node.title.length > 64) {
       errors.push(`${ctx}: title must be 1-64 chars`);
-    } else if (node.kind === 'baseCard' && node.title.trim().split(/\s+/).length > 8) {
-      errors.push(`${ctx}: baseCard title exceeds 8 words`);
+    } else if (node.kind !== 'labeledGroup' && node.title.trim().split(/\s+/).length > 8) {
+      errors.push(`${ctx}: title exceeds 8 words`);
     }
     if (node.subtitle !== undefined && (typeof node.subtitle !== 'string' || node.subtitle.length > 80)) {
       errors.push(`${ctx}: subtitle must be <= 80 chars`);
@@ -243,6 +243,7 @@ function validateDiagram(fileName) {
     }
   }
 
+  // Validate parentId references, cycles, group nesting depth (<= 2 groups), and child JSON bounds.
   for (const node of doc.nodes) {
     if (!node.parentId) continue;
     const ctx = `${fileName} node "${node.id}"`;
@@ -253,10 +254,53 @@ function validateDiagram(fileName) {
     const parent = nodeMap.get(node.parentId);
     if (!parent) {
       errors.push(`${ctx}: parentId "${node.parentId}" does not exist`);
-    } else if (parent.kind !== 'labeledGroup') {
+      continue;
+    }
+    if (parent.kind !== 'labeledGroup') {
       errors.push(`${ctx}: parentId "${node.parentId}" must reference a labeledGroup`);
-    } else if (parent.parentId) {
-      errors.push(`${ctx}: nesting depth exceeds maximum of 2 (${node.id} -> ${parent.id} -> ${parent.parentId})`);
+      continue;
+    }
+
+    // Walk ancestor groups to detect cycles and enforce max 2 nested labeledGroup levels.
+    const visited = new Set([node.id]);
+    let cursor = parent;
+    let groupDepth = 1;
+    let cycleFound = false;
+    while (cursor?.parentId) {
+      if (visited.has(cursor.id)) {
+        cycleFound = true;
+        break;
+      }
+      visited.add(cursor.id);
+      const next = nodeMap.get(cursor.parentId);
+      if (!next) break;
+      if (next.kind === 'labeledGroup') groupDepth += 1;
+      cursor = next;
+    }
+    if (cycleFound) {
+      errors.push(`${ctx}: parentId cycle detected`);
+    } else if (groupDepth > 2) {
+      errors.push(`${ctx}: labeledGroup nesting depth ${groupDepth} exceeds maximum of 2 (allow outerGroup -> innerGroup -> leaf)`);
+    }
+
+    // Catch JSON child-bounds escaping parent group (extent: 'parent' masks this at runtime).
+    if (
+      node.position &&
+      typeof node.width === 'number' &&
+      typeof node.height === 'number' &&
+      typeof parent.width === 'number' &&
+      typeof parent.height === 'number'
+    ) {
+      if (
+        node.position.x < 0 ||
+        node.position.y < 0 ||
+        node.position.x + node.width > parent.width + 1 ||
+        node.position.y + node.height > parent.height + 1
+      ) {
+        errors.push(
+          `${ctx}: child bounds (${node.position.x},${node.position.y} ${node.width}x${node.height}) exceed parent "${parent.id}" (${parent.width}x${parent.height})`
+        );
+      }
     }
   }
 
@@ -301,6 +345,13 @@ function validateDiagram(fileName) {
     }
     if (edge.kind === 'edgeWithButton' && !edge.details) {
       errors.push(`${ctx}: edgeWithButton requires details`);
+    }
+    if (edge.kind === 'edgeWithNodeData' && src && tgt) {
+      const srcHasData = Boolean(src.metric || (src.status && src.status !== 'none'));
+      const tgtHasData = Boolean(tgt.metric || (tgt.status && tgt.status !== 'none'));
+      if (!srcHasData || !tgtHasData) {
+        errors.push(`${ctx}: edgeWithNodeData requires both source "${src.id}" and target "${tgt.id}" to define metric or non-none status`);
+      }
     }
     checkDetails(edge.details, ctx);
 

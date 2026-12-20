@@ -57,7 +57,17 @@
         "kind": { "type": "string", "enum": ["base", "labeled", "button"] },
         "label": { "type": "string", "maxLength": 18 },
         "actionNote": { "type": "string", "maxLength": 400 }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "labeled" } }, "required": ["kind"] },
+          "then": { "required": ["label"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "button" } }, "required": ["kind"] },
+          "then": { "required": ["actionNote"] }
+        }
+      ]
     },
     "appendix": {
       "type": "object",
@@ -133,7 +143,13 @@
           }
         },
         "pinned": { "type": "boolean" }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "databaseSchema" } }, "required": ["kind"] },
+          "then": { "required": ["fields"] }
+        }
+      ]
     },
     "edge": {
       "type": "object",
@@ -155,7 +171,16 @@
         "dashed": { "type": "boolean" },
         "durationSec": { "type": "number", "minimum": 0.6, "maximum": 10 },
         "details": { "$ref": "#/$defs/details" }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "edgeWithButton" } }, "required": ["kind"] },
+          "then": {
+            "required": ["details"],
+            "anyOf": [{ "required": ["buttonLabel"] }, { "required": ["label"] }]
+          }
+        }
+      ]
     }
   }
 }

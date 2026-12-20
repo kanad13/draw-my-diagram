@@ -160,6 +160,8 @@ async function main() {
         return { boxMap, groupLabelMap, appendixRects };
       }, doc.nodes);
 
+      const diagramErrors = [];
+
       // Sibling overlap check (nodes sharing same parentId).
       for (let i = 0; i < doc.nodes.length; i++) {
         for (let j = i + 1; j < doc.nodes.length; j++) {
@@ -170,7 +172,7 @@ async function main() {
           const rb = geom.boxMap[b.id];
           if (!ra || !rb) continue;
           if (rectsOverlap(ra, rb)) {
-            errors.push(`${doc.id}: sibling overlap between "${a.id}" and "${b.id}"`);
+            diagramErrors.push(`${doc.id}: sibling overlap between "${a.id}" and "${b.id}"`);
           }
         }
       }
@@ -183,7 +185,7 @@ async function main() {
           if (other.kind === 'labeledGroup') continue;
           const ro = geom.boxMap[other.id];
           if (ro && rectsOverlap(ap.rect, ro)) {
-            errors.push(`${doc.id}: appendix on "${ap.nodeId}" overlaps node "${other.id}"`);
+            diagramErrors.push(`${doc.id}: appendix on "${ap.nodeId}" overlaps node "${other.id}"`);
           }
         }
       }
@@ -195,12 +197,19 @@ async function main() {
         const rp = geom.boxMap[child.parentId];
         if (!rc || !rp) continue;
         if (rc.left < rp.left - 2 || rc.right > rp.right + 2 || rc.top < rp.top - 2 || rc.bottom > rp.bottom + 2) {
-          errors.push(`${doc.id}: child "${child.id}" extends outside group "${child.parentId}"`);
+          diagramErrors.push(`${doc.id}: child "${child.id}" extends outside group "${child.parentId}"`);
         }
         const rl = geom.groupLabelMap[child.parentId];
         if (rl && rectsOverlap(rc, rl)) {
-          errors.push(`${doc.id}: child "${child.id}" overlaps corner label of group "${child.parentId}"`);
+          diagramErrors.push(`${doc.id}: child "${child.id}" overlaps corner label of group "${child.parentId}"`);
         }
+      }
+
+      // Skip click assertions when geometry fails so overlap errors report immediately without 30s timeouts.
+      if (diagramErrors.length > 0) {
+        errors.push(...diagramErrors);
+        console.log(`visual check failed geometry for ${doc.id} -> ${path.relative(ROOT, snapPath)}`);
+        continue;
       }
 
       // Interactive control checks: click first non-group node to confirm DetailDrawer opens.

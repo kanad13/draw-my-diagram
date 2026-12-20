@@ -17,10 +17,38 @@ const NODE_GAP = 72;
 const LAYER_GAP = 165; // Reserves room for EdgeWithNodeData badges and EdgeWithButton pills.
 const APPENDIX_EXTRA_PAD = 32;
 
+function getHandlePadding(handles) {
+  const sideCounts = { left: 0, right: 0, top: 0, bottom: 0 };
+  let hasLeftLabel = false;
+  let hasRightLabel = false;
+  let hasTopOrBottomLabel = false;
+  for (const h of handles) {
+    sideCounts[h.position] = (sideCounts[h.position] ?? 0) + 1;
+    if ((h.kind === 'labeled' || h.kind === 'button') && h.position === 'left') {
+      hasLeftLabel = true;
+    }
+    if ((h.kind === 'labeled' || h.kind === 'button') && h.position === 'right') {
+      hasRightLabel = true;
+    }
+    if ((h.kind === 'labeled' || h.kind === 'button') && (h.position === 'top' || h.position === 'bottom')) {
+      hasTopOrBottomLabel = true;
+    }
+  }
+  return {
+    sideCounts,
+    extraWidth: (hasLeftLabel ? 56 : 0) + (hasRightLabel ? 56 : 0),
+    extraHeight: hasTopOrBottomLabel ? 22 : 0,
+    handleHeight: 40 + Math.max(sideCounts.left, sideCounts.right, 1) * 30,
+  };
+}
+
 function estimateNodeSize(node) {
   if (node.kind === 'labeledGroup') {
     return { width: node.width ?? 420, height: node.height ?? 240 };
   }
+
+  const handles = node.handles ?? [];
+  const hp = getHandlePadding(handles);
 
   if (node.kind === 'databaseSchema') {
     const fields = node.fields ?? [];
@@ -28,37 +56,23 @@ function estimateNodeSize(node) {
       (max, f) => Math.max(max, f.name.length + f.type.length),
       Math.max(node.title.length, (node.subtitle ?? '').length * 0.65)
     );
-    const width = Math.max(272, Math.min(360, 110 + maxFieldLen * 7));
+    const width = Math.max(272, Math.min(380, 110 + maxFieldLen * 7)) + hp.extraWidth;
     const headerH = node.subtitle ? 58 : 42;
-    const height = headerH + fields.length * 28 + 6;
+    const height = Math.max(headerH + fields.length * 28 + 6 + hp.extraHeight, handles.length > 0 ? hp.handleHeight : 0);
     return { width: Math.round(width), height: Math.round(height) };
   }
 
   if (node.kind === 'placeholder') {
-    return { width: 224, height: node.subtitle ? 92 : 76 };
+    const width = 224 + hp.extraWidth;
+    const height = Math.max((node.subtitle ? 92 : 76) + hp.extraHeight, handles.length > 0 ? hp.handleHeight : 0);
+    return { width: Math.round(width), height: Math.round(height) };
   }
 
   // baseCard sizing scales with handle density, subtitle, and metric line.
-  const handles = node.handles ?? [];
-  const sideCounts = { left: 0, right: 0, top: 0, bottom: 0 };
-  let hasRightLabel = false;
-  let hasTopOrBottomLabel = false;
-  for (const h of handles) {
-    sideCounts[h.position] = (sideCounts[h.position] ?? 0) + 1;
-    if ((h.kind === 'labeled' || h.kind === 'button') && (h.position === 'right' || h.position === 'left')) {
-      hasRightLabel = true;
-    }
-    if ((h.kind === 'labeled' || h.kind === 'button') && (h.position === 'top' || h.position === 'bottom')) {
-      hasTopOrBottomLabel = true;
-    }
-  }
-  const maxVerticalHandles = Math.max(sideCounts.left, sideCounts.right, 1);
-  const baseHeight = 68 + (node.subtitle ? 26 : 0) + (node.metric ? 22 : 0) + (hasTopOrBottomLabel ? 22 : 0);
-  const handleHeight = 40 + maxVerticalHandles * 30;
-  const height = Math.max(baseHeight, handleHeight);
+  const baseHeight = 68 + (node.subtitle ? 26 : 0) + (node.metric ? 22 : 0) + hp.extraHeight;
+  const height = Math.max(baseHeight, hp.handleHeight);
 
-  const labelPad = hasRightLabel ? 84 : 0;
-  const width = Math.max(240, Math.min(350, 148 + node.title.length * 4.5 + labelPad));
+  const width = Math.max(240, Math.min(350, 148 + node.title.length * 4.5 + hp.extraWidth));
   return { width: Math.round(width), height: Math.round(height) };
 }
 
@@ -207,13 +221,25 @@ async function layoutDiagram(filePath) {
     };
   });
 
-  // Expand unpinned or undersized groups if any pinned child falls outside its parent group box.
+  // Expand unpinned parent groups when a pinned child (plus its appendix margins) exceeds group bounds.
   const byId = new Map(updatedNodes.map((n) => [n.id, n]));
   for (const node of updatedNodes) {
     if (!node.parentId) continue;
     const parent = byId.get(node.parentId);
-    if (!parent) continue;
+    if (!parent || parent.pinned) continue;
     const margin = getAppendixMargin(node);
+    const minX = node.position.x - margin.left;
+    const minY = node.position.y - margin.top;
+    if (minX < GROUP_PAD_SIDE) {
+      const shiftX = Math.round(GROUP_PAD_SIDE - minX);
+      if (!node.pinned) node.position.x += shiftX;
+      parent.width += shiftX;
+    }
+    if (minY < GROUP_PAD_TOP) {
+      const shiftY = Math.round(GROUP_PAD_TOP - minY);
+      if (!node.pinned) node.position.y += shiftY;
+      parent.height += shiftY;
+    }
     const neededW = node.position.x + node.width + margin.right + GROUP_PAD_SIDE;
     const neededH = node.position.y + node.height + margin.bottom + GROUP_PAD_BOTTOM;
     if (neededW > parent.width) parent.width = Math.round(neededW);

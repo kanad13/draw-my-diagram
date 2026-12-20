@@ -10,11 +10,19 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `030-diagrams/`.
 
 Follow these five steps in order for every new or edited diagram:
 
-1. Create or edit `030-diagrams/<NNN>-<kebab-name>.json` (increments of ten; `id` matches the filename stem, e.g., `030-ticket-management`).
+1. Create or edit `030-diagrams/<NNN>-<kebab-name>.json` (increments of ten; `id` must match the filename stem, pattern `^[0-9]{3}-[a-z0-9]+(-[a-z0-9]+)*$`).
 2. Add or update the diagram's one-line entry in [README.md](README.md).
 3. Run `npm run layout` to compute deterministic `(x, y)` coordinates, node sizes, and `labeledGroup` bounding boxes via offline `elkjs`.
 4. Run `npm run verify` to check structure, schema, single-file `vite build`, zero external requests, zero overlaps, and group containment.
 5. Open `.verify-artifacts/<diagram-id>.png` visually (read the image) and check readability, label collisions, and edge balance. Fix cramped labels or awkward branches in JSON, then re-run steps 3–4 until clean.
+
+## Identifiers and Top-Level Fields
+
+- **Document `id`:** Required, unique, matches filename stem (`^[0-9]{3}-[a-z0-9]+(-[a-z0-9]+)*$`, e.g., `030-ticket-management`).
+- **Document `title`:** Required, 2–64 characters.
+- **Document `subtitle`:** Optional, ≤120 characters (shown next to the dropdown switcher).
+- **Document `direction`:** Required, `"LR"` (left-to-right pipelines, escalation tiers, failover flows) or `"TB"` (top-down hierarchies).
+- **Node `id`, `parentId`, edge `id`:** Required lowercase kebab-case (`^[a-z0-9]+(-[a-z0-9]+)*$`). Node IDs and edge IDs must each be unique inside the diagram.
 
 ## Node Selection Matrix
 
@@ -28,25 +36,53 @@ Follow these five steps in order for every new or edited diagram:
 ### Group Rules (`labeledGroup`)
 
 - Assign child nodes using `"parentId": "<group-id>"`.
-- Never exceed nesting depth 2 (no group inside a group inside a group).
+- Maximum **2 nested group levels**: `outerGroup -> innerGroup -> leaf` is valid; a third nested group (`g3 -> g2 -> g1`) or any cycle fails `020-schema-check.mjs`.
 - Never connect an edge directly to a `labeledGroup`; always connect to concrete child nodes inside the group.
-- Use `"labelPosition": "top-left"` unless a visual conflict requires another corner.
+- Optional `"labelPosition"`: `"top-left"` (default), `"top-right"`, `"bottom-left"`, or `"bottom-right"`.
 
-## Node Utility Rules
+### Utility Support by Node Kind
 
-| Field | Use When | Length & Restraint Cap |
+Not every node kind renders every optional utility. Use only supported fields to avoid dead metadata:
+
+| Field | `baseCard` | `databaseSchema` | `placeholder` | `labeledGroup` |
+| :--- | :---: | :---: | :---: | :---: |
+| `subtitle`, `tag`, `tone`, `details` | Renders | Renders | Renders | Renders |
+| `status` | Renders | Renders | Ignored on card | Ignored on card |
+| `appendix` | Renders | Renders | Renders | Ignored on card |
+| `tooltip` | Renders (hover) | Renders (hover) | Renders (hover) | Ignored on card |
+| `metric` | Renders | Used by `edgeWithNodeData` & drawer (not shown on table card) | Ignored on card | Ignored on card |
+| `handles` | Renders (defaults to `in`/`out`) | Optional extra handles alongside field handles | Renders (defaults to `in`/`out`) | Ignored |
+| `fields` | Ignored | Required | Ignored | Ignored |
+| `labelPosition` | Ignored | Ignored | Ignored | Renders |
+
+## Copy Guidelines and Schema Hard Caps
+
+Keep diagrams scannable by aiming for the **recommended target**; `010-schema.json` and `020-schema-check.mjs` reject values exceeding the **enforced hard cap**.
+
+| Field | Recommended Target | Enforced Hard Cap |
 | :--- | :--- | :--- |
-| `status` | Node runtime/health state matters (`idle`, `active`, `loading`, `success`, `warning`, `error`). | Omit or `"none"` on neutral conceptual boxes. Reserve pulsing states (`active`, `warning`, `error`) for at most 40% of nodes. |
-| `appendix` | Short external callout pill attached outside one edge (`{ position, text }`, e.g., `"SLA 15m"`, `"RPO < 1m"`). | Max 20 characters (≤3 words). Prefer `top` or `bottom` positions in `LR` diagrams so pills never collide with horizontal edges. |
-| `tooltip` | Quick hover context explaining role or trigger without opening the drawer. | One concise sentence (≤120 characters). |
-| `metric` | Single quantitative badge on the card (`"p99 42ms"`, `"SLA 4h"`, `"99.95%"`). Also read automatically by `edgeWithNodeData`. | Max 20 characters. |
-| `details` | Full operational prose, SLAs, runbooks, owners, or failover criteria shown in the click drawer. | String or bullet array; put all long prose here instead of crowding `title` or `subtitle`. |
+| `doc.title` | 2–5 words | 2–64 chars |
+| `doc.subtitle` | ≤12 words | ≤120 chars |
+| `node.title` | ≤5 words | 1–64 chars; ≤8 words on non-group nodes |
+| `node.subtitle` | ≤8 words | ≤80 chars |
+| `node.tag` | 1–2 uppercase words (`AWS`, `L1`) | ≤16 chars |
+| `appendix.text` | ≤3 words (`SLA 15m`, `RPO < 1m`) | 1–40 chars |
+| `tooltip` | 1 short sentence | ≤160 chars |
+| `metric` | 1 short value (`p99 42ms`, `SLA 4h`) | ≤24 chars |
+| `handle.id` | Short slug (`ok`, `breach`) | 1–40 chars, unique per node |
+| `handle.label` | ≤12 chars | ≤18 chars (required on `labeled` handles) |
+| `handle.actionNote` | 1–2 sentences | ≤400 chars (required on `button` handles) |
+| `schemaField.name` / `type` | Snake-case column / short type | `name` 1–32 chars (unique per node); `type` 1–24 chars |
+| `edge.label` | 1–3 words | ≤28 chars |
+| `edge.buttonLabel` | ≤18 chars | ≤24 chars (`edgeWithButton` requires `buttonLabel` or `label`, plus `details`) |
+| `edge.durationSec` | `1.6`–`4.0` | `0.6`–`10` |
 
-### Card Copy Caps
+## Utility Guidance
 
-- `title`: Max 5 words (hard cap: 8 words enforced by `020-schema-check.mjs`).
-- `subtitle`: Max 8 words.
-- `tag`: Short uppercase monospace token (1–2 words, e.g., `AWS`, `L1`, `SCHEMA`, `FUTURE`).
+- **`status`:** Closed enum `none`, `idle`, `active`, `loading`, `success`, `warning`, `error`. Omit or set `"none"` on neutral conceptual boxes. Keep pulsing states (`active`, `warning`, `error`) to roughly 40% of nodes or fewer so motion stays calm.
+- **`appendix`:** External pill attached outside `{ position, text }`. Prefer `"top"` or `"bottom"` in `LR` diagrams so pills stay clear of horizontal edges.
+- **`tooltip`:** One-sentence hover note.
+- **`details`:** Non-empty string or non-empty string array rendered in the click drawer. Put runbooks, owners, SLAs, and failover criteria here instead of crowding card titles.
 
 ## Semantic Tone Palette
 
@@ -63,39 +99,48 @@ Choose only from the closed `tone` enum (`neutral`, `blue`, `emerald`, `amber`, 
 
 ## Handle Rules
 
-If a `baseCard` or `placeholder` omits `handles`, the viewer automatically renders one default `target` (`in`) and one default `source` (`out`) matching the diagram's `direction` (`LR`: left/right; `TB`: top/bottom).
+Each entry in `handles` is an object:
+
+```json
+{ "id": "ok", "type": "source", "position": "right", "kind": "labeled", "label": "resolved" }
+```
+
+- Required keys: `id` (unique per node), `type` (`"source"` | `"target"`), `position` (`"left"` | `"right"` | `"top"` | `"bottom"`).
+- Optional keys: `kind` (`"base"` default | `"labeled"` | `"button"`), `label`, `actionNote`.
+- If a `baseCard` or `placeholder` omits `handles`, the viewer creates default `in` (`target`) and `out` (`source`) handles matching `direction` (`LR`: left/right; `TB`: top/bottom).
 
 | Handle `kind` | Use When | Mandatory Rule |
 | :--- | :--- | :--- |
-| `base` | Single linear input or output port. | Default choice for simple pass-through connections. |
-| `labeled` | Node has 2+ outgoing or incoming branches (e.g., `ok`/`breach`, `read`/`write`, `yes`/`no`). | Mandatory when branching semantics differ; include short `label` (`<= 12` chars). |
-| `button` | Port triggers a notable policy, handoff, or escalation worth inspecting directly. | Always provide `actionNote` so clicking the button shows meaningful detail. |
+| `base` | Single linear input or output port. | Default choice for pass-through links. |
+| `labeled` | Node has 2+ outgoing or incoming branches (`ok`/`breach`, `read`/`write`). | `label` required; rendered inside the card edge. |
+| `button` | Port triggers a notable policy, handoff, or escalation worth inspecting directly. | `actionNote` required; optional short `label` (defaults to `+`). |
 
 ### Handle ID Matching (Strict)
 
-- Every `sourceHandle` on an edge must match an existing `id` in the source node's `handles` (or `<field.name>-out` for a `databaseSchema` field with `handle: "source"` or `"both"`, or `"out"` if the source omits `handles`).
-- Every `targetHandle` on an edge must match an existing `id` in the target node's `handles` (or `<field.name>-in` for a `databaseSchema` field with `handle: "target"` or `"both"`, or `"in"` if the target omits `handles`).
-- When a `databaseSchema` connects to other nodes, declare `handle: "target"`, `"source"`, or `"both"` on the specific field rows and reference `<field.name>-in` / `<field.name>-out` on the edge.
+- Every `sourceHandle` on an edge must match a `source` handle `id` on the source node (or `<field.name>-out` for a `databaseSchema` field with `handle: "source"` or `"both"`, or `"out"` if `handles` is omitted).
+- Every `targetHandle` on an edge must match a `target` handle `id` on the target node (or `<field.name>-in` for a `databaseSchema` field with `handle: "target"` or `"both"`, or `"in"` if `handles` is omitted).
 
 ## Edge Selection Matrix
 
-| Edge `kind` | Use When | Restraint & Required Rule |
+All edges accept optional `tone` (closed tone enum), `dashed` (`boolean`), `label`, and `details`.
+
+| Edge `kind` | Use When | Restraint & Enforced Rule |
 | :--- | :--- | :--- |
 | `standard` | Static dependency, ownership, fallback, or simple progression. | Default choice; add concise `label` when direction alone is unclear. |
-| `animatedSvg` | Live runtime traffic, active replication, or active escalation path. | Animate 20–45% of edges only—never every edge. Set `durationSec` between `1.6` and `4.0`. |
-| `edgeWithButton` | Connection carries an important rule, protocol, SLA, or failover policy. | Provide short `buttonLabel` (≤18 chars) plus concrete `details` explaining the rule. |
-| `edgeWithNodeData` | Reader benefits from seeing live endpoint handoff values (e.g., `metric` or `status`). | Use only when **both** source and target nodes define `metric` or non-`none` `status`. |
+| `animatedSvg` | Live runtime traffic, active replication, or active escalation path. | Keep roughly 20–45% of edges animated so motion stays meaningful; never animate every edge. |
+| `edgeWithButton` | Connection carries an important rule, protocol, SLA, or failover policy. | **Enforced:** requires `details` and at least one of `buttonLabel` or `label`. |
+| `edgeWithNodeData` | Reader benefits from seeing live endpoint handoff values (`metric` or `status`). | **Enforced:** both `source` and `target` nodes must define `metric` or non-`none` `status`. |
 
 ## Layout and Pinning Rules
 
-- Set `direction: "LR"` for left-to-right pipelines, escalation tiers, and multi-cloud failover flows; set `direction: "TB"` for top-down hierarchies.
 - Leave `position`, `width`, and `height` unset when adding new nodes, then run `npm run layout` so `elkjs` assigns deterministic spacing.
-- Set `"pinned": true` only when intentionally locking a manual coordinate tweak captured from `DevTools` → `Copy Positions`.
-- Never hand-edit overlapping coordinates to bypass `npm run layout`; adjust `handles`, `appendix.position`, or `direction` first.
+- For a cross-tier branch that would otherwise pass behind middle cards (like a policy bypass from an intake node to a far-right node), route its `sourceHandle` on `"bottom"` or `"top"` rather than `"right"`.
+- Set `"pinned": true` only when locking a manual coordinate captured from `DevTools` → `Copy Positions`.
+- Never place a child outside its parent `labeledGroup` box (`020-schema-check.mjs` checks raw JSON child bounds).
 
 ## Valid Reference Fixture
 
-See [020-smoke-fixture.json](020-smoke-fixture.json) for a compact working example using every node kind, utility, handle kind, and edge kind.
+See [020-smoke-fixture.json](020-smoke-fixture.json) for a compact working example exercising every node kind, utility, handle kind, and edge kind.
 
 ## Articulation
 

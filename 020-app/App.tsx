@@ -24,21 +24,36 @@ import { InteractionContext } from './interactionContext';
 import { getToneStyle } from './tones';
 
 function buildFlowGraph(doc: DiagramDocument): { nodes: AppNode[]; edges: AppEdge[] } {
-  // React Flow requires parent nodes to precede children when extent/parentId is set.
-  const orderedSpecs = [
-    ...doc.nodes.filter((n) => n.kind === 'labeledGroup'),
-    ...doc.nodes.filter((n) => n.kind !== 'labeledGroup'),
-  ];
+  // React Flow requires every ancestor to precede its descendants when parentId is set.
+  const byId = new Map(doc.nodes.map((n) => [n.id, n]));
+  const depthCache = new Map<string, number>();
+  const getDepth = (id: string, visiting = new Set<string>()): number => {
+    if (depthCache.has(id)) return depthCache.get(id)!;
+    if (visiting.has(id)) return 0;
+    visiting.add(id);
+    const parentId = byId.get(id)?.parentId;
+    const depth = parentId && byId.has(parentId) ? getDepth(parentId, visiting) + 1 : 0;
+    depthCache.set(id, depth);
+    return depth;
+  };
+  const orderedSpecs = [...doc.nodes].sort((a, b) => {
+    const dDiff = getDepth(a.id) - getDepth(b.id);
+    if (dDiff !== 0) return dDiff;
+    const aGroup = a.kind === 'labeledGroup' ? 0 : 1;
+    const bGroup = b.kind === 'labeledGroup' ? 0 : 1;
+    return aGroup - bGroup;
+  });
 
   const nodes: AppNode[] = orderedSpecs.map((spec) => {
     const isGroup = spec.kind === 'labeledGroup';
+    const depth = getDepth(spec.id);
     return {
       id: spec.id,
       type: spec.kind,
       position: spec.position ?? { x: 0, y: 0 },
       parentId: spec.parentId,
       extent: spec.parentId ? 'parent' : undefined,
-      zIndex: isGroup ? 0 : 2,
+      zIndex: isGroup ? depth : depth + 2,
       style: {
         width: spec.width ?? (isGroup ? 360 : 230),
         height: spec.height ?? (isGroup ? 200 : 96),
