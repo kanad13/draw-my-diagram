@@ -12,6 +12,7 @@ Read [AGENTS.md](AGENTS.md) before running or modifying [010-layout.mjs](010-lay
 
 - [AGENTS.md](AGENTS.md) — Scope guard and rules for offline scripts.
 - [010-layout.mjs](010-layout.mjs) — Deterministic offline `elkjs` layout pass that preserves `pinned: true` nodes.
+- [020-capture-doc-assets.mjs](020-capture-doc-assets.mjs) — Captures Retina PNG screenshots of `dist/index.html` into `010-docs/010-assets/`.
 
 ## How to Run and Extend
 

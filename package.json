@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "layout": "node 040-scripts/010-layout.mjs",
+    "capture:docs": "node 040-scripts/020-capture-doc-assets.mjs",
     "build": "tsc --noEmit && vite build",
     "check:structure": "node 090-tests/010-structure-check.mjs",
     "check:schema": "node 090-tests/020-schema-check.mjs",

@@ -1,18 +1,21 @@
-# Governance (`010-docs/`)
+# Documentation & Governance (`010-docs/`)
 
 ## Purpose
 
-Holds repository-wide governance records: the active forward-looking plan, baseline project context, and architectural decision records (ADRs).
+Holds user-facing documentation (illustrated user guide, local screenshots, and tool comparison) alongside repository governance records (active plan and design decisions).
 
 ## Start Here
 
-Read [010-plan.md](010-plan.md) for current milestone focus, then [020-decisions.md](020-decisions.md) for active constraints and design rules.
+New readers start with [030-user-guide.md](030-user-guide.md) and [040-tool-comparison.md](040-tool-comparison.md). Contributors and agents also read [010-plan.md](010-plan.md) and [020-decisions.md](020-decisions.md).
 
 ## Contents
 
 - [AGENTS.md](AGENTS.md) — Scope guard and rules for plan and decision records.
+- [010-assets/README.md](010-assets/README.md) — Local Retina PNG screenshots captured from `dist/index.html`.
 - [010-plan.md](010-plan.md) — Active milestone, acceptance checks, and next runnable action.
-- [020-decisions.md](020-decisions.md) — Fixed project context and active architectural decisions (`ADR-010`–`ADR-050`).
+- [020-decisions.md](020-decisions.md) — Fixed project context and active architectural decisions.
+- [030-user-guide.md](030-user-guide.md) — Illustrated guide for viewing, navigating, and authoring diagrams.
+- [040-tool-comparison.md](040-tool-comparison.md) — Fair steelman comparison against draw.io, Excalidraw, Mermaid/D2, and tldraw.
 
 ## Navigation
 

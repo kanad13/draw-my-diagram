@@ -4,7 +4,8 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `010-docs/`.
 
 ## Scope Guard
 
-- Keep only cross-repository governance records here (`010-plan.md`, `020-decisions.md`, and cross-repo governance docs). Never place domain content, source code, or test suites in `010-docs/`.
+- Keep only documentation (`030-user-guide.md`, `040-tool-comparison.md`, `010-assets/`) and cross-repository governance records (`010-plan.md`, `020-decisions.md`) here. Never place diagram JSON files, source code, or test suites in `010-docs/`.
+- Keep external-facing docs (`030-user-guide.md`, `040-tool-comparison.md`, root `README.md`) free of internal decision IDs (`ADR-*`) and internal meta-jargon.
 
 ## Rules for `010-plan.md`
 
