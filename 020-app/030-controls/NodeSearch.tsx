@@ -1,3 +1,9 @@
+/**
+ * Searchable dropdown control (`NodeSearch`) that jumps to and inspects nodes.
+ *
+ * Filters nodes by title, ID, tag, or subtitle, smoothly centers the viewport
+ * on the selected node, and opens its metadata inside `DetailDrawer`.
+ */
 import { useMemo, useState } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import type { DiagramNodeSpec } from '../types';

@@ -1,3 +1,9 @@
+/**
+ * Browser entry point mounting the DrawMyDiagram React application.
+ *
+ * Imports `styles.css` before rendering `<App />` so Tailwind utility classes
+ * and React Flow base styles apply on the initial frame.
+ */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';

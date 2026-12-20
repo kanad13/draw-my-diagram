@@ -24,6 +24,27 @@ Read [AGENTS.md](AGENTS.md) and [types.ts](types.ts) before changing any compone
 - [App.tsx](App.tsx) — Top bar, diagram switcher, React Flow canvas, controls, and drawers.
 - [styles.css](styles.css) — Tailwind CSS import, React Flow base CSS, and minimal keyframe animations.
 
+## Architecture and How to Extend
+
+Data flows strictly one way: `030-diagrams/*.json` → `diagramRegistry.ts` (eager build-time inline) → `App.tsx` (`buildFlowGraph` sorts ancestors before descendants) → React Flow `nodeTypes` / `edgeTypes` / controls / drawers.
+
+### Add a New Node Kind
+
+1. Add the enum value and optional fields to [types.ts](types.ts) and [../030-diagrams/010-schema.json](../030-diagrams/010-schema.json).
+2. Implement the component in [010-nodes/README.md](010-nodes/README.md) and register it in [010-nodes/index.ts](010-nodes/index.ts).
+3. Add sizing rules in [../040-scripts/010-layout.mjs](../040-scripts/010-layout.mjs), validation in [../090-tests/020-schema-check.mjs](../090-tests/020-schema-check.mjs), and selection guidance in [../030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md).
+
+### Add a New Edge Kind
+
+1. Add the enum value to [types.ts](types.ts) and [../030-diagrams/010-schema.json](../030-diagrams/010-schema.json).
+2. Implement the component in [020-edges/README.md](020-edges/README.md) and register it in [020-edges/index.ts](020-edges/index.ts).
+3. Add any conditional checks in [../090-tests/020-schema-check.mjs](../090-tests/020-schema-check.mjs) and usage rules in [../030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md).
+
+### Add a New Control or Panel
+
+1. Build the component in [030-controls/README.md](030-controls/README.md) or [040-misc/README.md](040-misc/README.md) using React Flow hooks (`useReactFlow`, `useViewport`, `useNodes`).
+2. Mount it inside [App.tsx](App.tsx) and add an automated check in [../090-tests/030-visual-verify.mjs](../090-tests/030-visual-verify.mjs).
+
 ## Navigation
 
 - Parent: [../README.md](../README.md)

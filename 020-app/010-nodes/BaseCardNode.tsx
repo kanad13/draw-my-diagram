@@ -1,3 +1,10 @@
+/**
+ * Standard rectangular process, service, or gateway card node (`baseCard`).
+ *
+ * Composes node utilities with symmetric per-side inner padding whenever
+ * labeled or button handles occupy the left, right, top, or bottom edges so
+ * port pills never overlap card copy.
+ */
 import { useState } from 'react';
 import type { Node, NodeProps } from '@xyflow/react';
 import type { DiagramNodeSpec } from '../types';

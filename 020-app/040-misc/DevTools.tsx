@@ -1,3 +1,10 @@
+/**
+ * Toggleable viewport and node-geometry inspector (`DevTools`).
+ *
+ * Displays live viewport coordinates, a table of node bounds and parents, and
+ * a `Copy Positions` action that emits `"pinned": true` JSON (falling back to
+ * a selectable `<textarea>` when clipboard access is blocked on `file://`).
+ */
 import { useState } from 'react';
 import { useNodes, useViewport } from '@xyflow/react';
 import type { AppNode } from '../010-nodes/BaseCardNode';

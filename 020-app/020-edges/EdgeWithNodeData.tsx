@@ -1,3 +1,10 @@
+/**
+ * Smooth-step edge displaying combined metadata read from endpoint nodes.
+ *
+ * Uses React Flow's `useNodesData` hook to summarize source and target metrics
+ * (or statuses) directly in the midpoint badge so handoff values stay synced
+ * with the connected node specs.
+ */
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, useNodesData } from '@xyflow/react';
 import type { EdgeProps } from '@xyflow/react';
 import type { AppEdge } from './EdgeWithButton';

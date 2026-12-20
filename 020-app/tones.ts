@@ -1,3 +1,9 @@
+/**
+ * Closed semantic color palette tokens shared across nodes, badges, and edges.
+ *
+ * Centralizes Tailwind class sets and SVG hex strokes so diagram JSON stays
+ * restricted to named semantic tones rather than arbitrary ad-hoc hex colors.
+ */
 import type { Tone } from './types';
 
 export interface ToneStyle {

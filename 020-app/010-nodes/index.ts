@@ -1,3 +1,6 @@
+/**
+ * React Flow `nodeTypes` registry mapping schema `kind` enums to components.
+ */
 import type { NodeTypes } from '@xyflow/react';
 import { BaseCardNode } from './BaseCardNode';
 import { DatabaseSchemaNode } from './DatabaseSchemaNode';

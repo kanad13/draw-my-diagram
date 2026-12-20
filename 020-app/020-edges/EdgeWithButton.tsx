@@ -1,3 +1,9 @@
+/**
+ * Smooth-step edge with an interactive midpoint button (`edgeWithButton`).
+ *
+ * Surfaces protocol, SLA, or failover policies directly on the connector path
+ * and opens the shared `DetailDrawer` with the edge's `details` when clicked.
+ */
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath } from '@xyflow/react';
 import type { Edge, EdgeProps } from '@xyflow/react';
 import type { DiagramEdgeSpec } from '../types';

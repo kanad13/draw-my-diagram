@@ -1,3 +1,11 @@
+/**
+ * Structured entity/table node (`databaseSchema`) with typed rows and field handles.
+ *
+ * Renders a two-line header (title/tag/status row plus subtitle) above fixed-height
+ * monospace field rows with optional `<field>-in` and `<field>-out` handles so
+ * edges attach directly to specific columns. Uses `overflow-hidden` on the card
+ * frame so row dividers clip cleanly to rounded corners.
+ */
 import { useState } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
@@ -31,7 +39,10 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
             ].join(' ')}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className={['truncate font-mono text-[12px] font-bold', toneStyle.headerText].join(' ')}>
+              <div
+                data-dmd-schema-title="true"
+                className={['truncate font-mono text-[12px] font-bold', toneStyle.headerText].join(' ')}
+              >
                 {data.title}
               </div>
               <div className="flex shrink-0 items-center gap-2">

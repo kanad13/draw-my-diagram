@@ -1,3 +1,9 @@
+/**
+ * Preset zoom dropdown (`ZoomSelect`) showing the live zoom percentage.
+ *
+ * Displays the current zoom level via `useViewport()` and dispatches either
+ * `zoomTo()` for fixed percentages or `fitView()` for the full-canvas reset.
+ */
 import { useReactFlow, useViewport } from '@xyflow/react';
 
 const PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2];

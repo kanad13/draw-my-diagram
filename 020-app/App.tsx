@@ -1,3 +1,11 @@
+/**
+ * Top-level DrawMyDiagram workspace hosting the switcher, canvas, and drawers.
+ *
+ * Converts schema-validated `DiagramDocument` records into React Flow nodes
+ * and edges ordered topologically by `parentId` depth, wires all custom node
+ * and edge registries, and manages diagram switching, motion pause, DevTools,
+ * and the `DetailDrawer`.
+ */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Background,

@@ -1,3 +1,10 @@
+/**
+ * Reusable typography-first React Flow node utility primitives.
+ *
+ * Provides `BaseNodeFrame`, `StatusIndicator`, `NodeAppendix`, and
+ * `NodeTooltip` using pure CSS and `<NodeToolbar>` so custom nodes share
+ * uniform visual affordances with zero icon packs.
+ */
 import type { ReactNode } from 'react';
 import { NodeToolbar, Position } from '@xyflow/react';
 import type { AppendixSpec, HandleSide, StatusKind, Tone } from '../types';

@@ -1,3 +1,11 @@
+/**
+ * Closed JSON schema, handle-integrity, nesting, and bounds validator for diagrams.
+ *
+ * Mirrors every structural constraint declared in `030-diagrams/010-schema.json`
+ * plus cross-reference invariants that pure JSON Schema cannot express (unique
+ * IDs, handle matching, group cycles, group depth <= 2, raw JSON child bounds,
+ * and `edgeWithNodeData` endpoint metadata prerequisites).
+ */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,17 +36,6 @@ const APPENDIX_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.appendix.properti
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const DOC_ID_RE = /^[0-9]{3}-[a-z0-9]+(-[a-z0-9]+)*$/;
 
-const errors = [];
-const seenDocIds = new Set();
-
-function checkAllowedKeys(obj, allowed, ctx) {
-  for (const key of Object.keys(obj)) {
-    if (!allowed.has(key)) {
-      errors.push(`${ctx}: unexpected property "${key}"`);
-    }
-  }
-}
-
 function getValidHandlesForNode(node) {
   const sourceHandles = new Set();
   const targetHandles = new Set();
@@ -63,32 +60,38 @@ function getValidHandlesForNode(node) {
   return { sourceHandles, targetHandles };
 }
 
-function checkDetails(details, ctx) {
-  if (details === undefined) return;
-  if (typeof details === 'string') {
-    if (details.trim().length === 0) errors.push(`${ctx}: details string must not be empty`);
-    return;
-  }
-  if (Array.isArray(details) && details.length > 0 && details.every((x) => typeof x === 'string' && x.trim().length > 0)) {
-    return;
-  }
-  errors.push(`${ctx}: details must be a non-empty string or non-empty string array`);
-}
-
-function validateDiagram(fileName) {
-  const fullPath = path.join(DIAGRAMS_DIR, fileName);
+/**
+ * Validates one parsed DrawMyDiagram document against schema and cross-reference rules.
+ *
+ * @param {object} doc Parsed diagram object.
+ * @param {string} fileName Filename (e.g. `020-smoke-fixture.json`) used for stem matching and error context.
+ * @param {Set<string>} [seenDocIds] Tracks document IDs across a multi-file validation run.
+ * @returns {string[]} List of validation error messages (empty when valid).
+ */
+export function validateDiagramObject(doc, fileName, seenDocIds = new Set()) {
+  const errors = [];
   const stem = fileName.slice(0, -5);
-  let doc;
-  try {
-    doc = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
-  } catch (err) {
-    errors.push(`${fileName}: invalid JSON (${err.message})`);
-    return;
-  }
+
+  const checkAllowedKeys = (obj, allowed, ctx) => {
+    for (const key of Object.keys(obj)) {
+      if (!allowed.has(key)) errors.push(`${ctx}: unexpected property "${key}"`);
+    }
+  };
+
+  const checkDetails = (details, ctx) => {
+    if (details === undefined) return;
+    if (typeof details === 'string') {
+      if (details.trim().length === 0) errors.push(`${ctx}: details string must not be empty`);
+      return;
+    }
+    if (Array.isArray(details) && details.length > 0 && details.every((x) => typeof x === 'string' && x.trim().length > 0)) {
+      return;
+    }
+    errors.push(`${ctx}: details must be a non-empty string or non-empty string array`);
+  };
 
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
-    errors.push(`${fileName}: document root must be an object`);
-    return;
+    return [`${fileName}: document root must be an object`];
   }
   checkAllowedKeys(doc, DOC_ALLOWED_KEYS, fileName);
 
@@ -113,11 +116,11 @@ function validateDiagram(fileName) {
   }
   if (!Array.isArray(doc.nodes) || doc.nodes.length === 0) {
     errors.push(`${fileName}: nodes must be a non-empty array`);
-    return;
+    return errors;
   }
   if (!Array.isArray(doc.edges)) {
     errors.push(`${fileName}: edges must be an array`);
-    return;
+    return errors;
   }
 
   const nodeMap = new Map();
@@ -243,7 +246,6 @@ function validateDiagram(fileName) {
     }
   }
 
-  // Validate parentId references, cycles, group nesting depth (<= 2 groups), and child JSON bounds.
   for (const node of doc.nodes) {
     if (!node.parentId) continue;
     const ctx = `${fileName} node "${node.id}"`;
@@ -261,10 +263,10 @@ function validateDiagram(fileName) {
       continue;
     }
 
-    // Walk ancestor groups to detect cycles and enforce max 2 nested labeledGroup levels.
+    // Include the node itself when it is a labeledGroup so empty 3-level group chains fail immediately.
     const visited = new Set([node.id]);
     let cursor = parent;
-    let groupDepth = 1;
+    let groupDepth = node.kind === 'labeledGroup' ? 2 : 1;
     let cycleFound = false;
     while (cursor?.parentId) {
       if (visited.has(cursor.id)) {
@@ -283,7 +285,7 @@ function validateDiagram(fileName) {
       errors.push(`${ctx}: labeledGroup nesting depth ${groupDepth} exceeds maximum of 2 (allow outerGroup -> innerGroup -> leaf)`);
     }
 
-    // Catch JSON child-bounds escaping parent group (extent: 'parent' masks this at runtime).
+    // Check raw JSON child bounds because React Flow extent: 'parent' clamps escapes silently at runtime.
     if (
       node.position &&
       typeof node.width === 'number' &&
@@ -340,7 +342,7 @@ function validateDiagram(fileName) {
     if (edge.durationSec !== undefined && (typeof edge.durationSec !== 'number' || edge.durationSec < 0.6 || edge.durationSec > 10)) {
       errors.push(`${ctx}: durationSec must be between 0.6 and 10`);
     }
-    if (edge.kind === 'edgeWithButton' && (!edge.buttonLabel && !edge.label)) {
+    if (edge.kind === 'edgeWithButton' && !edge.buttonLabel && !edge.label) {
       errors.push(`${ctx}: edgeWithButton requires buttonLabel or label`);
     }
     if (edge.kind === 'edgeWithButton' && !edge.details) {
@@ -368,23 +370,42 @@ function validateDiagram(fileName) {
       }
     }
   }
+
+  return errors;
 }
 
-const files = fs
-  .readdirSync(DIAGRAMS_DIR)
-  .filter((f) => f.endsWith('.json') && f !== '010-schema.json')
-  .sort();
+function main() {
+  const files = fs
+    .readdirSync(DIAGRAMS_DIR)
+    .filter((f) => f.endsWith('.json') && f !== '010-schema.json')
+    .sort();
 
-if (files.length === 0) {
-  errors.push('No diagram JSON files found in 030-diagrams/.');
+  const errors = [];
+  if (files.length === 0) {
+    errors.push('No diagram JSON files found in 030-diagrams/.');
+  }
+
+  const seenDocIds = new Set();
+  for (const file of files) {
+    let doc;
+    try {
+      doc = JSON.parse(fs.readFileSync(path.join(DIAGRAMS_DIR, file), 'utf8'));
+    } catch (err) {
+      errors.push(`${file}: invalid JSON (${err.message})`);
+      continue;
+    }
+    errors.push(...validateDiagramObject(doc, file, seenDocIds));
+  }
+
+  if (errors.length > 0) {
+    console.error('Schema check failed:');
+    for (const err of errors) console.error(`  - ${err}`);
+    process.exit(1);
+  }
+  console.log(`Schema check passed (${files.length} diagram(s)).`);
 }
 
-for (const file of files) validateDiagram(file);
-
-if (errors.length > 0) {
-  console.error('Schema check failed:');
-  for (const err of errors) console.error(`  - ${err}`);
-  process.exit(1);
+// Guard CLI execution so unit tests can import validateDiagramObject directly.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
 }
-
-console.log(`Schema check passed (${files.length} diagram(s)).`);

@@ -1,3 +1,9 @@
+/**
+ * Shared TypeScript contract for DrawMyDiagram documents and detail payloads.
+ *
+ * Mirrors the closed enums and field shapes in `030-diagrams/010-schema.json`
+ * so compile-time checks stay aligned with runtime diagram JSON files.
+ */
 export type Tone = 'neutral' | 'blue' | 'emerald' | 'amber' | 'rose' | 'violet';
 
 export type StatusKind =

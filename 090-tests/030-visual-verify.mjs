@@ -1,3 +1,11 @@
+/**
+ * Playwright verification runner for the built offline `dist/index.html` artifact.
+ *
+ * Loads `dist/index.html` directly over `file://`, aborts and fails on any
+ * external HTTP/HTTPS request, checks single-file packaging, runs bounding-box
+ * overlap and group-containment assertions before interactive click probes,
+ * verifies component behavior, and saves PNG snapshots to `.verify-artifacts/`.
+ */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

@@ -1,3 +1,10 @@
+/**
+ * Custom React Flow handle primitives (`BaseHandle`, `LabeledHandle`, `ButtonHandle`).
+ *
+ * Positions multiple handles evenly along each card side and anchors labeled
+ * and interactive button pills inside the card border so adjacent inter-node
+ * gaps never clip handle text.
+ */
 import { Handle, Position } from '@xyflow/react';
 import type { CSSProperties } from 'react';
 import type { HandleSide, HandleSpec, Tone } from '../types';

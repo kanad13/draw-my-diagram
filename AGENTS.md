@@ -24,7 +24,7 @@
 - **One home per fact:** Store each boundary, rule, contract, or specification in one canonical file and link to it with portable relative Markdown links.
 - **Consequential choices:** Record or update enduring scope, architectural, or policy decisions in [010-docs/020-decisions.md](010-docs/020-decisions.md) before implementing dependent changes.
 - **After an increment:** Keep [010-docs/010-plan.md](010-docs/010-plan.md) strictly forward-looking, update affected `README.md` indexes, and pass every check in [090-tests/README.md](090-tests/README.md).
-- **End of turn:** Leave `Next action` in [010-docs/010-plan.md](010-docs/010-plan.md) concrete and runnable with zero prior context, then commit verified changes locally without pushing unless explicitly authorized.
+- **End of turn:** Leave `Next action` in [010-docs/010-plan.md](010-docs/010-plan.md) concrete and runnable with zero prior context, then commit verified changes locally unless the active request explicitly defers commits or forbids pushing.
 
 ## Writing & Articulation Standard
 

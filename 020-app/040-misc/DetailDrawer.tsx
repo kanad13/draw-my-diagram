@@ -1,3 +1,9 @@
+/**
+ * Slide-in right drawer displaying metadata for clicked nodes, handles, or edges.
+ *
+ * Keeps card faces uncluttered by moving runbooks, SLAs, owners, and policy
+ * notes into this on-demand inspection pane.
+ */
 import type { DetailPayload } from '../types';
 import { getToneStyle } from '../tones';
 import { StatusIndicator } from '../010-nodes/nodeUtilities';

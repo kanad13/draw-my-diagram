@@ -1,3 +1,9 @@
+/**
+ * Dashed-border card (`placeholder`) representing planned or deferred capabilities.
+ *
+ * Visually distinguishes unbuilt roadmap slots from active runtime nodes while
+ * retaining tooltip, appendix, and handle support for forward-looking connections.
+ */
 import { useState } from 'react';
 import type { NodeProps } from '@xyflow/react';
 import type { AppNode } from './BaseCardNode';

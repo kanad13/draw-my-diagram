@@ -1,3 +1,11 @@
+/**
+ * Offline deterministic ELKjs layout runner for DrawMyDiagram JSON files.
+ *
+ * Computes node bounding sizes, corner-label clearance, appendix margins, and
+ * hierarchical compound-group coordinates strictly in Node.js so `elkjs` stays
+ * out of the browser `dist/index.html` bundle. Preserves coordinates on nodes
+ * marked `"pinned": true` and writes updated geometry back to disk.
+ */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,20 +18,35 @@ const DIAGRAMS_DIR = path.join(ROOT, '030-diagrams');
 const elk = new ELK();
 
 // Fixed spacing constants keep diagrams visually uniform across authoring sessions.
-const GROUP_PAD_TOP = 64; // Guarantees corner label clearance above child nodes.
+const GROUP_PAD_TOP = 64; // Guarantees corner-label clearance above child nodes.
 const GROUP_PAD_BOTTOM = 40;
 const GROUP_PAD_SIDE = 40;
 const NODE_GAP = 72;
-const LAYER_GAP = 220; // Reserves generous room for EdgeWithNodeData badges and EdgeWithButton pills.
+const LAYER_GAP = 220; // Reserves horizontal room for EdgeWithNodeData badges and button pills.
 const APPENDIX_EXTRA_PAD = 32;
 
-function estimateGroupLabelMinWidth(node) {
+/**
+ * Estimates the minimum width required so a labeledGroup corner header does not truncate.
+ *
+ * @param {object} node Diagram node spec with `kind === 'labeledGroup'`.
+ * @returns {number} Minimum pixel width covering tag, title, subtitle, and side padding.
+ */
+export function estimateGroupLabelMinWidth(node) {
   const tagW = node.tag ? node.tag.length * 7 + 20 : 0;
   const titleW = node.title.length * 8;
   const subtitleW = node.subtitle ? node.subtitle.length * 6 + 12 : 0;
   return Math.round(tagW + titleW + subtitleW + 84);
 }
 
+/**
+ * Computes extra width and height margins needed for labeled and button handles.
+ *
+ * Left and right labels sit inside the card border (`pl-14` / `pr-14`), so each
+ * side reserves 56 px independently to keep card copy from colliding with pills.
+ *
+ * @param {Array<object>} handles Handle specs declared on the node.
+ * @returns {{ sideCounts: object, extraWidth: number, extraHeight: number, handleHeight: number }}
+ */
 function getHandlePadding(handles) {
   const sideCounts = { left: 0, right: 0, top: 0, bottom: 0 };
   let hasLeftLabel = false;
@@ -49,7 +72,16 @@ function getHandlePadding(handles) {
   };
 }
 
-function estimateNodeSize(node) {
+/**
+ * Estimates deterministic pixel dimensions for a diagram node before invoking ELK.
+ *
+ * Accounts for `databaseSchema` header tag and status width so table titles do
+ * not truncate on narrow schemas, and respects custom handles on all leaf nodes.
+ *
+ * @param {object} node Diagram node spec.
+ * @returns {{ width: number, height: number }} Rounded pixel dimensions.
+ */
+export function estimateNodeSize(node) {
   if (node.kind === 'labeledGroup') {
     return { width: node.width ?? 420, height: node.height ?? 240 };
   }
@@ -69,25 +101,35 @@ function estimateNodeSize(node) {
     );
     const width = Math.max(272, Math.min(400, 110 + maxFieldLen * 7)) + hp.extraWidth;
     const headerH = node.subtitle ? 58 : 42;
-    const height = Math.max(headerH + fields.length * 28 + 6 + hp.extraHeight, handles.length > 0 ? hp.handleHeight : 0);
+    const height = Math.max(
+      headerH + fields.length * 28 + 6 + hp.extraHeight,
+      handles.length > 0 ? hp.handleHeight : 0
+    );
     return { width: Math.round(width), height: Math.round(height) };
   }
 
   if (node.kind === 'placeholder') {
     const width = 224 + hp.extraWidth;
-    const height = Math.max((node.subtitle ? 92 : 76) + hp.extraHeight, handles.length > 0 ? hp.handleHeight : 0);
+    const height = Math.max(
+      (node.subtitle ? 92 : 76) + hp.extraHeight,
+      handles.length > 0 ? hp.handleHeight : 0
+    );
     return { width: Math.round(width), height: Math.round(height) };
   }
 
-  // baseCard sizing scales with handle density, subtitle, and metric line.
   const baseHeight = 68 + (node.subtitle ? 26 : 0) + (node.metric ? 22 : 0) + hp.extraHeight;
   const height = Math.max(baseHeight, hp.handleHeight);
-
   const width = Math.max(240, Math.min(350, 148 + node.title.length * 4.5 + hp.extraWidth));
   return { width: Math.round(width), height: Math.round(height) };
 }
 
-function getAppendixMargin(node) {
+/**
+ * Returns ELK outer margins required to keep an external appendix pill clear of neighbors.
+ *
+ * @param {object} node Diagram node spec.
+ * @returns {{ top: number, bottom: number, left: number, right: number }} Margin values in pixels.
+ */
+export function getAppendixMargin(node) {
   const pos = node.appendix?.position;
   return {
     top: pos === 'top' ? APPENDIX_EXTRA_PAD : 0,
@@ -97,7 +139,7 @@ function getAppendixMargin(node) {
   };
 }
 
-function buildElkChildren(parentId, nodesByParent, sizedMap, edgesByNode, elkDirection) {
+function buildElkChildren(parentId, nodesByParent, sizedMap, elkDirection) {
   const children = nodesByParent.get(parentId ?? null) ?? [];
   return children.map((node) => {
     const isGroup = node.kind === 'labeledGroup';
@@ -111,7 +153,7 @@ function buildElkChildren(parentId, nodesByParent, sizedMap, edgesByNode, elkDir
         ? GROUP_PAD_TOP
         : GROUP_PAD_BOTTOM;
 
-    // ELK applies spacing options per container, so groups must repeat direction and gap settings.
+    // ELK scopes spacing options per container, so nested groups must repeat direction and gaps.
     const childObj = {
       id: node.id,
       layoutOptions: isGroup
@@ -130,7 +172,7 @@ function buildElkChildren(parentId, nodesByParent, sizedMap, edgesByNode, elkDir
     };
 
     if (isGroup) {
-      const nested = buildElkChildren(node.id, nodesByParent, sizedMap, edgesByNode, elkDirection);
+      const nested = buildElkChildren(node.id, nodesByParent, sizedMap, elkDirection);
       if (nested.length > 0) {
         childObj.children = nested;
       } else {
@@ -142,10 +184,6 @@ function buildElkChildren(parentId, nodesByParent, sizedMap, edgesByNode, elkDir
       const size = sizedMap.get(node.id);
       childObj.width = size.width;
       childObj.height = size.height;
-      const nodePorts = edgesByNode.get(node.id);
-      if (nodePorts && nodePorts.size > 0) {
-        childObj.ports = [...nodePorts.values()];
-      }
     }
 
     return childObj;
@@ -166,10 +204,17 @@ function collectLayoutPositions(elkNode, outMap) {
   }
 }
 
-async function layoutDiagram(filePath) {
-  const raw = fs.readFileSync(filePath, 'utf8');
-  const doc = JSON.parse(raw);
-
+/**
+ * Computes deterministic coordinates and sizes for a diagram document in memory.
+ *
+ * Preserves `position` on nodes marked `"pinned": true`, avoids mutating `width`
+ * or `height` on pinned groups, expands unpinned groups around children and
+ * appendix margins, and widens unpinned groups to fit their corner labels.
+ *
+ * @param {object} doc Parsed DrawMyDiagram document.
+ * @returns {Promise<object>} New diagram document with updated node geometry.
+ */
+export async function computeDiagramLayout(doc) {
   const nodesByParent = new Map();
   const nodeMap = new Map();
   const sizedMap = new Map();
@@ -181,9 +226,6 @@ async function layoutDiagram(filePath) {
     if (!nodesByParent.has(key)) nodesByParent.set(key, []);
     nodesByParent.get(key).push(node);
   }
-
-  // Pass empty port map so ELK places compound nodes cleanly without over-constraining edge sides.
-  const edgesByNode = new Map();
 
   const elkDirection = doc.direction === 'TB' ? 'DOWN' : 'RIGHT';
   const graph = {
@@ -200,7 +242,7 @@ async function layoutDiagram(filePath) {
       'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
       'elk.padding': '[top=40,left=40,bottom=40,right=40]',
     },
-    children: buildElkChildren(null, nodesByParent, sizedMap, edgesByNode, elkDirection),
+    children: buildElkChildren(null, nodesByParent, sizedMap, elkDirection),
     edges: doc.edges
       .filter((e) => nodeMap.has(e.source) && nodeMap.has(e.target))
       .map((e) => ({
@@ -232,9 +274,22 @@ async function layoutDiagram(filePath) {
     };
   });
 
-  // Expand unpinned parent groups when a pinned child (plus its appendix margins) exceeds group bounds.
+  // Expand unpinned groups bottom-up so nested groups absorb pinned or appendix-bearing descendants.
   const byId = new Map(updatedNodes.map((n) => [n.id, n]));
-  for (const node of updatedNodes) {
+  const getDepth = (node) => {
+    let depth = 0;
+    let cursor = node;
+    const seen = new Set([node.id]);
+    while (cursor?.parentId && byId.has(cursor.parentId) && !seen.has(cursor.parentId)) {
+      seen.add(cursor.parentId);
+      cursor = byId.get(cursor.parentId);
+      depth += 1;
+    }
+    return depth;
+  };
+  const deepestFirst = [...updatedNodes].sort((a, b) => getDepth(b) - getDepth(a));
+
+  for (const node of deepestFirst) {
     if (!node.parentId) continue;
     const parent = byId.get(node.parentId);
     if (!parent || parent.pinned) continue;
@@ -257,7 +312,6 @@ async function layoutDiagram(filePath) {
     if (neededH > parent.height) parent.height = Math.round(neededH);
   }
 
-  // Ensure unpinned labeledGroups are wide enough that corner tag + title + subtitle never truncate.
   for (const node of updatedNodes) {
     if (node.kind !== 'labeledGroup' || node.pinned) continue;
     const minLabelW = estimateGroupLabelMinWidth(node);
@@ -266,13 +320,17 @@ async function layoutDiagram(filePath) {
     }
   }
 
-  const nextDoc = {
+  return {
     ...doc,
     nodes: updatedNodes,
   };
+}
 
+async function layoutDiagramFile(filePath) {
+  const doc = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  const nextDoc = await computeDiagramLayout(doc);
   fs.writeFileSync(filePath, `${JSON.stringify(nextDoc, null, 2)}\n`, 'utf8');
-  console.log(`laid out ${path.basename(filePath)} (${updatedNodes.length} nodes)`);
+  console.log(`laid out ${path.basename(filePath)} (${nextDoc.nodes.length} nodes)`);
 }
 
 async function main() {
@@ -293,11 +351,14 @@ async function main() {
   }
 
   for (const file of targets) {
-    await layoutDiagram(path.join(DIAGRAMS_DIR, file));
+    await layoutDiagramFile(path.join(DIAGRAMS_DIR, file));
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+// Guard CLI execution so unit tests can import pure layout helpers cleanly.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

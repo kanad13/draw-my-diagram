@@ -1,3 +1,10 @@
+/**
+ * Container boundary node (`labeledGroup`) with a pinned corner header badge.
+ *
+ * Groups related services, cloud regions, or team tiers behind a soft dashed
+ * border. Reserves its corner label height within the layout script's padding
+ * and exposes `data-dmd-group-label="true"` for automated clearance checks.
+ */
 import type { NodeProps } from '@xyflow/react';
 import type { AppNode } from './BaseCardNode';
 import { getToneStyle } from '../tones';
@@ -45,11 +52,19 @@ export function LabeledGroupNode({ data, selected }: NodeProps<AppNode>) {
             {data.tag}
           </span>
         ) : null}
-        <span className={['truncate text-[12px] font-bold', toneStyle.headerText].join(' ')}>
+        <span
+          data-dmd-group-title="true"
+          className={['truncate text-[12px] font-bold', toneStyle.headerText].join(' ')}
+        >
           {data.title}
         </span>
         {data.subtitle ? (
-          <span className="truncate text-[10px] text-slate-500">{data.subtitle}</span>
+          <span
+            data-dmd-group-subtitle="true"
+            className="truncate text-[10px] text-slate-500"
+          >
+            {data.subtitle}
+          </span>
         ) : null}
       </div>
     </div>

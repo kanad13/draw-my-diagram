@@ -35,7 +35,7 @@ Build the viewer with React, `@xyflow/react` (MIT), Tailwind CSS (MIT), Vite (MI
 
 ### Selected approach
 
-Run `elkjs` (EPL-2.0) strictly offline inside `040-scripts/010-layout.mjs` during authoring rather than bundling it into the browser viewer. Compute deterministic node dimensions before calling ELK so `baseCard`, `databaseSchema`, `placeholder`, `appendix` offsets, and `labeledGroup` corner-label padding never collide. Write computed `position`, `width`, and `height` back into diagram JSON files while leaving any node with `"pinned": true` at its authored coordinates.
+Run `elkjs` (EPL-2.0) strictly offline inside `040-scripts/010-layout.mjs` during authoring rather than bundling it into the browser viewer. Compute deterministic node dimensions before calling ELK—covering `baseCard` per-side handle padding, `databaseSchema` header tag and status width, `placeholder` custom handles, `appendix` margins, `labeledGroup` corner-label minimum width, and up to two nested `labeledGroup` levels (`outerGroup -> innerGroup -> leaf`). Write computed `position`, `width`, and `height` back into diagram JSON files while leaving any node with `"pinned": true` at its authored coordinates and size.
 
 ### Rejected approaches
 
@@ -88,11 +88,11 @@ Implement the full set of React Flow UI primitives locally in `020-app/` using p
 
 ---
 
-## ADR-050 - Playwright `file://` verification and deferred export/share UI
+## ADR-050 - Playwright `file://` verification without in-app export UI
 
 ### Selected approach
 
-Use local Playwright (Apache-2.0) in `090-tests/030-visual-verify.mjs` as the sole visual check and snapshot generator. Launch headless Chromium against the built `file://` path of `dist/index.html`, abort and fail on any non-`file://` network request, assert zero console or page errors, run bounding-box overlap and group-containment math across every diagram, exercise interactive controls, and write PNGs to `.verify-artifacts/`. Omit `html-to-image` and all in-app export or share UI from the current stage.
+Use local Playwright (Apache-2.0) in `090-tests/030-visual-verify.mjs` as the sole visual check and snapshot generator. Launch headless Chromium against the built `file://` path of `dist/index.html`, abort and fail on any non-`file://` network request, assert zero console or page errors, run bounding-box overlap, non-truncation, and group-containment checks across every diagram, exercise interactive controls, and write PNGs to `.verify-artifacts/`. Exclude `html-to-image` and all in-app export or share UI from the application.
 
 ### Rejected approaches
 

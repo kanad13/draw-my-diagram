@@ -1,3 +1,9 @@
+/**
+ * Continuous range-slider zoom control (`ZoomSlider`) synced to viewport zoom.
+ *
+ * Wraps `<input type="range">` with step buttons so keyboard, pointer, and
+ * automated test callers can adjust zoom cleanly between 0.2x and 2.0x.
+ */
 import { useReactFlow, useViewport } from '@xyflow/react';
 
 export function ZoomSlider() {
