@@ -12,9 +12,9 @@ Follow these five steps in order for every new or edited diagram:
 
 1. Create or edit `030-diagrams/<NNN>-<kebab-name>.json` (increments of ten; `id` must match the filename stem, pattern `^[0-9]{3}-[a-z0-9]+(-[a-z0-9]+)*$`).
 2. Add or update the diagram's one-line entry in [README.md](README.md).
-3. Run `npm run layout` to compute deterministic `(x, y)` coordinates, node sizes, and `labeledGroup` bounding boxes via offline `elkjs`.
+3. Run `npm run layout -- <diagram-id>` (e.g., `npm run layout -- 030-ticket-management`) to compute deterministic `(x, y)` coordinates, node sizes, and `labeledGroup` bounding boxes for only that diagram via offline `elkjs`. Run bare `npm run layout` only when intentionally re-laying out every diagram.
 4. Run `npm run verify` to check structure, schema, single-file `vite build`, zero external requests, zero overlaps, and group containment.
-5. Open `.verify-artifacts/<diagram-id>.png` visually (read the image) and check readability, label collisions, and edge balance. Fix cramped labels or awkward branches in JSON, then re-run steps 3–4 until clean.
+5. Open `.verify-artifacts/<diagram-id>.png` visually (read the image) and check readability, edge-label-on-edge collisions, group corner-label truncation, and edge balance. Automated geometry checks catch node, appendix, and group-bound overlaps—not edge-label collisions—so visual inspection is mandatory. Fix issues in JSON, then re-run steps 3–4 until clean.
 
 ## Identifiers and Top-Level Fields
 
@@ -133,9 +133,10 @@ All edges accept optional `tone` (closed tone enum), `dashed` (`boolean`), `labe
 
 ## Layout and Pinning Rules
 
-- Leave `position`, `width`, and `height` unset when adding new nodes, then run `npm run layout` so `elkjs` assigns deterministic spacing.
+- Leave `position`, `width`, and `height` unset when adding new nodes, then run `npm run layout -- <diagram-id>` so `elkjs` assigns deterministic spacing.
+- On multi-tier escalation or active-passive failover graphs where pure unpinned `elkjs` creates long horizontal chains or cross-tier crossings, pinning **top-level** node/group `(x, y)` coordinates (`"pinned": true`) while leaving `width`/`height` and inner children unpinned for `010-layout.mjs` to size is the recommended pattern.
+- For single-node `labeledGroup` containers, keep corner `subtitle` concise (≤3 words) so headers stay balanced.
 - For a cross-tier branch that would otherwise pass behind middle cards (like a policy bypass from an intake node to a far-right node), route its `sourceHandle` on `"bottom"` or `"top"` rather than `"right"`.
-- Set `"pinned": true` only when locking a manual coordinate captured from `DevTools` → `Copy Positions`.
 - Never place a child outside its parent `labeledGroup` box (`020-schema-check.mjs` checks raw JSON child bounds).
 
 ## Valid Reference Fixture

@@ -42,7 +42,7 @@ npm install
 | Command | Action |
 | :--- | :--- |
 | `npm run dev` | Starts the local Vite dev server for interactive inspection. |
-| `npm run layout` | Runs offline `elkjs` layout on all unpinned nodes in `030-diagrams/`. |
+| `npm run layout -- <id>` | Runs offline `elkjs` layout on one diagram (omit `-- <id>` for all diagrams). |
 | `npm run build` | Type-checks with TypeScript and compiles `dist/index.html`. |
 | `npm run verify` | Runs structure, schema, build, and Playwright `file://` visual checks. |
 

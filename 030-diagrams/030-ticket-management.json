@@ -1,0 +1,657 @@
+{
+  "id": "030-ticket-management",
+  "title": "Ticket Management & Escalation",
+  "subtitle": "Customer intake, ticket record schema, tiered support groups, and SLA breach escalation",
+  "direction": "LR",
+  "nodes": [
+    {
+      "id": "customer-intake",
+      "kind": "baseCard",
+      "title": "Customer Intake",
+      "subtitle": "Collects web, email, and API reports",
+      "tag": "INTAKE",
+      "tone": "blue",
+      "status": "active",
+      "metric": "140 tickets/hr",
+      "tooltip": "Entry gateway normalizing incoming support requests into ticket payloads.",
+      "appendix": {
+        "position": "top",
+        "text": "Portal · Email · API"
+      },
+      "details": [
+        "Accepts customer reports from web forms, support email, and webhook alerts.",
+        "Checks customer account tier and deduplicates repeated incident reports.",
+        "Writes new tickets to the primary database and mirrors payloads for shadow auto-triage."
+      ],
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left",
+          "kind": "base"
+        },
+        {
+          "id": "create",
+          "type": "source",
+          "position": "right",
+          "kind": "labeled",
+          "label": "create"
+        },
+        {
+          "id": "shadow",
+          "type": "source",
+          "position": "bottom",
+          "kind": "button",
+          "label": "auto-tag",
+          "actionNote": "Sends a non-blocking copy to the planned Auto-Triage classifier during shadow testing."
+        }
+      ],
+      "position": {
+        "x": 40,
+        "y": 56
+      },
+      "pinned": true,
+      "width": 272,
+      "height": 138
+    },
+    {
+      "id": "auto-triage",
+      "kind": "placeholder",
+      "title": "Auto-Triage Classifier",
+      "subtitle": "Planned ML severity & routing",
+      "tag": "TBD",
+      "tone": "neutral",
+      "tooltip": "Future model that predicts ticket severity and suggests L1 runbooks.",
+      "appendix": {
+        "position": "bottom",
+        "text": "Phase 2 Roadmap"
+      },
+      "details": [
+        "Planned machine-learning classifier trained on resolved support tickets.",
+        "Will propose severity (P1-P4) and candidate runbooks before human triage begins.",
+        "Remains inactive in production; L1 Triage retains full routing control."
+      ],
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left",
+          "kind": "base"
+        },
+        {
+          "id": "out",
+          "type": "source",
+          "position": "right",
+          "kind": "base"
+        }
+      ],
+      "position": {
+        "x": 260,
+        "y": 340
+      },
+      "pinned": true,
+      "width": 224,
+      "height": 92
+    },
+    {
+      "id": "ticket-record",
+      "kind": "databaseSchema",
+      "title": "tickets",
+      "subtitle": "Canonical ticket state & SLA record",
+      "tag": "SCHEMA",
+      "tone": "violet",
+      "status": "success",
+      "metric": "12ms write",
+      "tooltip": "Relational ticket table tracking ownership tier, SLA deadline, and status.",
+      "appendix": {
+        "position": "top",
+        "text": "Postgres Primary"
+      },
+      "details": [
+        "Stores one canonical row per customer issue with severity and SLA timestamps.",
+        "Every tier handoff updates assigned_tier and appends an immutable audit event.",
+        "Resolution sets resolved_at and stops active SLA countdown checks."
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "uuid PK",
+          "handle": "target"
+        },
+        {
+          "name": "severity",
+          "type": "enum P1-P4",
+          "handle": "source"
+        },
+        {
+          "name": "assigned_tier",
+          "type": "enum L1-L3"
+        },
+        {
+          "name": "sla_due_at",
+          "type": "timestamptz",
+          "handle": "source"
+        },
+        {
+          "name": "status",
+          "type": "enum state"
+        }
+      ],
+      "position": {
+        "x": 410,
+        "y": 56
+      },
+      "pinned": true,
+      "width": 272,
+      "height": 204
+    },
+    {
+      "id": "team-l1",
+      "kind": "labeledGroup",
+      "title": "L1 Support",
+      "subtitle": "Triage & runbooks",
+      "tag": "TEAM L1",
+      "tone": "blue",
+      "labelPosition": "top-left",
+      "details": "L1 Support owns initial customer contact, severity verification, and documented runbook fixes.",
+      "position": {
+        "x": 880,
+        "y": 24
+      },
+      "pinned": true,
+      "width": 347,
+      "height": 234
+    },
+    {
+      "id": "l1-triage",
+      "kind": "baseCard",
+      "title": "L1 Triage Desk",
+      "subtitle": "Verifies severity and runs playbooks",
+      "tag": "L1 TRIAGE",
+      "tone": "blue",
+      "status": "active",
+      "metric": "target < 15m",
+      "tooltip": "First responder checking customer impact, logs, and known workarounds.",
+      "details": [
+        "Confirms reproduction steps and checks P1-P4 severity against customer impact.",
+        "Resolves account, configuration, and known-issue tickets using runbooks.",
+        "Escalates code defects to L2 Engineering and fast-tracks P1 outages to L3 SRE."
+      ],
+      "parentId": "team-l1",
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left",
+          "kind": "base"
+        },
+        {
+          "id": "draft-in",
+          "type": "target",
+          "position": "bottom",
+          "kind": "base"
+        },
+        {
+          "id": "resolved",
+          "type": "source",
+          "position": "right",
+          "kind": "labeled",
+          "label": "solved"
+        },
+        {
+          "id": "to-l2",
+          "type": "source",
+          "position": "right",
+          "kind": "labeled",
+          "label": "escalate"
+        },
+        {
+          "id": "p1-fasttrack",
+          "type": "source",
+          "position": "right",
+          "kind": "button",
+          "label": "P1 alert",
+          "actionNote": "Bypasses the L2 queue immediately when a multi-tenant production outage is confirmed."
+        }
+      ],
+      "position": {
+        "x": 40,
+        "y": 64
+      },
+      "width": 267,
+      "height": 130
+    },
+    {
+      "id": "sla-watchdog",
+      "kind": "baseCard",
+      "title": "SLA Breach Monitor",
+      "subtitle": "Watches clocks and fires escalations",
+      "tag": "SLA ENGINE",
+      "tone": "amber",
+      "status": "warning",
+      "metric": "2.8% breach",
+      "tooltip": "Evaluates response and resolution deadlines every minute to trigger escalations.",
+      "appendix": {
+        "position": "bottom",
+        "text": "P1 15m · P2 1h"
+      },
+      "details": [
+        "Compares current time against tickets.sla_due_at across all open tickets.",
+        "Triggers automatic L1-to-L2 escalation when the L1 response budget expires.",
+        "Pages L3 SRE & On-Call directly when a P1 or P2 ticket breaches its SLA."
+      ],
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left",
+          "kind": "base"
+        },
+        {
+          "id": "l1-breach",
+          "type": "source",
+          "position": "right",
+          "kind": "labeled",
+          "label": "L1 breach"
+        },
+        {
+          "id": "p1-breach",
+          "type": "source",
+          "position": "right",
+          "kind": "labeled",
+          "label": "P1 breach"
+        }
+      ],
+      "position": {
+        "x": 750,
+        "y": 460
+      },
+      "pinned": true,
+      "width": 285,
+      "height": 116
+    },
+    {
+      "id": "team-l2",
+      "kind": "labeledGroup",
+      "title": "L2 Engineering",
+      "subtitle": "Code & defect fixes",
+      "tag": "TEAM L2",
+      "tone": "amber",
+      "labelPosition": "top-left",
+      "details": "L2 Engineering investigates service defects, inspects telemetry, and ships targeted fixes.",
+      "position": {
+        "x": 1440,
+        "y": 230
+      },
+      "pinned": true,
+      "width": 430,
+      "height": 242
+    },
+    {
+      "id": "l2-engineering",
+      "kind": "baseCard",
+      "title": "L2 Engineering Queue",
+      "subtitle": "Debugs defects and ships patches",
+      "tag": "L2 ENG",
+      "tone": "amber",
+      "status": "idle",
+      "metric": "SLA 4h",
+      "tooltip": "Product engineering rotation handling escalated bugs and data repairs.",
+      "details": [
+        "Reproduces defects in staging and inspects distributed traces and database logs.",
+        "Ships targeted code patches or data repairs once the root cause is isolated.",
+        "Escalates production instability or 4-hour SLA breaches to L3 SRE & On-Call."
+      ],
+      "parentId": "team-l2",
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left",
+          "kind": "base"
+        },
+        {
+          "id": "breach-in",
+          "type": "target",
+          "position": "left",
+          "kind": "labeled",
+          "label": "SLA"
+        },
+        {
+          "id": "solved",
+          "type": "source",
+          "position": "right",
+          "kind": "labeled",
+          "label": "fixed"
+        },
+        {
+          "id": "to-l3",
+          "type": "source",
+          "position": "bottom",
+          "kind": "button",
+          "label": "L2 breach",
+          "actionNote": "Escalates to L3 SRE & On-Call when a defect destabilizes production or breaches the 4-hour L2 SLA."
+        }
+      ],
+      "position": {
+        "x": 40,
+        "y": 64
+      },
+      "width": 350,
+      "height": 138
+    },
+    {
+      "id": "team-l3",
+      "kind": "labeledGroup",
+      "title": "L3 SRE & On-Call",
+      "subtitle": "P1 response",
+      "tag": "TEAM L3",
+      "tone": "rose",
+      "labelPosition": "top-left",
+      "details": "L3 SRE & On-Call owns 24/7 production reliability, rollback execution, and P1 incident command.",
+      "position": {
+        "x": 1440,
+        "y": 560
+      },
+      "pinned": true,
+      "width": 347,
+      "height": 220
+    },
+    {
+      "id": "l3-sre-oncall",
+      "kind": "baseCard",
+      "title": "L3 SRE On-Call",
+      "subtitle": "Mitigates outages and runs rollbacks",
+      "tag": "L3 SRE",
+      "tone": "rose",
+      "status": "idle",
+      "metric": "ack < 5m",
+      "tooltip": "24/7 on-call responder paged for P1 incidents and critical SLA breaches.",
+      "appendix": {
+        "position": "bottom",
+        "text": "24/7 Pager Rotation"
+      },
+      "details": [
+        "Acknowledges critical pages within 5 minutes and opens an incident bridge.",
+        "Executes rollbacks, traffic shifts, or capacity scaling to restore service SLOs.",
+        "Captures incident timeline and remediation notes before handing off to verification."
+      ],
+      "parentId": "team-l3",
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left",
+          "kind": "base"
+        },
+        {
+          "id": "l2-in",
+          "type": "target",
+          "position": "top",
+          "kind": "base"
+        },
+        {
+          "id": "mitigated",
+          "type": "source",
+          "position": "right",
+          "kind": "labeled",
+          "label": "mitigated"
+        }
+      ],
+      "position": {
+        "x": 40,
+        "y": 64
+      },
+      "width": 267,
+      "height": 116
+    },
+    {
+      "id": "resolution-verify",
+      "kind": "baseCard",
+      "title": "Resolution & Verification",
+      "subtitle": "Confirms fix with customer",
+      "tag": "VERIFY",
+      "tone": "emerald",
+      "status": "success",
+      "metric": "94% CSAT",
+      "tooltip": "Validates remediation with the requester before moving the ticket to closure.",
+      "details": [
+        "Shares the fix summary and confirms service recovery with the customer.",
+        "Transitions ticket state to Pending Closure and pauses active SLA clocks.",
+        "Returns the ticket to the last assigned tier if the customer reports a regression."
+      ],
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left",
+          "kind": "base"
+        },
+        {
+          "id": "out",
+          "type": "source",
+          "position": "right",
+          "kind": "base"
+        }
+      ],
+      "position": {
+        "x": 2000,
+        "y": 80
+      },
+      "pinned": true,
+      "width": 261,
+      "height": 116
+    },
+    {
+      "id": "ticket-closure",
+      "kind": "baseCard",
+      "title": "Ticket Closure",
+      "subtitle": "Archives audit trail and metrics",
+      "tag": "CLOSED",
+      "tone": "emerald",
+      "status": "success",
+      "metric": "48h TTL",
+      "tooltip": "Finalizes ticket lifecycle, logs SLA compliance, and updates postmortems.",
+      "appendix": {
+        "position": "bottom",
+        "text": "Audit & CSAT Log"
+      },
+      "details": [
+        "Locks final ticket state after customer sign-off or a 48-hour quiet window.",
+        "Records SLA compliance metrics and links P1/P2 tickets to postmortem reviews.",
+        "Feeds anonymized resolution pairs into future Auto-Triage training datasets."
+      ],
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left",
+          "kind": "base"
+        }
+      ],
+      "position": {
+        "x": 2540,
+        "y": 80
+      },
+      "pinned": true,
+      "width": 240,
+      "height": 116
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-intake-ticket",
+      "source": "customer-intake",
+      "target": "ticket-record",
+      "sourceHandle": "create",
+      "targetHandle": "id-in",
+      "kind": "animatedSvg",
+      "label": "insert ticket",
+      "tone": "blue",
+      "durationSec": 2,
+      "details": "Creates the canonical ticket row and initializes the SLA deadline."
+    },
+    {
+      "id": "e-intake-autotriage",
+      "source": "customer-intake",
+      "target": "auto-triage",
+      "sourceHandle": "shadow",
+      "targetHandle": "in",
+      "kind": "standard",
+      "label": "shadow copy",
+      "tone": "neutral",
+      "dashed": true,
+      "details": "Future shadow stream mirroring intake payloads to Auto-Triage without affecting routing."
+    },
+    {
+      "id": "e-autotriage-l1",
+      "source": "auto-triage",
+      "target": "l1-triage",
+      "sourceHandle": "out",
+      "targetHandle": "draft-in",
+      "kind": "standard",
+      "label": "draft tags",
+      "tone": "neutral",
+      "dashed": true,
+      "details": "Planned ML severity and runbook suggestions surfaced as hints inside L1 Triage."
+    },
+    {
+      "id": "e-ticket-l1",
+      "source": "ticket-record",
+      "target": "l1-triage",
+      "sourceHandle": "severity-out",
+      "targetHandle": "in",
+      "kind": "animatedSvg",
+      "label": "route L1",
+      "tone": "violet",
+      "durationSec": 2.2,
+      "details": "Dispatches newly created tickets to the L1 Triage queue ordered by severity."
+    },
+    {
+      "id": "e-ticket-sla",
+      "source": "ticket-record",
+      "target": "sla-watchdog",
+      "sourceHandle": "sla_due_at-out",
+      "targetHandle": "in",
+      "kind": "edgeWithNodeData",
+      "label": "clock",
+      "tone": "amber",
+      "details": "Streams SLA deadline timestamps to the breach monitor for continuous countdown checks."
+    },
+    {
+      "id": "e-l1-resolve",
+      "source": "l1-triage",
+      "target": "resolution-verify",
+      "sourceHandle": "resolved",
+      "targetHandle": "in",
+      "kind": "standard",
+      "label": "L1 solved",
+      "tone": "emerald",
+      "details": "Routes tickets resolved via frontline runbooks straight to customer verification."
+    },
+    {
+      "id": "e-l1-l2",
+      "source": "l1-triage",
+      "target": "l2-engineering",
+      "sourceHandle": "to-l2",
+      "targetHandle": "in",
+      "kind": "edgeWithButton",
+      "label": "Defect Handoff",
+      "buttonLabel": "escalate L2",
+      "tone": "amber",
+      "details": [
+        "Transfers reproducible product defects with logs and customer steps to L2 Engineering.",
+        "Updates tickets.assigned_tier to L2 and starts the 4-hour engineering SLA clock."
+      ]
+    },
+    {
+      "id": "e-l1-l3",
+      "source": "l1-triage",
+      "target": "l3-sre-oncall",
+      "sourceHandle": "p1-fasttrack",
+      "targetHandle": "in",
+      "kind": "edgeWithButton",
+      "label": "P1 Fast-Track",
+      "buttonLabel": "P1 page",
+      "tone": "rose",
+      "dashed": true,
+      "details": [
+        "Bypasses L2 immediately when L1 confirms a multi-tenant outage or P1 security event.",
+        "Triggers a high-urgency page to L3 SRE & On-Call with a 5-minute acknowledgement target."
+      ]
+    },
+    {
+      "id": "e-sla-l2",
+      "source": "sla-watchdog",
+      "target": "l2-engineering",
+      "sourceHandle": "l1-breach",
+      "targetHandle": "breach-in",
+      "kind": "animatedSvg",
+      "label": "L1 SLA breach",
+      "tone": "amber",
+      "durationSec": 2.4,
+      "details": "Auto-escalates overdue L1 tickets to L2 Engineering when the initial response SLA expires."
+    },
+    {
+      "id": "e-sla-l3",
+      "source": "sla-watchdog",
+      "target": "l3-sre-oncall",
+      "sourceHandle": "p1-breach",
+      "targetHandle": "in",
+      "kind": "animatedSvg",
+      "label": "P1 SLA breach",
+      "tone": "rose",
+      "durationSec": 1.6,
+      "details": "Pages L3 SRE & On-Call immediately when a P1 or P2 ticket breaches its resolution SLA."
+    },
+    {
+      "id": "e-l2-l3",
+      "source": "l2-engineering",
+      "target": "l3-sre-oncall",
+      "sourceHandle": "to-l3",
+      "targetHandle": "l2-in",
+      "kind": "edgeWithButton",
+      "label": "L2 SLA Breach",
+      "buttonLabel": "breach -> L3",
+      "tone": "rose",
+      "dashed": true,
+      "details": [
+        "Escalates unresolved L2 defects to L3 SRE & On-Call after a 4-hour SLA breach.",
+        "Engages on-call infrastructure responders when rollback or traffic mitigation is needed."
+      ]
+    },
+    {
+      "id": "e-l2-resolve",
+      "source": "l2-engineering",
+      "target": "resolution-verify",
+      "sourceHandle": "solved",
+      "targetHandle": "in",
+      "kind": "standard",
+      "label": "patch verified",
+      "tone": "emerald",
+      "details": "Sends fixed defects to customer verification once the patch ships to production."
+    },
+    {
+      "id": "e-l3-resolve",
+      "source": "l3-sre-oncall",
+      "target": "resolution-verify",
+      "sourceHandle": "mitigated",
+      "targetHandle": "in",
+      "kind": "standard",
+      "label": "SLO restored",
+      "tone": "emerald",
+      "details": "Moves mitigated P1 incidents to verification after production SLOs stabilize."
+    },
+    {
+      "id": "e-resolve-close",
+      "source": "resolution-verify",
+      "target": "ticket-closure",
+      "sourceHandle": "out",
+      "targetHandle": "in",
+      "kind": "edgeWithNodeData",
+      "label": "close",
+      "tone": "emerald",
+      "details": "Finalizes ticket closure and archives customer satisfaction and SLA audit metrics."
+    }
+  ]
+}

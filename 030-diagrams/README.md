@@ -13,6 +13,7 @@ Read [AGENTS.md](AGENTS.md) and [010-schema.json](010-schema.json) before creati
 - [AGENTS.md](AGENTS.md) — Deterministic component-selection matrix, handle rules, animation restraint rules, and authoring workflow.
 - [010-schema.json](010-schema.json) — Closed JSON Schema validating every diagram file.
 - [020-smoke-fixture.json](020-smoke-fixture.json) — Minimal reference fixture exercising every node, utility, handle, and edge kind.
+- [030-ticket-management.json](030-ticket-management.json) — Ticket intake, schema, tiered L1–L3 support groups, SLA breach escalation, resolution, and future Auto-Triage.
 
 ## Navigation
 

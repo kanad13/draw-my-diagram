@@ -14,8 +14,15 @@ const GROUP_PAD_TOP = 64; // Guarantees corner label clearance above child nodes
 const GROUP_PAD_BOTTOM = 40;
 const GROUP_PAD_SIDE = 40;
 const NODE_GAP = 72;
-const LAYER_GAP = 165; // Reserves room for EdgeWithNodeData badges and EdgeWithButton pills.
+const LAYER_GAP = 220; // Reserves generous room for EdgeWithNodeData badges and EdgeWithButton pills.
 const APPENDIX_EXTRA_PAD = 32;
+
+function estimateGroupLabelMinWidth(node) {
+  const tagW = node.tag ? node.tag.length * 7 + 20 : 0;
+  const titleW = node.title.length * 8;
+  const subtitleW = node.subtitle ? node.subtitle.length * 6 + 12 : 0;
+  return Math.round(tagW + titleW + subtitleW + 84);
+}
 
 function getHandlePadding(handles) {
   const sideCounts = { left: 0, right: 0, top: 0, bottom: 0 };
@@ -244,6 +251,15 @@ async function layoutDiagram(filePath) {
     const neededH = node.position.y + node.height + margin.bottom + GROUP_PAD_BOTTOM;
     if (neededW > parent.width) parent.width = Math.round(neededW);
     if (neededH > parent.height) parent.height = Math.round(neededH);
+  }
+
+  // Ensure unpinned labeledGroups are wide enough that corner tag + title + subtitle never truncate.
+  for (const node of updatedNodes) {
+    if (node.kind !== 'labeledGroup' || node.pinned) continue;
+    const minLabelW = estimateGroupLabelMinWidth(node);
+    if (node.width < minLabelW) {
+      node.width = minLabelW;
+    }
   }
 
   const nextDoc = {
