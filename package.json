@@ -9,8 +9,9 @@
     "build": "tsc --noEmit && vite build",
     "check:structure": "node 090-tests/010-structure-check.mjs",
     "check:schema": "node 090-tests/020-schema-check.mjs",
+    "check:unit": "node --test 090-tests/040-regression-tests.mjs",
     "check:visual": "node 090-tests/030-visual-verify.mjs",
-    "verify": "npm run check:structure && npm run check:schema && npm run build && npm run check:visual"
+    "verify": "npm run check:structure && npm run check:schema && npm run check:unit && npm run build && npm run check:visual"
   },
   "dependencies": {
     "@xyflow/react": "^12.6.0",

@@ -119,7 +119,8 @@ export function estimateNodeSize(node) {
 
   const baseHeight = 68 + (node.subtitle ? 26 : 0) + (node.metric ? 22 : 0) + hp.extraHeight;
   const height = Math.max(baseHeight, hp.handleHeight);
-  const width = Math.max(240, Math.min(350, 148 + node.title.length * 4.5 + hp.extraWidth));
+  // Add handle label padding after clamping base width so short titles still clear side pills.
+  const width = Math.max(240, Math.min(350, 148 + node.title.length * 4.5)) + hp.extraWidth;
   return { width: Math.round(width), height: Math.round(height) };
 }
 

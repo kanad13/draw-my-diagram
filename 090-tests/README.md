@@ -2,36 +2,46 @@
 
 ## Purpose
 
-Defines the executable checks and manual gates that prove repository structure, diagram contracts, offline single-file HTML integrity, zero external network usage, and clean visual layout.
+Owns the repository's testing strategy, executable checks, and manual verification gates proving structure, diagram contracts, layout invariants, offline single-file HTML packaging, zero external network usage, and interactive browser behavior.
 
 ## Start Here
 
-Run the canonical suite from the repository root:
+Run the full verification suite from the repository root:
 
 ```bash
 npm run verify
 ```
 
+Prerequisites: Node.js 20+, installed `node_modules` (`npm install`), and a local Playwright Chromium binary (uses the installed cache under `~/Library/Caches/ms-playwright` when present).
+
 ## Workflow Verification Map
 
-| Caller and Start | Action | Expected Result | Evidence & Trigger |
-| :--- | :--- | :--- | :--- |
-| Maintainer or agent at root | `npm run check:structure` | All directories/curated `.md` files use ten-step numbering, every folder carries `README.md` + `AGENTS.md`, and every relative Markdown link resolves. | `010-structure-check.mjs` exits 0; run after any file move or doc edit. |
-| Authoring agent after editing `030-diagrams/*.json` | `npm run check:schema` | Every diagram matches `010-schema.json`, IDs are unique, handles match edges, groups respect depth 2, and coordinates exist. | `020-schema-check.mjs` exits 0; run before building. |
-| Maintainer or agent before commit | `npm run build` | `tsc --noEmit` passes and Vite emits one self-contained `dist/index.html` with no split chunks. | Zero TS errors; single file in `dist/`. |
-| Reviewer or agent verifying rendered output | `npm run check:visual` | Playwright loads `dist/index.html` via `file://`, blocks any non-`file://` request, asserts zero errors/overlaps/label collisions, exercises controls, and saves PNGs to `.verify-artifacts/`. | `030-visual-verify.mjs` exits 0 and writes `.verify-artifacts/<id>.png`. |
+| Caller and Start | Action | Expected Result | Boundaries | Evidence & Trigger |
+| :--- | :--- | :--- | :--- | :--- |
+| Maintainer or agent after moving files or editing docs | `npm run check:structure` | Ten-step numbering holds, every folder has `README.md` + `AGENTS.md`, relative links and `#heading` anchors resolve, every diagram JSON is indexed, and no forbidden banners appear. | Filesystem & Markdown | `010-structure-check.mjs` exits 0; run on every doc/structure edit. |
+| Authoring agent after editing `030-diagrams/*.json` | `npm run check:schema` | Closed schema, conditional handle/edge/field rules, unique IDs, 2-level nesting cap, cycle check, `edgeWithNodeData` metadata prerequisites, and raw JSON child bounds all pass. | Diagram JSON contract | `020-schema-check.mjs` exits 0; run before build. |
+| Maintainer modifying layout, schema, or structure logic | `npm run check:unit` | All regression tests pass for handle padding, `databaseSchema` header width, corner-label min width, pinned preservation, 2-level nesting, `TB` layout, negative schema boundaries, and structure checker rules. | Pure Node.js logic + `elkjs` + temp dirs | `040-regression-tests.mjs` exits 0 (0 failures, 0 skips); run on every logic/contract change. |
+| Maintainer or agent before release or commit | `npm run build` | `tsc --noEmit` passes and Vite emits exactly one self-contained `dist/index.html` with no split chunks. | TypeScript & Vite singlefile bundler | Zero TS errors; `dist/` contains only `index.html`. |
+| Reviewer verifying the delivered offline artifact | `npm run check:visual` | Playwright opens `dist/index.html` via `file://`, aborts any non-`file://` request, checks zero errors/overlaps/truncations, verifies `NodeTooltip`, `DetailDrawer`, `EdgeWithButton`, `EdgeWithNodeData`, `ButtonHandle`, `Pause Motion`, `ZoomSelect`, `ZoomSlider`, `DevTools` `Copy Positions`, and `NodeSearch`, and saves PNGs to `.verify-artifacts/`. | Headless Chromium, `file://` CORS, DOM layout & events | `030-visual-verify.mjs` exits 0 and writes `.verify-artifacts/<id>.png`. |
 
-## Manual Verification Gates
+## Cadence and Triggers
 
-- **Two-click cold start:** Starting from root [../README.md](../README.md), a fresh agent reaches [../010-docs/020-decisions.md](../010-docs/020-decisions.md), [../030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md), and [README.md](README.md) in at most two clicks and runs `npm run verify`.
-- **Visual inspection:** Open every generated `.verify-artifacts/<diagram-id>.png` and verify readable contrast, clean edge paths, legible corner labels, and balanced animation density.
+- **Fast checks (every edit):** `npm run check:structure`, `npm run check:schema`, and `npm run check:unit`.
+- **Delivered-artifact check (every diagram/UI/build change and before commit):** `npm run verify`.
+- **Documentation asset refresh (whenever UI visuals or sample diagrams change):** `npm run capture:docs` after `npm run build`.
+
+## Known Limits and Manual Verification Gates
+
+- **Edge-label-on-edge collisions:** `030-visual-verify.mjs` checks node, appendix, group-bound, and header-truncation geometry, not orthogonal edge segments crossing edge labels. Always open `.verify-artifacts/<diagram-id>.png` visually after authoring or layout changes.
+- **Two-click cold start:** Starting from root [../README.md](../README.md), a zero-context reader reaches decisions, authoring rules, user guide, tool comparison, and this verification suite in at most two clicks and runs `npm run verify`.
 
 ## Contents
 
 - [AGENTS.md](AGENTS.md) — Verification rules and completion gate.
-- [010-structure-check.mjs](010-structure-check.mjs) — Numbering, paired-file, and relative-link checker.
-- [020-schema-check.mjs](020-schema-check.mjs) — Diagram JSON schema, handle integrity, and copy-cap validator.
-- [030-visual-verify.mjs](030-visual-verify.mjs) — Playwright `file://` runtime, zero-network, interaction, overlap, and PNG snapshot check.
+- [010-structure-check.mjs](010-structure-check.mjs) — Numbering, paired-file, link, anchor, diagram-index, and banner checker.
+- [020-schema-check.mjs](020-schema-check.mjs) — Diagram JSON schema, handle integrity, nesting, bounds, and copy-cap validator.
+- [030-visual-verify.mjs](030-visual-verify.mjs) — Playwright `file://` runtime, zero-network, non-truncation, interaction, overlap, and PNG snapshot check.
+- [040-regression-tests.mjs](040-regression-tests.mjs) — Built-in `node:test` unit and contract regression suite.
 
 ## Navigation
 

@@ -213,6 +213,28 @@ async function main() {
         }
       }
 
+      // Non-truncation check for group corner labels and databaseSchema header titles.
+      const truncations = await page.evaluate(() => {
+        const found = [];
+        const checks = [
+          { sel: '[data-dmd-group-title="true"]', label: 'group title' },
+          { sel: '[data-dmd-group-subtitle="true"]', label: 'group subtitle' },
+          { sel: '[data-dmd-schema-title="true"]', label: 'schema title' },
+        ];
+        for (const c of checks) {
+          for (const el of document.querySelectorAll(c.sel)) {
+            if (el.scrollWidth > el.clientWidth + 1) {
+              const nodeEl = el.closest('[data-dmd-node]');
+              found.push(`${c.label} truncated on "${nodeEl?.getAttribute('data-dmd-node') ?? '?'}": "${el.textContent}"`);
+            }
+          }
+        }
+        return found;
+      });
+      for (const t of truncations) {
+        diagramErrors.push(`${doc.id}: ${t}`);
+      }
+
       // Skip click assertions when geometry fails so overlap errors report immediately without 30s timeouts.
       if (diagramErrors.length > 0) {
         errors.push(...diagramErrors);
@@ -220,12 +242,37 @@ async function main() {
         continue;
       }
 
-      // Interactive control checks: click first non-group node to confirm DetailDrawer opens.
-      const firstLeaf = doc.nodes.find((n) => n.kind !== 'labeledGroup');
+      // NodeTooltip hover check: verify toolbar appears on hover and hides on click selection.
+      const tooltipNode = doc.nodes.find((n) => n.kind !== 'labeledGroup' && n.tooltip);
+      if (tooltipNode) {
+        await page.locator(`[data-dmd-node="${tooltipNode.id}"]`).hover({ position: { x: 40, y: 30 } });
+        const toolbar = page.locator('.react-flow__node-toolbar').first();
+        await toolbar.waitFor({ state: 'visible', timeout: 3000 });
+        const tipText = await toolbar.innerText();
+        if (!tipText.includes(tooltipNode.tooltip)) {
+          errors.push(`${doc.id}: tooltip mismatch on "${tooltipNode.id}" (got "${tipText}")`);
+        }
+      }
+
+      // Interactive control checks: click first non-group node to confirm DetailDrawer opens and hides tooltip.
+      const firstLeaf = tooltipNode ?? doc.nodes.find((n) => n.kind !== 'labeledGroup');
       if (firstLeaf) {
         await page.locator(`[data-dmd-node="${firstLeaf.id}"]`).click({ position: { x: 40, y: 30 } });
         await page.locator('[data-dmd-detail-drawer="true"]').waitFor({ state: 'visible', timeout: 3000 });
+        if (tooltipNode && (await page.locator('.react-flow__node-toolbar').count()) !== 0) {
+          errors.push(`${doc.id}: tooltip remained visible after selecting "${tooltipNode.id}"`);
+        }
         await page.locator('button[aria-label="Close detail drawer"]').click();
+      }
+
+      // EdgeWithNodeData content check: verify endpoint metadata text renders visibly.
+      const dataEdges = page.locator('[data-dmd-edge-data]');
+      const dataEdgeCount = await dataEdges.count();
+      for (let idx = 0; idx < dataEdgeCount; idx += 1) {
+        const text = (await dataEdges.nth(idx).innerText()).trim();
+        if (!text) {
+          errors.push(`${doc.id}: edgeWithNodeData #${idx} rendered empty text`);
+        }
       }
 
       // Click first EdgeWithButton if present.
@@ -257,13 +304,52 @@ async function main() {
       console.log(`visual verified ${doc.id} -> ${path.relative(ROOT, snapPath)} (${nodeCount} nodes)`);
     }
 
-    // Exercise DevTools toggle & NodeSearch once.
+    // Exercise ZoomSelect and ZoomSlider controls and confirm displayed zoom changes.
+    const zoomSelect = page.locator('select[aria-label="Zoom preset"]');
+    await zoomSelect.selectOption('1');
+    await page.waitForTimeout(260);
+    const pctAtOne = (await zoomSelect.locator('option[value="current"]').innerText()).trim();
+    if (pctAtOne !== '100%') {
+      errors.push(`ZoomSelect preset "1" showed "${pctAtOne}", expected "100%"`);
+    }
+    await page.locator('button[aria-label="Zoom in"]').click();
+    await page.waitForTimeout(240);
+    const pctAfterIn = (await zoomSelect.locator('option[value="current"]').innerText()).trim();
+    if (pctAfterIn === pctAtOne) {
+      errors.push(`ZoomSlider zoom-in button did not change zoom readout (${pctAfterIn})`);
+    }
+
+    // Exercise DevTools toggle and Copy Positions action (clipboard or textarea fallback).
     await page.locator('button[aria-label="Toggle DevTools"]').click();
-    await page.locator('aside[aria-label="DevTools panel"]').waitFor({ state: 'visible', timeout: 3000 });
+    const devTools = page.locator('aside[aria-label="DevTools panel"]');
+    await devTools.waitFor({ state: 'visible', timeout: 3000 });
+    await devTools.getByRole('button', { name: 'Copy Positions' }).click();
+    await devTools.getByText(/Copied pinned positions JSON\.|Select and copy/).waitFor({
+      state: 'visible',
+      timeout: 3000,
+    });
+    const fallbackBox = devTools.locator('textarea');
+    if ((await fallbackBox.count()) > 0) {
+      const parsed = JSON.parse(await fallbackBox.inputValue());
+      if (!Array.isArray(parsed) || parsed.some((entry) => entry.pinned !== true)) {
+        errors.push('DevTools fallback textarea JSON did not contain pinned node entries');
+      }
+    }
     await page.locator('button[aria-label="Close DevTools"]').click();
 
-    await page.locator('input[aria-label="Search nodes"]').click();
-    await page.locator('ul[role="listbox"] button[role="option"]').first().waitFor({ state: 'visible', timeout: 3000 });
+    // Exercise NodeSearch filtering and confirm selecting an option opens DetailDrawer.
+    const searchTarget = docs[docs.length - 1]?.nodes.find((n) => n.kind !== 'labeledGroup');
+    const searchInput = page.locator('input[aria-label="Search nodes"]');
+    await searchInput.click();
+    if (searchTarget) {
+      await searchInput.fill(searchTarget.title);
+      await page.locator('ul[role="listbox"] button[role="option"]').first().click();
+      await page.locator('[data-dmd-detail-drawer="true"]').waitFor({ state: 'visible', timeout: 3000 });
+      const drawerText = await page.locator('[data-dmd-detail-drawer="true"]').innerText();
+      if (!drawerText.includes(searchTarget.title)) {
+        errors.push(`NodeSearch did not open DetailDrawer for "${searchTarget.title}"`);
+      }
+    }
 
     if (blockedRequests.length > 0) {
       errors.push(`Blocked non-file:// network requests: ${blockedRequests.join(', ')}`);
