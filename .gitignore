@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.verify-artifacts/
+.DS_Store
+*.log
