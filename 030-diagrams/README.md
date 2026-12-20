@@ -14,6 +14,7 @@ Read [AGENTS.md](AGENTS.md) and [010-schema.json](010-schema.json) before creati
 - [010-schema.json](010-schema.json) — Closed JSON Schema validating every diagram file.
 - [020-smoke-fixture.json](020-smoke-fixture.json) — Minimal reference fixture exercising every node, utility, handle, and edge kind.
 - [030-ticket-management.json](030-ticket-management.json) — Ticket intake, schema, tiered L1–L3 support groups, SLA breach escalation, resolution, and future Auto-Triage.
+- [040-multi-cloud-deployment.json](040-multi-cloud-deployment.json) — Global Edge DNS failover, AWS primary region, GCP standby replica, mTLS/failover policies, and future Azure DR.
 
 ## Navigation
 

@@ -51,7 +51,7 @@ Not every node kind renders every optional utility. Use only supported fields to
 | `appendix` | Renders | Renders | Renders | Ignored on card |
 | `tooltip` | Renders (hover) | Renders (hover) | Renders (hover) | Ignored on card |
 | `metric` | Renders | Used by `edgeWithNodeData` & drawer (not shown on table card) | Ignored on card | Ignored on card |
-| `handles` | Renders (defaults to `in`/`out`) | Optional extra handles alongside field handles | Renders (defaults to `in`/`out`) | Ignored |
+| `handles` | Renders (defaults to `in`/`out`) | Prefer field `handle` flags (`overflow-hidden` clips outside handle chrome) | Renders (defaults to `in`/`out`) | Ignored |
 | `fields` | Ignored | Required | Ignored | Ignored |
 | `labelPosition` | Ignored | Ignored | Ignored | Renders |
 
@@ -70,7 +70,7 @@ Keep diagrams scannable by aiming for the **recommended target**; `010-schema.js
 | `tooltip` | 1 short sentence | ≤160 chars |
 | `metric` | 1 short value (`p99 42ms`, `SLA 4h`) | ≤24 chars |
 | `handle.id` | Short slug (`ok`, `breach`) | 1–40 chars, unique per node |
-| `handle.label` | ≤12 chars | ≤18 chars (required on `labeled` handles) |
+| `handle.label` | ≤8 chars (fits side padding) | ≤18 chars (required on `labeled` handles) |
 | `handle.actionNote` | 1–2 sentences | ≤400 chars (required on `button` handles) |
 | `schemaField.name` / `type` | Snake-case column / short type | `name` 1–32 chars (unique per node); `type` 1–24 chars |
 | `edge.label` | 1–3 words | ≤28 chars |
@@ -80,7 +80,7 @@ Keep diagrams scannable by aiming for the **recommended target**; `010-schema.js
 ## Utility Guidance
 
 - **`status`:** Closed enum `none`, `idle`, `active`, `loading`, `success`, `warning`, `error`. Omit or set `"none"` on neutral conceptual boxes. Keep pulsing states (`active`, `warning`, `error`) to roughly 40% of nodes or fewer so motion stays calm.
-- **`appendix`:** External pill attached outside `{ position, text }`. Prefer `"top"` or `"bottom"` in `LR` diagrams so pills stay clear of horizontal edges.
+- **`appendix`:** External pill attached outside `{ position, text }`. Prefer `"bottom"` for cards inside a `labeledGroup` (to clear top corner labels) and `"top"` or `"bottom"` on ungrouped `LR` cards (to clear horizontal edges).
 - **`tooltip`:** One-sentence hover note.
 - **`details`:** Non-empty string or non-empty string array rendered in the click drawer. Put runbooks, owners, SLAs, and failover criteria here instead of crowding card titles.
 

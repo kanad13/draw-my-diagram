@@ -59,11 +59,15 @@ function estimateNodeSize(node) {
 
   if (node.kind === 'databaseSchema') {
     const fields = node.fields ?? [];
+    const headerRowLen =
+      node.title.length +
+      (node.tag ? node.tag.length + 3 : 0) +
+      (node.status && node.status !== 'none' ? 11 : 0);
     const maxFieldLen = fields.reduce(
       (max, f) => Math.max(max, f.name.length + f.type.length),
-      Math.max(node.title.length, (node.subtitle ?? '').length * 0.65)
+      Math.max(headerRowLen, (node.subtitle ?? '').length * 0.65)
     );
-    const width = Math.max(272, Math.min(380, 110 + maxFieldLen * 7)) + hp.extraWidth;
+    const width = Math.max(272, Math.min(400, 110 + maxFieldLen * 7)) + hp.extraWidth;
     const headerH = node.subtitle ? 58 : 42;
     const height = Math.max(headerH + fields.length * 28 + 6 + hp.extraHeight, handles.length > 0 ? hp.handleHeight : 0);
     return { width: Math.round(width), height: Math.round(height) };

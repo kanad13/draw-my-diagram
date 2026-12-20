@@ -1,6 +1,6 @@
 # Active Plan
 
-Goal: Author and visually verify the second sample diagram (`040-multi-cloud-deployment.json`) via a fresh isolated smaller model to validate the refined authoring contract and layout script.
-Acceptance: `020-smoke-fixture.json`, `030-ticket-management.json`, and `040-multi-cloud-deployment.json` all pass `npm run verify` with exit 0 and show crisp layout, legible labels, and zero overlaps in `.verify-artifacts/`.
-Next action: Run isolated smaller-model authoring trial 2 for `030-diagrams/040-multi-cloud-deployment.json`, visually inspect the rendered PNG, and resolve any remaining contract or layout friction.
+Goal: Author new interactive process and architecture diagrams in `030-diagrams/` on demand using the verified single-HTML DrawMyDiagram baseline.
+Acceptance: Every new diagram follows [../030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md), passes `npm run layout -- <diagram-id> && npm run verify` with exit 0, and passes visual inspection of `.verify-artifacts/<diagram-id>.png`.
+Next action: Wait for the next diagram prompt, create `030-diagrams/<NNN>-<kebab-name>.json`, index it in `030-diagrams/README.md`, run `npm run layout -- <diagram-id> && npm run verify`, and visually inspect the resulting PNG.
 Blockers: none
