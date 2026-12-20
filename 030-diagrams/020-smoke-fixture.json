@@ -1,0 +1,195 @@
+{
+  "id": "020-smoke-fixture",
+  "title": "Component Smoke Fixture",
+  "subtitle": "Exercises every node utility, handle, custom node, and edge kind",
+  "direction": "LR",
+  "nodes": [
+    {
+      "id": "core-zone",
+      "kind": "labeledGroup",
+      "title": "Core Zone",
+      "subtitle": "Grouped components",
+      "tag": "ZONE",
+      "tone": "blue",
+      "labelPosition": "top-left",
+      "details": "Demonstrates LabeledGroup containing child nodes with corner label clearance.",
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "width": 812,
+      "height": 289
+    },
+    {
+      "id": "intake",
+      "kind": "baseCard",
+      "title": "Request Intake",
+      "subtitle": "Validates payload and routes work",
+      "tag": "ENTRY",
+      "tone": "blue",
+      "status": "active",
+      "metric": "p99 18ms",
+      "tooltip": "Entry service exercising status, appendix, tooltip, labeled handles, and button handle.",
+      "appendix": {
+        "position": "top",
+        "text": "SLA < 50ms"
+      },
+      "details": [
+        "Accepts validated JSON events from upstream callers.",
+        "Routes primary traffic through the labeled handle.",
+        "Exposes a policy inspection port on the button handle."
+      ],
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left",
+          "kind": "base"
+        },
+        {
+          "id": "persist",
+          "type": "source",
+          "position": "right",
+          "kind": "labeled",
+          "label": "write"
+        },
+        {
+          "id": "policy",
+          "type": "source",
+          "position": "bottom",
+          "kind": "button",
+          "label": "policy",
+          "actionNote": "Checks rate limits and schema version before dispatching downstream."
+        }
+      ],
+      "parentId": "core-zone",
+      "position": {
+        "x": 40,
+        "y": 92
+      },
+      "width": 295,
+      "height": 138
+    },
+    {
+      "id": "record-store",
+      "kind": "databaseSchema",
+      "title": "work_items",
+      "subtitle": "Primary record schema",
+      "tag": "SCHEMA",
+      "tone": "violet",
+      "status": "success",
+      "metric": "rows 12k",
+      "tooltip": "Typed schema node with per-field handles.",
+      "details": "Stores immutable work items referenced across downstream handlers.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "uuid PK",
+          "handle": "target"
+        },
+        {
+          "name": "state",
+          "type": "enum",
+          "handle": "source"
+        },
+        {
+          "name": "owner",
+          "type": "text"
+        }
+      ],
+      "parentId": "core-zone",
+      "position": {
+        "x": 500,
+        "y": 64
+      },
+      "width": 272,
+      "height": 148
+    },
+    {
+      "id": "dispatcher",
+      "kind": "baseCard",
+      "title": "Event Dispatcher",
+      "subtitle": "Fans out active events",
+      "tag": "CORE",
+      "tone": "emerald",
+      "status": "success",
+      "metric": "qps 420",
+      "details": "Consumes work_item updates and forwards active jobs.",
+      "position": {
+        "x": 1022,
+        "y": 120
+      },
+      "width": 240,
+      "height": 116
+    },
+    {
+      "id": "future-router",
+      "kind": "placeholder",
+      "title": "Auto Router",
+      "subtitle": "Planned rule engine",
+      "tag": "TBD",
+      "tone": "neutral",
+      "tooltip": "Placeholder node for deferred routing capability.",
+      "details": "Reserved slot for future automated rule-based routing.",
+      "position": {
+        "x": 1427,
+        "y": 147
+      },
+      "width": 224,
+      "height": 92
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-intake-store",
+      "source": "intake",
+      "target": "record-store",
+      "sourceHandle": "persist",
+      "targetHandle": "id-in",
+      "kind": "animatedSvg",
+      "label": "insert",
+      "tone": "blue",
+      "durationSec": 2.2,
+      "details": "Live animated SVG edge showing active writes into work_items."
+    },
+    {
+      "id": "e-intake-policy",
+      "source": "intake",
+      "target": "future-router",
+      "sourceHandle": "policy",
+      "targetHandle": "in",
+      "kind": "edgeWithButton",
+      "label": "Routing Policy",
+      "buttonLabel": "policy rule",
+      "tone": "amber",
+      "dashed": true,
+      "details": [
+        "Evaluates whether future auto-routing handles the event.",
+        "Currently bypassed until rule evaluation exits pilot."
+      ]
+    },
+    {
+      "id": "e-store-dispatch",
+      "source": "record-store",
+      "target": "dispatcher",
+      "sourceHandle": "state-out",
+      "targetHandle": "in",
+      "kind": "edgeWithNodeData",
+      "label": "flow",
+      "tone": "violet",
+      "details": "Reads metric values directly from connected endpoints via useNodesData."
+    },
+    {
+      "id": "e-dispatch-future",
+      "source": "dispatcher",
+      "target": "future-router",
+      "sourceHandle": "out",
+      "targetHandle": "in",
+      "kind": "standard",
+      "label": "shadow copy",
+      "tone": "neutral",
+      "dashed": true,
+      "details": "Standard static edge marking the planned shadow feed."
+    }
+  ]
+}

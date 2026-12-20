@@ -1,0 +1,22 @@
+# Diagrams & Authoring Contract (`030-diagrams/`)
+
+## Purpose
+
+Holds all diagram source JSON files, the closed JSON schema, and the deterministic authoring playbook that governs how AI agents draw and revise diagrams.
+
+## Start Here
+
+Read [AGENTS.md](AGENTS.md) and [010-schema.json](010-schema.json) before creating or modifying any diagram JSON file.
+
+## Contents
+
+- [AGENTS.md](AGENTS.md) — Deterministic component-selection matrix, handle rules, animation restraint rules, and authoring workflow.
+- [010-schema.json](010-schema.json) — Closed JSON Schema validating every diagram file.
+- [020-smoke-fixture.json](020-smoke-fixture.json) — Minimal reference fixture exercising every node, utility, handle, and edge kind.
+
+## Navigation
+
+- Parent: [../README.md](../README.md)
+- Viewer components: [../020-app/README.md](../020-app/README.md)
+- Offline layout script: [../040-scripts/README.md](../040-scripts/README.md)
+- Verification suite: [../090-tests/README.md](../090-tests/README.md)

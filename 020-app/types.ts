@@ -1,0 +1,95 @@
+export type Tone = 'neutral' | 'blue' | 'emerald' | 'amber' | 'rose' | 'violet';
+
+export type StatusKind =
+  | 'none'
+  | 'idle'
+  | 'active'
+  | 'loading'
+  | 'success'
+  | 'warning'
+  | 'error';
+
+export type HandleSide = 'left' | 'right' | 'top' | 'bottom';
+export type HandleKind = 'base' | 'labeled' | 'button';
+
+export interface HandleSpec {
+  id: string;
+  type: 'source' | 'target';
+  position: HandleSide;
+  kind?: HandleKind;
+  label?: string;
+  actionNote?: string;
+}
+
+export interface AppendixSpec {
+  position: HandleSide;
+  text: string;
+}
+
+export interface SchemaField {
+  name: string;
+  type: string;
+  handle?: 'source' | 'target' | 'both';
+}
+
+export type NodeKind = 'baseCard' | 'databaseSchema' | 'placeholder' | 'labeledGroup';
+export type LabelPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+
+export interface DiagramNodeSpec {
+  id: string;
+  kind: NodeKind;
+  title: string;
+  subtitle?: string;
+  tag?: string;
+  tone?: Tone;
+  status?: StatusKind;
+  appendix?: AppendixSpec;
+  tooltip?: string;
+  metric?: string;
+  details?: string | string[];
+  fields?: SchemaField[];
+  labelPosition?: LabelPosition;
+  handles?: HandleSpec[];
+  parentId?: string;
+  width?: number;
+  height?: number;
+  position?: { x: number; y: number };
+  pinned?: boolean;
+}
+
+export type EdgeKind = 'standard' | 'edgeWithButton' | 'edgeWithNodeData' | 'animatedSvg';
+
+export interface DiagramEdgeSpec {
+  id: string;
+  source: string;
+  target: string;
+  sourceHandle?: string;
+  targetHandle?: string;
+  kind?: EdgeKind;
+  label?: string;
+  buttonLabel?: string;
+  tone?: Tone;
+  dashed?: boolean;
+  durationSec?: number;
+  details?: string | string[];
+}
+
+export interface DiagramDocument {
+  id: string;
+  title: string;
+  subtitle?: string;
+  direction: 'LR' | 'TB';
+  nodes: DiagramNodeSpec[];
+  edges: DiagramEdgeSpec[];
+}
+
+export interface DetailPayload {
+  title: string;
+  category: string;
+  subtitle?: string;
+  tone?: Tone;
+  status?: StatusKind;
+  tag?: string;
+  metric?: string;
+  details?: string | string[];
+}

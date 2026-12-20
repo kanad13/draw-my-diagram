@@ -1,0 +1,238 @@
+import { Handle, Position } from '@xyflow/react';
+import type { CSSProperties } from 'react';
+import type { HandleSide, HandleSpec, Tone } from '../types';
+import { getToneStyle } from '../tones';
+import { useInteraction } from '../interactionContext';
+
+export const SIDE_TO_POSITION: Record<HandleSide, Position> = {
+  left: Position.Left,
+  right: Position.Right,
+  top: Position.Top,
+  bottom: Position.Bottom,
+};
+
+function getOffsetStyle(side: HandleSide, index: number, total: number): CSSProperties {
+  const pct = total <= 1 ? 50 : ((index + 1) / (total + 1)) * 100;
+  if (side === 'left' || side === 'right') {
+    return { top: `${pct}%` };
+  }
+  return { left: `${pct}%` };
+}
+
+export function BaseHandle({
+  id,
+  type,
+  position,
+  tone = 'neutral',
+  style,
+}: {
+  id: string;
+  type: 'source' | 'target';
+  position: HandleSide;
+  tone?: Tone;
+  style?: CSSProperties;
+}) {
+  const toneStyle = getToneStyle(tone);
+  return (
+    <Handle
+      id={id}
+      type={type}
+      position={SIDE_TO_POSITION[position]}
+      style={{
+        backgroundColor: '#ffffff',
+        border: `2px solid ${toneStyle.stroke}`,
+        ...style,
+      }}
+    />
+  );
+}
+
+export function LabeledHandle({
+  spec,
+  tone = 'neutral',
+  offsetStyle,
+}: {
+  spec: HandleSpec;
+  tone?: Tone;
+  offsetStyle: CSSProperties;
+}) {
+  const toneStyle = getToneStyle(tone);
+  const labelPosClass =
+    spec.position === 'left'
+      ? 'left-2.5 top-1/2 -translate-y-1/2'
+      : spec.position === 'right'
+        ? 'right-2.5 top-1/2 -translate-y-1/2'
+        : spec.position === 'top'
+          ? 'top-2.5 left-1/2 -translate-x-1/2'
+          : 'bottom-2.5 left-1/2 -translate-x-1/2';
+
+  const anchorStyle: CSSProperties =
+    spec.position === 'left'
+      ? { position: 'absolute', left: 0, ...offsetStyle }
+      : spec.position === 'right'
+        ? { position: 'absolute', right: 0, ...offsetStyle }
+        : spec.position === 'top'
+          ? { position: 'absolute', top: 0, ...offsetStyle }
+          : { position: 'absolute', bottom: 0, ...offsetStyle };
+
+  return (
+    <div style={anchorStyle} className="pointer-events-none">
+      <Handle
+        id={spec.id}
+        type={spec.type}
+        position={SIDE_TO_POSITION[spec.position]}
+        style={{
+          backgroundColor: toneStyle.dot,
+          border: '2px solid #ffffff',
+        }}
+      />
+      {spec.label ? (
+        <span
+          className={[
+            'absolute whitespace-nowrap rounded border px-1 py-0.5 font-mono text-[9px] font-medium leading-none',
+            toneStyle.border,
+            toneStyle.bg,
+            'text-slate-700',
+            labelPosClass,
+          ].join(' ')}
+        >
+          {spec.label}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+export function ButtonHandle({
+  spec,
+  nodeTitle,
+  tone = 'neutral',
+  offsetStyle,
+}: {
+  spec: HandleSpec;
+  nodeTitle: string;
+  tone?: Tone;
+  offsetStyle: CSSProperties;
+}) {
+  const toneStyle = getToneStyle(tone);
+  const { onSelectDetail } = useInteraction();
+
+  const anchorStyle: CSSProperties =
+    spec.position === 'left'
+      ? { position: 'absolute', left: 0, ...offsetStyle }
+      : spec.position === 'right'
+        ? { position: 'absolute', right: 0, ...offsetStyle }
+        : spec.position === 'top'
+          ? { position: 'absolute', top: 0, ...offsetStyle }
+          : { position: 'absolute', bottom: 0, ...offsetStyle };
+
+  const btnOffsetClass =
+    spec.position === 'left'
+      ? 'left-2.5 top-1/2 -translate-y-1/2'
+      : spec.position === 'right'
+        ? 'right-2.5 top-1/2 -translate-y-1/2'
+        : spec.position === 'top'
+          ? 'top-2.5 left-1/2 -translate-x-1/2'
+          : 'bottom-2.5 left-1/2 -translate-x-1/2';
+
+  return (
+    <div style={anchorStyle} className="z-10">
+      <Handle
+        id={spec.id}
+        type={spec.type}
+        position={SIDE_TO_POSITION[spec.position]}
+        style={{
+          backgroundColor: toneStyle.stroke,
+          border: '2px solid #ffffff',
+        }}
+      />
+      <button
+        type="button"
+        data-dmd-button-handle={spec.id}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelectDetail({
+            title: `${nodeTitle} — ${spec.label ?? spec.id}`,
+            category: 'Button Handle',
+            tone,
+            tag: `${spec.type} · ${spec.position}`,
+            details:
+              spec.actionNote ??
+              `Interactive port "${spec.id}" on ${nodeTitle}. Configure actionNote in diagram JSON to document its trigger or policy.`,
+          });
+        }}
+        className={[
+          'nodrag nopan absolute whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-semibold leading-none shadow-xs transition-colors',
+          toneStyle.border,
+          toneStyle.bg,
+          toneStyle.badgeText,
+          'hover:bg-slate-900 hover:text-white',
+          btnOffsetClass,
+        ].join(' ')}
+      >
+        {spec.label ?? '+'}
+      </button>
+    </div>
+  );
+}
+
+export function renderNodeHandles(
+  handles: HandleSpec[] | undefined,
+  nodeTitle: string,
+  tone: Tone | undefined,
+  defaultDirection: 'LR' | 'TB' = 'LR'
+) {
+  const effective: HandleSpec[] =
+    handles && handles.length > 0
+      ? handles
+      : defaultDirection === 'TB'
+        ? [
+            { id: 'in', type: 'target', position: 'top', kind: 'base' },
+            { id: 'out', type: 'source', position: 'bottom', kind: 'base' },
+          ]
+        : [
+            { id: 'in', type: 'target', position: 'left', kind: 'base' },
+            { id: 'out', type: 'source', position: 'right', kind: 'base' },
+          ];
+
+  const bySide: Record<HandleSide, HandleSpec[]> = {
+    left: [],
+    right: [],
+    top: [],
+    bottom: [],
+  };
+  for (const h of effective) {
+    bySide[h.position].push(h);
+  }
+
+  return (['left', 'right', 'top', 'bottom'] as HandleSide[]).flatMap((side) => {
+    const group = bySide[side];
+    return group.map((spec, idx) => {
+      const offsetStyle = getOffsetStyle(side, idx, group.length);
+      if (spec.kind === 'labeled') {
+        return <LabeledHandle key={spec.id} spec={spec} tone={tone} offsetStyle={offsetStyle} />;
+      }
+      if (spec.kind === 'button') {
+        return (
+          <ButtonHandle
+            key={spec.id}
+            spec={spec}
+            nodeTitle={nodeTitle}
+            tone={tone}
+            offsetStyle={offsetStyle}
+          />
+        );
+      }
+      return (
+        <BaseHandle
+          key={spec.id}
+          id={spec.id}
+          type={spec.type}
+          position={spec.position}
+          tone={tone}
+          style={offsetStyle}
+        />
+      );
+    });
+  });
+}

@@ -1,0 +1,14 @@
+# Offline Scripts Instructions (`040-scripts/`)
+
+Extends [../AGENTS.md](../AGENTS.md) for files inside `040-scripts/`.
+
+## Scope Guard
+
+- Keep only dev-time Node.js helper scripts here. Never import these scripts inside `020-app/`, and never place test suites here; verification belongs in [../090-tests/README.md](../090-tests/README.md).
+
+## Local Rules
+
+- **Preserve manual pins:** Never overwrite `position` on any node with `"pinned": true`.
+- **Deterministic sizing:** Compute node width and height from node content (handles, schema rows, appendix clearance, group corner-label padding) before invoking `elkjs`.
+- **Zero external network:** Scripts operate strictly on local repository files.
+- **Articulation:** Explain layout spacing constants with brief rationale comments (~Fog 10) per root [AGENTS.md](../AGENTS.md).

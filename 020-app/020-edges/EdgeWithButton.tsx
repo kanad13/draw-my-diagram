@@ -1,0 +1,89 @@
+import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath } from '@xyflow/react';
+import type { Edge, EdgeProps } from '@xyflow/react';
+import type { DiagramEdgeSpec } from '../types';
+import { getToneStyle } from '../tones';
+import { useInteraction } from '../interactionContext';
+
+export type FlowEdgeData = DiagramEdgeSpec & {
+  [key: string]: unknown;
+};
+
+export type AppEdge = Edge<FlowEdgeData>;
+
+export function EdgeWithButton({
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+  markerEnd,
+  data,
+}: EdgeProps<AppEdge>) {
+  const { onSelectDetail } = useInteraction();
+  const toneStyle = getToneStyle(data?.tone);
+
+  const [edgePath, labelX, labelY] = getSmoothStepPath({
+    sourceX,
+    sourceY,
+    sourcePosition,
+    targetX,
+    targetY,
+    targetPosition,
+    borderRadius: 10,
+  });
+
+  const btnText = data?.buttonLabel ?? data?.label ?? 'Inspect';
+
+  return (
+    <>
+      <BaseEdge
+        id={id}
+        path={edgePath}
+        markerEnd={markerEnd}
+        style={{
+          stroke: toneStyle.stroke,
+          strokeWidth: 1.75,
+          strokeDasharray: data?.dashed ? '6 4' : undefined,
+        }}
+      />
+      <EdgeLabelRenderer>
+        <div
+          style={{
+            position: 'absolute',
+            transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
+            pointerEvents: 'all',
+          }}
+          className="nodrag nopan z-10"
+        >
+          <button
+            type="button"
+            data-dmd-edge-button={id}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectDetail({
+                title: data?.label ?? btnText,
+                category: 'Edge Policy',
+                tone: data?.tone,
+                tag: `${data?.source ?? ''} → ${data?.target ?? ''}`,
+                details:
+                  data?.details ??
+                  `Connection "${id}" carries label "${btnText}". Add details in diagram JSON to document protocol, SLA, or failover rules.`,
+              });
+            }}
+            className={[
+              'rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-xs transition-colors',
+              toneStyle.border,
+              toneStyle.bg,
+              toneStyle.badgeText,
+              'hover:bg-slate-900 hover:text-white',
+            ].join(' ')}
+          >
+            {btnText}
+          </button>
+        </div>
+      </EdgeLabelRenderer>
+    </>
+  );
+}

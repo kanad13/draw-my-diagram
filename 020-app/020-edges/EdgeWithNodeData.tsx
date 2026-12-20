@@ -1,0 +1,80 @@
+import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, useNodesData } from '@xyflow/react';
+import type { EdgeProps } from '@xyflow/react';
+import type { AppEdge } from './EdgeWithButton';
+import type { AppNode } from '../010-nodes/BaseCardNode';
+import { getToneStyle } from '../tones';
+
+export function EdgeWithNodeData({
+  id,
+  source,
+  target,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+  markerEnd,
+  data,
+}: EdgeProps<AppEdge>) {
+  const toneStyle = getToneStyle(data?.tone);
+  const nodesData = useNodesData<AppNode>([source, target]);
+  const sourceNode = nodesData.find((n) => n.id === source)?.data;
+  const targetNode = nodesData.find((n) => n.id === target)?.data;
+
+  const [edgePath, labelX, labelY] = getSmoothStepPath({
+    sourceX,
+    sourceY,
+    sourcePosition,
+    targetX,
+    targetY,
+    targetPosition,
+    borderRadius: 10,
+  });
+
+  const leftVal =
+    sourceNode?.metric ??
+    (sourceNode?.status && sourceNode.status !== 'none' ? sourceNode.status : sourceNode?.tag);
+  const rightVal =
+    targetNode?.metric ??
+    (targetNode?.status && targetNode.status !== 'none' ? targetNode.status : targetNode?.tag);
+
+  const summary =
+    leftVal && rightVal
+      ? `${leftVal} → ${rightVal}`
+      : leftVal || rightVal || data?.label || 'data link';
+
+  return (
+    <>
+      <BaseEdge
+        id={id}
+        path={edgePath}
+        markerEnd={markerEnd}
+        style={{
+          stroke: toneStyle.stroke,
+          strokeWidth: 1.75,
+          strokeDasharray: data?.dashed ? '6 4' : undefined,
+        }}
+      />
+      <EdgeLabelRenderer>
+        <div
+          data-dmd-edge-data={id}
+          style={{
+            position: 'absolute',
+            transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
+            pointerEvents: 'none',
+          }}
+          className={[
+            'z-10 whitespace-nowrap rounded border px-2 py-0.5 font-mono text-[9px] font-medium shadow-xs',
+            toneStyle.border,
+            toneStyle.badgeBg,
+            toneStyle.badgeText,
+          ].join(' ')}
+        >
+          {data?.label ? <span className="mr-1 font-semibold">{data.label}:</span> : null}
+          <span>{summary}</span>
+        </div>
+      </EdgeLabelRenderer>
+    </>
+  );
+}

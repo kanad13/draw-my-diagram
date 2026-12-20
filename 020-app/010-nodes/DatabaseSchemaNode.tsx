@@ -1,0 +1,97 @@
+import { useState } from 'react';
+import { Handle, Position } from '@xyflow/react';
+import type { NodeProps } from '@xyflow/react';
+import type { AppNode } from './BaseCardNode';
+import { getToneStyle } from '../tones';
+import { BaseNodeFrame, NodeAppendix, NodeTooltip, StatusIndicator } from './nodeUtilities';
+import { renderNodeHandles } from './handles';
+
+export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
+  const [hovered, setHovered] = useState(false);
+  const toneStyle = getToneStyle(data.tone);
+  const fields = data.fields ?? [];
+
+  return (
+    <div
+      className="h-full w-full"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      data-dmd-node={data.id}
+      data-dmd-kind={data.kind}
+    >
+      <NodeTooltip text={data.tooltip} visible={hovered && !selected} />
+      <NodeAppendix appendix={data.appendix} tone={data.tone} />
+      <BaseNodeFrame tone={data.tone} selected={selected} className="overflow-hidden">
+        <div className="flex h-full flex-col">
+          <div
+            className={[
+              'border-b px-3 py-2',
+              toneStyle.border,
+              toneStyle.headerBg,
+            ].join(' ')}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className={['truncate font-mono text-[12px] font-bold', toneStyle.headerText].join(' ')}>
+                {data.title}
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {data.tag ? (
+                  <span
+                    className={[
+                      'rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase',
+                      toneStyle.badgeBg,
+                      toneStyle.badgeText,
+                    ].join(' ')}
+                  >
+                    {data.tag}
+                  </span>
+                ) : null}
+                <StatusIndicator status={data.status} />
+              </div>
+            </div>
+            {data.subtitle ? (
+              <div className="mt-0.5 truncate text-[10px] text-slate-600">{data.subtitle}</div>
+            ) : null}
+          </div>
+
+          <div className="flex-1 divide-y divide-slate-100 bg-white">
+            {fields.map((field) => (
+              <div
+                key={field.name}
+                className="relative flex h-[28px] items-center justify-between gap-3 px-3 font-mono text-[11px]"
+              >
+                {(field.handle === 'target' || field.handle === 'both') && (
+                  <Handle
+                    id={`${field.name}-in`}
+                    type="target"
+                    position={Position.Left}
+                    style={{
+                      backgroundColor: '#ffffff',
+                      border: `2px solid ${toneStyle.stroke}`,
+                    }}
+                  />
+                )}
+                <span className="truncate font-medium text-slate-800">{field.name}</span>
+                <span className="shrink-0 text-[10px] text-slate-500">{field.type}</span>
+                {(field.handle === 'source' || field.handle === 'both') && (
+                  <Handle
+                    id={`${field.name}-out`}
+                    type="source"
+                    position={Position.Right}
+                    style={{
+                      backgroundColor: toneStyle.dot,
+                      border: '2px solid #ffffff',
+                    }}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+        {data.handles && data.handles.length > 0
+          ? renderNodeHandles(data.handles, data.title, data.tone, data.diagramDirection)
+          : null}
+      </BaseNodeFrame>
+    </div>
+  );
+}

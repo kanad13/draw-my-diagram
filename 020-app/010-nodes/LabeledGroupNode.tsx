@@ -1,0 +1,57 @@
+import type { NodeProps } from '@xyflow/react';
+import type { AppNode } from './BaseCardNode';
+import { getToneStyle } from '../tones';
+import type { LabelPosition } from '../types';
+
+const LABEL_POS_CLASSES: Record<LabelPosition, string> = {
+  'top-left': 'left-2.5 top-2',
+  'top-right': 'right-2.5 top-2',
+  'bottom-left': 'left-2.5 bottom-2',
+  'bottom-right': 'right-2.5 bottom-2',
+};
+
+export function LabeledGroupNode({ data, selected }: NodeProps<AppNode>) {
+  const toneStyle = getToneStyle(data.tone);
+  const labelPos = data.labelPosition ?? 'top-left';
+
+  return (
+    <div
+      data-dmd-node={data.id}
+      data-dmd-kind={data.kind}
+      className={[
+        'relative h-full w-full rounded-xl border-2 border-dashed',
+        toneStyle.groupBg,
+        toneStyle.groupBorder,
+        selected ? 'ring-2 ring-slate-900/50' : '',
+      ].join(' ')}
+    >
+      <div
+        data-dmd-group-label="true"
+        className={[
+          'absolute flex max-w-[90%] items-center gap-2 rounded-md border px-2.5 py-1 shadow-xs',
+          toneStyle.border,
+          toneStyle.bg,
+          LABEL_POS_CLASSES[labelPos],
+        ].join(' ')}
+      >
+        {data.tag ? (
+          <span
+            className={[
+              'rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wide',
+              toneStyle.badgeBg,
+              toneStyle.badgeText,
+            ].join(' ')}
+          >
+            {data.tag}
+          </span>
+        ) : null}
+        <span className={['truncate text-[12px] font-bold', toneStyle.headerText].join(' ')}>
+          {data.title}
+        </span>
+        {data.subtitle ? (
+          <span className="truncate text-[10px] text-slate-500">{data.subtitle}</span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
