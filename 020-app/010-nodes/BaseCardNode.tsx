@@ -19,15 +19,24 @@ export type FlowNodeData = DiagramNodeSpec & {
 
 export type AppNode = Node<FlowNodeData>;
 
+function getSidePadPx(handles: AppNode['data']['handles'], side: 'left' | 'right'): number {
+  let maxLen = 0;
+  for (const h of handles ?? []) {
+    if ((h.kind === 'labeled' || h.kind === 'button') && h.position === side) {
+      const labelLen = (h.label ?? (h.kind === 'button' ? '+' : '')).length;
+      if (labelLen > maxLen) maxLen = labelLen;
+    }
+  }
+  if (maxLen === 0) return 12;
+  // Match 040-scripts/010-layout.mjs so even 18-char side handle labels never touch card copy.
+  return Math.max(56, Math.round(maxLen * 6.6 + 28));
+}
+
 export function BaseCardNode({ data, selected }: NodeProps<AppNode>) {
   const [hovered, setHovered] = useState(false);
   const toneStyle = getToneStyle(data.tone);
-  const hasLeftLabel = (data.handles ?? []).some(
-    (h) => (h.kind === 'labeled' || h.kind === 'button') && h.position === 'left'
-  );
-  const hasRightLabel = (data.handles ?? []).some(
-    (h) => (h.kind === 'labeled' || h.kind === 'button') && h.position === 'right'
-  );
+  const leftPadPx = getSidePadPx(data.handles, 'left');
+  const rightPadPx = getSidePadPx(data.handles, 'right');
   const hasBottomLabel = (data.handles ?? []).some(
     (h) => (h.kind === 'labeled' || h.kind === 'button') && h.position === 'bottom'
   );
@@ -47,10 +56,9 @@ export function BaseCardNode({ data, selected }: NodeProps<AppNode>) {
       <NodeAppendix appendix={data.appendix} tone={data.tone} />
       <BaseNodeFrame tone={data.tone} selected={selected}>
         <div
+          style={{ paddingLeft: `${leftPadPx}px`, paddingRight: `${rightPadPx}px` }}
           className={[
             'flex h-full flex-col justify-between gap-1.5',
-            hasLeftLabel ? 'pl-14' : 'pl-3',
-            hasRightLabel ? 'pr-14' : 'pr-3',
             hasTopLabel ? 'pt-6' : 'pt-2.5',
             hasBottomLabel ? 'pb-6' : 'pb-2.5',
           ].join(' ')}

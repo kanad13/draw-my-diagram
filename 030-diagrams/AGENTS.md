@@ -70,7 +70,7 @@ Keep diagrams scannable by aiming for the **recommended target**; `010-schema.js
 | `tooltip` | 1 short sentence | ≤160 chars |
 | `metric` | 1 short value (`p99 42ms`, `SLA 4h`) | ≤24 chars |
 | `handle.id` | Short slug (`ok`, `breach`) | 1–40 chars, unique per node |
-| `handle.label` | ≤8 chars (fits side padding) | ≤18 chars (required on `labeled` handles) |
+| `handle.label` | ≤8–12 chars (keeps cards compact; viewer dynamically expands side padding up to the 18-char cap) | ≤18 chars (required on `labeled` handles) |
 | `handle.actionNote` | 1–2 sentences | ≤400 chars (required on `button` handles) |
 | `schemaField.name` / `type` | Snake-case column / short type | `name` 1–32 chars (unique per node); `type` 1–24 chars |
 | `edge.label` | 1–3 words | ≤28 chars |

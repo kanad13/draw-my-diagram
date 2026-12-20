@@ -47,26 +47,35 @@ export function estimateGroupLabelMinWidth(node) {
  * @param {Array<object>} handles Handle specs declared on the node.
  * @returns {{ sideCounts: object, extraWidth: number, extraHeight: number, handleHeight: number }}
  */
+function getSideLabelPadPx(handles, side) {
+  let maxLen = 0;
+  for (const h of handles) {
+    if ((h.kind === 'labeled' || h.kind === 'button') && h.position === side) {
+      const labelLen = (h.label ?? (h.kind === 'button' ? '+' : '')).length;
+      if (labelLen > maxLen) maxLen = labelLen;
+    }
+  }
+  if (maxLen === 0) return 0;
+  // Reserve 10px handle inset + ~6.6px per monospace char + 18px pill/gap clearance.
+  return Math.max(56, Math.round(maxLen * 6.6 + 28));
+}
+
 function getHandlePadding(handles) {
   const sideCounts = { left: 0, right: 0, top: 0, bottom: 0 };
-  let hasLeftLabel = false;
-  let hasRightLabel = false;
   let hasTopOrBottomLabel = false;
   for (const h of handles) {
     sideCounts[h.position] = (sideCounts[h.position] ?? 0) + 1;
-    if ((h.kind === 'labeled' || h.kind === 'button') && h.position === 'left') {
-      hasLeftLabel = true;
-    }
-    if ((h.kind === 'labeled' || h.kind === 'button') && h.position === 'right') {
-      hasRightLabel = true;
-    }
     if ((h.kind === 'labeled' || h.kind === 'button') && (h.position === 'top' || h.position === 'bottom')) {
       hasTopOrBottomLabel = true;
     }
   }
+  const leftPad = getSideLabelPadPx(handles, 'left');
+  const rightPad = getSideLabelPadPx(handles, 'right');
   return {
     sideCounts,
-    extraWidth: (hasLeftLabel ? 56 : 0) + (hasRightLabel ? 56 : 0),
+    leftPad,
+    rightPad,
+    extraWidth: leftPad + rightPad,
     extraHeight: hasTopOrBottomLabel ? 22 : 0,
     handleHeight: 40 + Math.max(sideCounts.left, sideCounts.right, 1) * 30,
   };
@@ -99,7 +108,7 @@ export function estimateNodeSize(node) {
       (max, f) => Math.max(max, f.name.length + f.type.length),
       Math.max(headerRowLen, (node.subtitle ?? '').length * 0.65)
     );
-    const width = Math.max(272, Math.min(400, 110 + maxFieldLen * 7)) + hp.extraWidth;
+    const width = Math.max(272, Math.min(640, 110 + maxFieldLen * 7.5)) + hp.extraWidth;
     const headerH = node.subtitle ? 58 : 42;
     const height = Math.max(
       headerH + fields.length * 28 + 6 + hp.extraHeight,
@@ -291,6 +300,14 @@ export async function computeDiagramLayout(doc) {
   const deepestFirst = [...updatedNodes].sort((a, b) => getDepth(b) - getDepth(a));
 
   for (const node of deepestFirst) {
+    // Widen unpinned labeledGroups before expanding their parent so outer groups never clip inner groups.
+    if (node.kind === 'labeledGroup' && !node.pinned) {
+      const minLabelW = estimateGroupLabelMinWidth(node);
+      if (node.width < minLabelW) {
+        node.width = minLabelW;
+      }
+    }
+
     if (!node.parentId) continue;
     const parent = byId.get(node.parentId);
     if (!parent || parent.pinned) continue;
@@ -311,14 +328,6 @@ export async function computeDiagramLayout(doc) {
     const neededH = node.position.y + node.height + margin.bottom + GROUP_PAD_BOTTOM;
     if (neededW > parent.width) parent.width = Math.round(neededW);
     if (neededH > parent.height) parent.height = Math.round(neededH);
-  }
-
-  for (const node of updatedNodes) {
-    if (node.kind !== 'labeledGroup' || node.pinned) continue;
-    const minLabelW = estimateGroupLabelMinWidth(node);
-    if (node.width < minLabelW) {
-      node.width = minLabelW;
-    }
   }
 
   return {

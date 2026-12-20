@@ -4,7 +4,7 @@ DrawMyDiagram turns plain-language process descriptions into interactive, modera
 
 ## 1. Quick Start (60 Seconds)
 
-1. Open `dist/index.html` in any modern browser (double-click from Finder or File Explorer).
+1. Open `dist/index.html` in any modern browser (double-click from Finder or File Explorer). On a fresh checkout where `dist/index.html` does not exist yet, run `npm install && npm run build` first.
 2. Use the top-left **Select diagram** dropdown to switch between bundled diagrams.
 3. Click any box, policy pill on a line, or port button inside a box to read full details in the right drawer.
 

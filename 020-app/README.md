@@ -32,13 +32,13 @@ Data flows strictly one way: `030-diagrams/*.json` → `diagramRegistry.ts` (eag
 
 1. Add the enum value and optional fields to [types.ts](types.ts) and [../030-diagrams/010-schema.json](../030-diagrams/010-schema.json).
 2. Implement the component in [010-nodes/README.md](010-nodes/README.md) and register it in [010-nodes/index.ts](010-nodes/index.ts).
-3. Add sizing rules in [../040-scripts/010-layout.mjs](../040-scripts/010-layout.mjs), validation in [../090-tests/020-schema-check.mjs](../090-tests/020-schema-check.mjs), and selection guidance in [../030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md).
+3. Add sizing rules in [../040-scripts/010-layout.mjs](../040-scripts/010-layout.mjs), validation in [../090-tests/020-schema-check.mjs](../090-tests/020-schema-check.mjs), regression coverage in [../090-tests/040-regression-tests.mjs](../090-tests/040-regression-tests.mjs), and selection guidance in [../030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md).
 
 ### Add a New Edge Kind
 
 1. Add the enum value to [types.ts](types.ts) and [../030-diagrams/010-schema.json](../030-diagrams/010-schema.json).
 2. Implement the component in [020-edges/README.md](020-edges/README.md) and register it in [020-edges/index.ts](020-edges/index.ts).
-3. Add any conditional checks in [../090-tests/020-schema-check.mjs](../090-tests/020-schema-check.mjs) and usage rules in [../030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md).
+3. Add any conditional checks in [../090-tests/020-schema-check.mjs](../090-tests/020-schema-check.mjs), regression coverage in [../090-tests/040-regression-tests.mjs](../090-tests/040-regression-tests.mjs), and usage rules in [../030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md).
 
 ### Add a New Control or Panel
 

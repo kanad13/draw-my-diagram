@@ -14,7 +14,6 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import {
   computeDiagramLayout,
-  estimateGroupLabelMinWidth,
   estimateNodeSize,
 } from '../040-scripts/010-layout.mjs';
 import { runStructureCheck } from './010-structure-check.mjs';
@@ -152,7 +151,85 @@ describe('offline layout sizing and invariants (040-scripts/010-layout.mjs)', ()
     };
     const laidOut = await computeDiagramLayout(doc);
     const outGroup = laidOut.nodes.find((n) => n.id === 'team-l3');
-    assert.ok(outGroup.width >= estimateGroupLabelMinWidth(groupNode));
+    // Independent numeric threshold avoids tautologically calling the helper under test.
+    // Child card (240px) + 80px side padding is only 320px; header label needs >= 470px.
+    assert.ok(
+      outGroup.width >= 470,
+      `expected widened group width (${outGroup.width}) >= 470`
+    );
+  });
+
+  it('expands outer group to contain an inner group widened for a long corner label', async () => {
+    const doc = {
+      id: '099-nested-label',
+      title: 'Nested Group Label Widening',
+      direction: 'TB',
+      nodes: [
+        { id: 'outer-group', kind: 'labeledGroup', title: 'Outer', tag: 'CLOUD' },
+        {
+          id: 'inner-group',
+          kind: 'labeledGroup',
+          title: 'Very Long Inner Group Title That Needs Extra Width',
+          subtitle: 'Subdomain scope',
+          tag: 'INNER ZONE',
+          parentId: 'outer-group',
+        },
+        { id: 'leaf-a', kind: 'baseCard', title: 'Service A', parentId: 'inner-group' },
+      ],
+      edges: [],
+    };
+
+    const laidOut = await computeDiagramLayout(doc);
+    const errs = validateDiagramObject(laidOut, '099-nested-label.json');
+    assert.deepEqual(errs, []);
+    const outer = laidOut.nodes.find((n) => n.id === 'outer-group');
+    const inner = laidOut.nodes.find((n) => n.id === 'inner-group');
+    assert.ok(
+      inner.position.x + inner.width + 40 <= outer.width,
+      `expected outer.width (${outer.width}) to keep right padding beyond inner (${inner.position.x + inner.width})`
+    );
+  });
+
+  it('does not cap databaseSchema width at 400px when header title, tag, and status are long', () => {
+    const size = estimateNodeSize({
+      id: 'long-schema',
+      kind: 'databaseSchema',
+      title: 'distributed_event_ledger_partition_records',
+      tag: 'PRIMARY-SCHEMA',
+      status: 'success',
+      fields: [{ name: 'id', type: 'uuid' }],
+    });
+
+    assert.ok(
+      size.width > 450,
+      `expected long-header databaseSchema width (${size.width}) > 450`
+    );
+  });
+
+  it('scales baseCard side padding dynamically for long left and right handle labels', () => {
+    const shortLabels = estimateNodeSize({
+      id: 'short',
+      kind: 'baseCard',
+      title: 'Dual Port Gateway',
+      handles: [
+        { id: 'in', type: 'target', position: 'left', kind: 'labeled', label: 'in' },
+        { id: 'out', type: 'source', position: 'right', kind: 'labeled', label: 'ok' },
+      ],
+    });
+    const longLabels = estimateNodeSize({
+      id: 'long',
+      kind: 'baseCard',
+      title: 'Dual Port Gateway',
+      handles: [
+        { id: 'in', type: 'target', position: 'left', kind: 'labeled', label: 'ingress-webhook' },
+        { id: 'out', type: 'source', position: 'right', kind: 'labeled', label: 'egress-replicate' },
+      ],
+    });
+
+    assert.ok(
+      longLabels.width > shortLabels.width + 100,
+      `expected long-label width (${longLabels.width}) > short-label width (${shortLabels.width}) + 100`
+    );
   });
 
   it('preserves pinned node positions and never mutates pinned group dimensions', async () => {

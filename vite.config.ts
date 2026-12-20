@@ -1,3 +1,10 @@
+/**
+ * Vite build configuration producing one self-contained offline HTML bundle.
+ *
+ * Combines React, Tailwind CSS v4, and `vite-plugin-singlefile` with
+ * `removeViteModuleLoader` enabled so `dist/index.html` executes cleanly via
+ * `file://` with zero external asset chunks or runtime fetch() calls.
+ */
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
