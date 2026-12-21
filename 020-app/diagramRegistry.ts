@@ -7,7 +7,6 @@
  */
 import type { DiagramDocument } from './types';
 
-// Eagerly inline every diagram JSON at build time so dist/index.html requires zero runtime fetch() calls under file://.
 const rawModules = import.meta.glob<DiagramDocument>(
   ['../030-diagrams/*.json', '!../030-diagrams/010-schema.json'],
   {

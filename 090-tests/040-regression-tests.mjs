@@ -4,8 +4,8 @@
  * Uses Node's built-in `node:test` runner with zero extra dependencies to lock in
  * fixes discovered during cold audits and smaller-model authoring trials: symmetric
  * handle padding, `databaseSchema` header width, group corner-label minimum width,
- * 2-level nested groups, pinned-node preservation, TB direction, and negative schema
- * boundaries.
+ * 2-level nested groups, pinned-node preservation, TB direction, `textCard`
+ * sizing, disconnected slide-row layout, and negative schema boundaries.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

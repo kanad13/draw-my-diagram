@@ -1,9 +1,9 @@
 /**
- * Lightweight React context coordinating animation state and drawer inspection.
+ * Lightweight React context coordinating animation, drawer, and camera callbacks.
  *
- * Allows deeply nested custom handles, nodes, and edge buttons to open the
- * shared `DetailDrawer` and read the global pause-motion toggle without prop
- * drilling through React Flow's `data` objects.
+ * Allows deeply nested custom handles, nodes, edge buttons, and controls to
+ * open `DetailDrawer`, read the pause-motion toggle, exit Slide View, or focus
+ * a searched node without prop drilling through React Flow's `data` objects.
  */
 import { createContext, useContext } from 'react';
 import type { DetailPayload } from './types';

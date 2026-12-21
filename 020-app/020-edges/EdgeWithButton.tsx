@@ -1,8 +1,9 @@
 /**
  * Smooth-step edge with an interactive midpoint button (`edgeWithButton`).
  *
- * Surfaces protocol, SLA, or failover policies directly on the connector path
- * and opens the shared `DetailDrawer` with the edge's `details` when clicked.
+ * Surfaces protocol, SLA, or failover policies directly on the connector path,
+ * opens `DetailDrawer` on click, and dims the button portal with
+ * `pointer-events: none` and `tabIndex={-1}` when `style.opacity < 1`.
  */
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath } from '@xyflow/react';
 import type { Edge, EdgeProps } from '@xyflow/react';

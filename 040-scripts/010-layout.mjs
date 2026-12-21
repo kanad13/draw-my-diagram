@@ -1,10 +1,11 @@
 /**
  * Offline deterministic ELKjs layout runner for DrawMyDiagram JSON files.
  *
- * Computes node bounding sizes, corner-label clearance, appendix margins, and
- * hierarchical compound-group coordinates strictly in Node.js so `elkjs` stays
- * out of the browser `dist/index.html` bundle. Preserves coordinates on nodes
- * marked `"pinned": true` and writes updated geometry back to disk.
+ * Computes node bounding sizes (including wrapped `textCard` bullet height),
+ * corner-label clearance, appendix margins, hierarchical compound-group
+ * coordinates, and disconnected slide-row placement strictly in Node.js so
+ * `elkjs` stays out of `dist/index.html`. Preserves coordinates on nodes marked
+ * `"pinned": true` and writes updated geometry back to disk.
  */
 import fs from 'node:fs';
 import path from 'node:path';

@@ -9,6 +9,6 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `040-scripts/`.
 ## Local Rules
 
 - **Preserve manual pins:** Never overwrite `position` on any node with `"pinned": true`.
-- **Deterministic sizing:** Compute node width and height from node content (handles, schema rows, appendix clearance, group corner-label padding) before invoking `elkjs`.
+- **Deterministic sizing:** Compute node width and height from node content (handles, schema rows, wrapped `textCard` bullets, appendix clearance, group corner-label padding) before invoking `elkjs`, and lay out disconnected slide roots left-to-right only when no un-slided top-level nodes exist.
 - **Zero external network:** Scripts operate strictly on local repository files.
 - **Articulation:** Explain layout spacing constants with brief rationale comments (~Fog 10) per root [AGENTS.md](../AGENTS.md).

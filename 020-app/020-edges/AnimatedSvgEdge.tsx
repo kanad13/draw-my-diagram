@@ -1,8 +1,9 @@
 /**
  * Smooth-step edge with an inline SVG `<animateMotion>` flow dot (`animatedSvg`).
  *
- * Renders live directional motion without external animation libraries and
- * honors the global `Pause Motion` toggle via `useInteraction()`.
+ * Renders live directional motion without external animation libraries,
+ * honors the global `Pause Motion` toggle via `useInteraction()`, and hides
+ * animated dots while dimming path and portal labels when `style.opacity < 1`.
  */
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath } from '@xyflow/react';
 import type { EdgeProps } from '@xyflow/react';

@@ -4,7 +4,8 @@
  * Mirrors every structural constraint declared in `030-diagrams/010-schema.json`
  * plus cross-reference invariants that pure JSON Schema cannot express (unique
  * IDs, handle matching, group cycles, group depth <= 2, raw JSON child bounds,
- * and `edgeWithNodeData` endpoint metadata prerequisites).
+ * `textCard` items, `initialView`/`slides` target references, and
+ * `edgeWithNodeData` endpoint metadata prerequisites).
  */
 import fs from 'node:fs';
 import path from 'node:path';

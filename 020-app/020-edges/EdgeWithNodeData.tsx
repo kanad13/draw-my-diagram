@@ -3,7 +3,8 @@
  *
  * Uses React Flow's `useNodesData` hook to summarize source and target metrics
  * (or statuses) directly in the midpoint badge so handoff values stay synced
- * with the connected node specs.
+ * with the connected node specs, and dims both path and portal when
+ * `style.opacity < 1`.
  */
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, useNodesData } from '@xyflow/react';
 import type { EdgeProps } from '@xyflow/react';
