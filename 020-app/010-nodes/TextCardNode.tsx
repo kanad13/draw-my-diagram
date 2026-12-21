@@ -91,7 +91,7 @@ export function TextCardNode({ data, selected }: NodeProps<AppNode>) {
               <li key={idx} className="flex items-start gap-2">
                 <span
                   aria-hidden="true"
-                  className={['mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full', toneStyle.badgeBg].join(' ')}
+                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
                   style={{ backgroundColor: toneStyle.stroke }}
                 />
                 <span className="min-w-0">{item}</span>

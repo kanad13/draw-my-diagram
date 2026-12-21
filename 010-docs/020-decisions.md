@@ -71,9 +71,9 @@ Represent every diagram as data validated against `030-diagrams/010-schema.json`
 ### Selected approach
 
 Implement the full set of React Flow UI primitives locally in `020-app/` using pure React, Tailwind CSS, and inline SVG edge paths—zero icon libraries and zero external fonts. Organize components into four subfolders matching their roles:
-- `010-nodes/`: Node utilities (`BaseNodeFrame`, `StatusIndicator`, `NodeAppendix`, `NodeTooltip`), handles (`BaseHandle`, `LabeledHandle`, `ButtonHandle`), and custom nodes (`baseCard`, `databaseSchema`, `placeholder`, `labeledGroup`).
+- `010-nodes/`: Node utilities (`BaseNodeFrame`, `StatusIndicator`, `NodeAppendix`, `NodeTooltip`), handles (`BaseHandle`, `LabeledHandle`, `ButtonHandle`), and custom nodes (`baseCard`, `databaseSchema`, `placeholder`, `labeledGroup`, `textCard`).
 - `020-edges/`: `standard`, `edgeWithButton`, `edgeWithNodeData`, and `animatedSvg`.
-- `030-controls/`: `NodeSearch`, `ZoomSlider`, and `ZoomSelect`.
+- `030-controls/`: `NodeSearch`, `ZoomSlider`, `ZoomSelect`, and `SlideControls`.
 - `040-misc/`: `DevTools` (viewport readout, node coordinates table, copy-pinned-positions helper) and `DetailDrawer`.
 
 ### Rejected approaches

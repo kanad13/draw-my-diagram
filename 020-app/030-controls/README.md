@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Implements navigation controls for React Flow: `NodeSearch`, `ZoomSlider`, and `ZoomSelect`.
+Implements navigation controls for React Flow: `NodeSearch`, `ZoomSlider`, `ZoomSelect`, and `SlideControls`.
 
 ## Start Here
 

@@ -168,21 +168,35 @@ async function main() {
           if (opacityState.total <= activeSet.size) {
             errors.push(`${doc.id}: slide dimming probe had no non-target nodes`);
           }
-          // Confirm custom edge buttons outside the active slide also dim and ignore clicks.
-          const edgeBtnState = await page.evaluate((targetIds) => {
-            const targetSet = new Set(targetIds);
-            const bad = [];
-            for (const btn of document.querySelectorAll('[data-dmd-edge-button]')) {
-              const parent = btn.parentElement;
-              const edgeId = btn.getAttribute('data-dmd-edge-button');
-              const op = parent ? Number(getComputedStyle(parent).opacity) : 1;
-              if (edgeId && !targetSet.size) continue;
-              if (op > 0.1) bad.push(`${edgeId}:${op}`);
+          // Confirm custom edge buttons outside the active slide dim and ignore clicks/focus.
+          const dimmedEdgeButtonIds = doc.edges
+            .filter(
+              (e) =>
+                e.kind === 'edgeWithButton' &&
+                (!activeSet.has(e.source) || !activeSet.has(e.target))
+            )
+            .map((e) => e.id);
+          if (dimmedEdgeButtonIds.length > 0) {
+            const edgeBtnState = await page.evaluate((edgeIds) => {
+              const bad = [];
+              for (const edgeId of edgeIds) {
+                const btn = document.querySelector(`[data-dmd-edge-button="${edgeId}"]`);
+                const parent = btn?.parentElement;
+                if (!btn || !parent) {
+                  bad.push(`${edgeId}:missing`);
+                  continue;
+                }
+                const style = getComputedStyle(parent);
+                const op = Number(style.opacity);
+                if (op > 0.1 || style.pointerEvents !== 'none' || btn.tabIndex !== -1) {
+                  bad.push(`${edgeId}:opacity=${op},pe=${style.pointerEvents},tab=${btn.tabIndex}`);
+                }
+              }
+              return bad;
+            }, dimmedEdgeButtonIds);
+            if (edgeBtnState.length > 0) {
+              errors.push(`${doc.id}: dimmed edgeWithButton portals stayed interactive: ${edgeBtnState.join(', ')}`);
             }
-            return bad;
-          }, [...activeSet]);
-          if (edgeBtnState.length > 0 && doc.edges.some((e) => e.kind === 'edgeWithButton' && (!activeSet.has(e.source) || !activeSet.has(e.target)))) {
-            errors.push(`${doc.id}: dimmed edgeWithButton portals stayed visible: ${edgeBtnState.join(', ')}`);
           }
           // Confirm Slide 1 actually zoomed in rather than remaining at Overview zoom.
           const slide1Zoom = Number(

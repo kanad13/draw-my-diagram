@@ -113,7 +113,7 @@ Each entry in `handles` is an object:
 
 - Required keys: `id` (unique per node), `type` (`"source"` | `"target"`), `position` (`"left"` | `"right"` | `"top"` | `"bottom"`).
 - Optional keys: `kind` (`"base"` default | `"labeled"` | `"button"`), `label`, `actionNote`.
-- If a `baseCard` or `placeholder` omits `handles`, the viewer creates default `in` (`target`) and `out` (`source`) handles matching `direction` (`LR`: left/right; `TB`: top/bottom).
+- If a `baseCard`, `placeholder`, or `textCard` omits `handles`, the viewer creates default `in` (`target`) and `out` (`source`) handles matching `direction` (`LR`: left/right; `TB`: top/bottom).
 
 | Handle `kind` | Use When | Mandatory Rule |
 | :--- | :--- | :--- |

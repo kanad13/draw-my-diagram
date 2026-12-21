@@ -39,13 +39,14 @@ export function estimateGroupLabelMinWidth(node) {
 }
 
 /**
- * Computes extra width and height margins needed for labeled and button handles.
+ * Computes inner horizontal padding required for labeled and button handles on one side.
  *
- * Left and right labels sit inside the card border (`pl-14` / `pr-14`), so each
- * side reserves 56 px independently to keep card copy from colliding with pills.
+ * Scales from a 56 px floor to match `BaseCardNode` and `TextCardNode` insets so
+ * labels up to 18 characters never collide with card text.
  *
  * @param {Array<object>} handles Handle specs declared on the node.
- * @returns {{ sideCounts: object, extraWidth: number, extraHeight: number, handleHeight: number }}
+ * @param {'left'|'right'} side Card side to measure.
+ * @returns {number} Padding width in pixels (`0` when no labeled or button handle sits on that side).
  */
 function getSideLabelPadPx(handles, side) {
   let maxLen = 0;
@@ -60,6 +61,12 @@ function getSideLabelPadPx(handles, side) {
   return Math.max(56, Math.round(maxLen * 6.6 + 28));
 }
 
+/**
+ * Aggregates per-side handle counts, padding widths, and minimum vertical handle height.
+ *
+ * @param {Array<object>} handles Handle specs declared on the node.
+ * @returns {{ sideCounts: object, leftPad: number, rightPad: number, extraWidth: number, extraHeight: number, handleHeight: number }}
+ */
 function getHandlePadding(handles) {
   const sideCounts = { left: 0, right: 0, top: 0, bottom: 0 };
   let hasTopOrBottomLabel = false;
@@ -384,20 +391,48 @@ export async function computeDiagramLayout(doc) {
     });
 
     if (!hasCrossSlideEdge && slideRootOrder.length > 1) {
-      let cursorX = 40;
-      const SLIDE_GAP = 160;
-      slideRootOrder.forEach((roots, groupIdx) => {
-        if (groupIdx > 0) cursorX += SLIDE_GAP;
-        roots.forEach((rootId, idx) => {
-          const rootNode = byId.get(rootId);
-          if (!rootNode) return;
-          if (idx > 0) cursorX += NODE_GAP;
-          if (!rootNode.pinned) {
-            rootNode.position = { x: Math.round(cursorX), y: 40 };
-          }
-          cursorX = Math.max(cursorX + rootNode.width, rootNode.position.x + rootNode.width);
+      const hasUnSlidedTopLevel = updatedNodes.some(
+        (n) => !n.parentId && !seenRoots.has(n.id)
+      );
+      if (!hasUnSlidedTopLevel) {
+        const pinnedRanges = updatedNodes
+          .filter((n) => !n.parentId && n.pinned)
+          .map((n) => ({
+            left: n.position.x,
+            right: n.position.x + n.width,
+            top: n.position.y,
+            bottom: n.position.y + n.height,
+          }));
+        let cursorX = 40;
+        const SLIDE_GAP = 160;
+        slideRootOrder.forEach((roots, groupIdx) => {
+          if (groupIdx > 0) cursorX += SLIDE_GAP;
+          roots.forEach((rootId, idx) => {
+            const rootNode = byId.get(rootId);
+            if (!rootNode) return;
+            if (idx > 0) cursorX += NODE_GAP;
+            if (!rootNode.pinned) {
+              let x = Math.round(cursorX);
+              const y = 40;
+              // Shift past any pinned top-level node whose box would overlap this unpinned slide root.
+              let shifted = true;
+              while (shifted) {
+                shifted = false;
+                for (const pr of pinnedRanges) {
+                  const overlapX = x < pr.right + NODE_GAP && x + rootNode.width > pr.left - NODE_GAP;
+                  const overlapY = y < pr.bottom + NODE_GAP && y + rootNode.height > pr.top - NODE_GAP;
+                  if (overlapX && overlapY) {
+                    x = Math.round(pr.right + SLIDE_GAP);
+                    shifted = true;
+                  }
+                }
+              }
+              rootNode.position = { x, y };
+            }
+            cursorX = Math.max(cursorX + rootNode.width, rootNode.position.x + rootNode.width);
+          });
         });
-      });
+      }
     }
   }
 

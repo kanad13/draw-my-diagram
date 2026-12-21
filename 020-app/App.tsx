@@ -3,7 +3,8 @@
  *
  * Converts schema-validated `DiagramDocument` records into React Flow nodes
  * and edges ordered topologically by `parentId` depth, wires all custom node
- * and edge registries, and manages diagram switching, motion pause, DevTools,
+ * and edge registries, manages diagram switching, Slide View camera framing
+ * with `opacity: 0.06` dimming, keyboard shortcuts, motion pause, DevTools,
  * and the `DetailDrawer`.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -244,6 +245,7 @@ function DiagramWorkspace({
         const dimmed =
           activeNodeIds !== null &&
           (!activeNodeIds.has(edge.source) || !activeNodeIds.has(edge.target));
+        const isStandard = (edge.data?.kind ?? 'standard') === 'standard';
         return {
           ...edge,
           style: {
@@ -251,6 +253,19 @@ function DiagramWorkspace({
             opacity: dimmed ? DIMMED_OPACITY : 1,
             pointerEvents: dimmed ? 'none' : 'auto',
           },
+          // React Flow renders standard edge labels as sibling <g> elements outside the path opacity.
+          labelStyle: isStandard
+            ? {
+                ...edge.labelStyle,
+                opacity: dimmed ? DIMMED_OPACITY : 1,
+              }
+            : edge.labelStyle,
+          labelBgStyle: isStandard
+            ? {
+                ...edge.labelBgStyle,
+                fillOpacity: dimmed ? DIMMED_OPACITY : 0.92,
+              }
+            : edge.labelBgStyle,
         };
       })
     );
@@ -476,8 +491,12 @@ function DiagramWorkspace({
                   slides={slides}
                   activeIndex={activeSlideIndex}
                   viewMode={viewMode}
-                  onPrev={() => goToSlide(activeSlideIndex - 1)}
-                  onNext={() => goToSlide(activeSlideIndex + 1)}
+                  onPrev={() =>
+                    goToSlide(viewMode === 'overview' ? activeSlideIndex : activeSlideIndex - 1)
+                  }
+                  onNext={() =>
+                    goToSlide(viewMode === 'overview' ? activeSlideIndex : activeSlideIndex + 1)
+                  }
                   onToggleMode={handleToggleSlideMode}
                   onFocusActive={() => goToSlide(activeSlideIndex)}
                 />
