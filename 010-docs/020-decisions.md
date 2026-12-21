@@ -2,32 +2,31 @@
 
 ## Project Context
 
-- **Privacy and locality:** All diagram data stays on the local machine. The runtime HTML executes zero network requests and avoids hosted Model Context Protocol (MCP) servers.
-- **Licensing:** Every runtime and development dependency uses a free, open-source license (MIT, Apache-2.0, ISC, or EPL-2.0). Commercial-restricted libraries (such as `tldraw` or React Flow Pro templates) remain excluded.
-- **Delivery format:** One self-contained offline HTML file (`dist/index.html`) holds all diagrams behind an in-app switcher dropdown and opens directly via `file://` with no web server.
-- **Visual style:** Diagrams use crisp typography, borders, semantic tones, and simple CSS shapes only—no icon packs or external SVG libraries.
-- **Authoring model:** AI agents (including smaller, narrower models) author and revise diagram JSON files from natural-language prompts using the repository contract and visual verification loop.
+- **Locality:** Diagram data stays on the local machine. The delivered HTML makes zero external network requests.
+- **Licensing:** Every runtime and development dependency uses a free, open-source license (MIT, Apache-2.0, ISC, or EPL-2.0). Commercial-restricted tools stay excluded.
+- **Delivery:** One self-contained offline file (`dist/index.html`) bundles all diagrams behind a switcher dropdown and opens over `file://` with no web server.
+- **Authoring:** AI agents (including smaller, narrower models) author diagram JSON files from plain-language prompts using the closed repository contract and automated checks.
 
-**Revisit context when:** Diagrams must be served over HTTP to multiple editors concurrently, or organizational policy approves external assets or commercial diagramming tools.
+**Revisit context when:** Diagrams require concurrent multi-user hosting over HTTP, or policy approves external assets or commercial tools.
 
 ---
 
-## ADR-010 - All-in-one single-file HTML viewer on React Flow and Vite
+## ADR-010 - Single-file React Flow viewer on Vite
 
 ### Selected approach
 
-Build the viewer with React, `@xyflow/react` (MIT), Tailwind CSS (MIT), Vite (MIT), and `vite-plugin-singlefile` (MIT). Bundle all diagram JSON files from `030-diagrams/*.json` (excluding `010-schema.json`) eagerly via `import.meta.glob` so `npm run build` outputs a single self-contained `dist/index.html` with a diagram switcher dropdown. Set `base: './'`, `cssCodeSplit: false`, and inline all assets so the file opens via `file://` with zero runtime `fetch()` calls.
+Build the viewer with React, `@xyflow/react` (MIT), Tailwind CSS (MIT), Vite (MIT), and `vite-plugin-singlefile` (MIT). Bundle diagram JSON files from `030-diagrams/` (excluding `010-schema.json`) eagerly at build time with `import.meta.glob`. Configure `base: './'` and `cssCodeSplit: false` so `dist/index.html` opens via `file://` with zero runtime `fetch()` calls.
 
 ### Rejected approaches
 
-- `tldraw`: Source-available license requires a paid commercial key or mandatory watermark in production business use.
-- `Excalidraw`: Native canvas lacks interactive React UI inside nodes, clickable detail panels, and built-in animated connectors.
-- `Next.js` or multi-file `dist/`: Adds server assumptions or external chunk files that break double-click `file://` opening.
-- `Per-diagram HTML builds`: Duplicates viewer bundles across files and prevents switching between related diagrams in one artifact.
+- `tldraw`: Requires a paid commercial key or mandatory watermark in production use.
+- `Excalidraw`: Native canvas lacks interactive React UI inside nodes, click drawers, and animated connectors.
+- `Next.js` or multi-file `dist/`: Adds server assumptions or split chunks that break double-click `file://` opening.
+- `Per-diagram HTML builds`: Duplicates the viewer bundle and prevents switching between related diagrams in one file.
 
 ### Revisit when
 
-- Combined diagram JSON plus viewer bundle exceeds 5 MB and noticeably slows `file://` load times, or Chromium blocks inlined `<script type="module">` under `file://` in a target environment (switch to `vite-plugin-singlefile-offline` or classic IIFE bundling).
+- `dist/index.html` exceeds 5 MB and slows `file://` loading, or a target browser blocks inlined `<script type="module">` over `file://`.
 
 ---
 
@@ -35,90 +34,70 @@ Build the viewer with React, `@xyflow/react` (MIT), Tailwind CSS (MIT), Vite (MI
 
 ### Selected approach
 
-Run `elkjs` (EPL-2.0) strictly offline inside `040-scripts/010-layout.mjs` during authoring rather than bundling it into the browser viewer. Compute deterministic node dimensions before calling ELK—covering `baseCard` per-side handle padding, `databaseSchema` header tag and status width, `placeholder` custom handles, `appendix` margins, `labeledGroup` corner-label minimum width, and up to two nested `labeledGroup` levels (`outerGroup -> innerGroup -> leaf`). Write computed `position`, `width`, and `height` back into diagram JSON files while leaving any node with `"pinned": true` at its authored coordinates and size.
+Run `elkjs` (EPL-2.0) strictly offline inside [040-scripts/010-layout.mjs](../040-scripts/010-layout.mjs). Compute node dimensions before calling ELK, support up to two nested `labeledGroup` levels (`outerGroup -> innerGroup -> leaf`), and place disconnected top-level slide roots left-to-right without colliding with pinned or un-slided top-level nodes. Write computed `position`, `width`, and `height` back to JSON while preserving authored coordinates and sizes on any node marked `"pinned": true`.
 
 ### Rejected approaches
 
-- `Browser-bundled elkjs`: Adds 1–2 MB to `dist/index.html`, risks freezing the main thread, and introduces Web Worker bundling failures under `vite-plugin-singlefile` + `file://`.
-- `Dagre`: Weak compound-container support causes overlaps inside nested multi-cloud regions and team groups.
+- `Browser-bundled elkjs`: Adds 1–2 MB to `dist/index.html`, risks freezing the main thread, and introduces Web Worker failures under `file://`.
+- `Dagre`: Weak compound-container support causes overlaps inside nested regions and groups.
 - `Manual AI coordinate guessing`: Fails on dense graphs with nested groups and multiple handles per side.
 
 ### Revisit when
 
-- Interactive end-user re-layout inside `dist/index.html` becomes a hard requirement, or `elkjs` layered routing produces systematic overlaps that cannot be resolved by pre-sizing and padding constants.
+- Users require interactive re-layout inside `dist/index.html`, or ELK layered routing produces overlaps that sizing and padding constants cannot fix.
 
 ---
 
-## ADR-030 - Closed JSON schema and deterministic authoring contract
+## ADR-030 - Closed JSON contract and typography-first local primitives
 
 ### Selected approach
 
-Represent every diagram as data validated against `030-diagrams/010-schema.json`. Restrict visual choices to closed enums (`kind`, `tone`, `status`, `labelPosition`, handle `kind`/`position`/`type`, edge `kind`), enforce strict handle-ID matching between edges and nodes, and document exact component-selection and restraint rules in `030-diagrams/AGENTS.md`. Prohibit per-diagram custom React components for ordinary authoring requests.
+Validate every diagram against [030-diagrams/010-schema.json](../030-diagrams/010-schema.json) using closed enums and strict handle-ID matching. Build all visual primitives locally in [020-app/README.md](../020-app/README.md) with pure Tailwind CSS and inline SVG paths—zero icon packs, zero external fonts, and zero per-diagram React components. Keep exact field caps, handle rules, and component-selection guidance in [030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md).
 
 ### Rejected approaches
 
-- `Prose-only authoring guidelines`: Allows models to invent inconsistent colors, spacing, field names, and styling across sessions.
-- `Per-diagram TSX files`: Multiplies build risk, breaks schema validation, and lets diagrams drift visually.
+- `Prose-only authoring rules`: Lets models invent inconsistent colors, spacing, and field names across sessions.
+- `Per-diagram TSX files`: Multiplies build risk, bypasses schema checks, and causes visual drift.
+- `Icon libraries` (`lucide-react`, cloud SVG packs): Breaks typography-first clarity and inflates bundle size.
+- `React Flow Pro templates`: Requires a paid subscription and adds unused runner boilerplate.
 
 ### Revisit when
 
-- Repeated authoring tasks require a genuinely new reusable primitive that cannot be expressed cleanly via the existing node, handle, or edge kinds.
+- Repeated authoring tasks require a reusable visual primitive that existing node, handle, or edge kinds cannot express, or a user requests domain icons for a specific diagram family.
 
 ---
 
-## ADR-040 - Typography-first React Flow UI component library with zero icon packs
+## ADR-040 - Presentations as a camera overlay with plain-text `textCard` nodes
 
 ### Selected approach
 
-Implement the full set of React Flow UI primitives locally in `020-app/` using pure React, Tailwind CSS, and inline SVG edge paths—zero icon libraries and zero external fonts. Organize components into four subfolders matching their roles:
-- `010-nodes/`: Node utilities (`BaseNodeFrame`, `StatusIndicator`, `NodeAppendix`, `NodeTooltip`), handles (`BaseHandle`, `LabeledHandle`, `ButtonHandle`), and custom nodes (`baseCard`, `databaseSchema`, `placeholder`, `labeledGroup`, `textCard`).
-- `020-edges/`: `standard`, `edgeWithButton`, `edgeWithNodeData`, and `animatedSvg`.
-- `030-controls/`: `NodeSearch`, `ZoomSlider`, `ZoomSelect`, and `SlideControls`.
-- `040-misc/`: `DevTools` (viewport readout, node coordinates table, copy-pinned-positions helper) and `DetailDrawer`.
+Support step-by-step walkthroughs inside the single-file viewer on `main` as an optional camera overlay over the existing graph. Add optional top-level `initialView` (`"overview"` or `"slides"`) and `slides[]` stops, plus the plain-text `textCard` node kind rendered in Tailwind CSS with zero new dependencies. In Slide View, frame each slide's target IDs (plus descendants of targeted `labeledGroup` containers) with `fitView` and dim non-active nodes, edges, labels, and dots to `opacity: 0.06` with `pointer-events: none`. Drive navigation with `SlideControls` and keyboard shortcuts (`ArrowLeft`, `ArrowRight`, `Escape`) that ignore focused form controls. See [030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md) for authoring caps and appendix placement.
 
 ### Rejected approaches
 
-- `Icon libraries (lucide-react, cloud SVG packs)`: Conflicts with the user preference for clean, icon-free typography and increases bundle weight.
-- `React Flow Pro templates`: Requires a paid subscription and ships execution-runner boilerplate unrelated to presentation diagrams.
-- `Minimal single default node only`: Cannot express typed database schemas, branch port labels, status indicators, appendices, tooltips, or future placeholders consistently.
+- `Separate Git branch for slides`: Splits viewer fixes across branches, drifts docs and tests, and breaks single-file `dist/index.html` delivery.
+- `Unified 1920x1080 Markdown slides inside 030-diagrams/`: Triggers mixed-scale layout bleed on smaller models and pulls heavy Markdown parsers (`react-remark`) into the bundle.
+- `Nested React Flow instances inside slides`: Fights wheel, zoom, and pointer events across canvases.
+- `Emulating slides without textCard or dimming`: Forces oversized group hacks, hides prose in drawers, and leaves adjacent slides peeking into view.
 
 ### Revisit when
 
-- A user explicitly requests visual glyphs or domain icons for a specific diagram family.
+- Slide authors require rich formatted blocks (tables, code blocks, or headings) that plain `textCard` bullets cannot express.
 
 ---
 
-## ADR-050 - Playwright `file://` verification without in-app export UI
+## ADR-050 - Local Playwright `file://` verification with no in-app export UI
 
 ### Selected approach
 
-Use local Playwright (Apache-2.0) in `090-tests/030-visual-verify.mjs` as the sole visual check and snapshot generator. Launch headless Chromium against the built `file://` path of `dist/index.html`, abort and fail on any non-`file://` network request, assert zero console or page errors, run bounding-box overlap, non-truncation, and group-containment checks across every diagram, exercise interactive controls, and write PNGs to `.verify-artifacts/`. Exclude `html-to-image` and all in-app export or share UI from the application.
+Use local Playwright (Apache-2.0) in [090-tests/030-visual-verify.mjs](../090-tests/030-visual-verify.mjs) as the sole runtime verifier and PNG snapshot generator. Open `dist/index.html` over `file://`, abort and fail on any non-`file://` request, assert zero console errors, overlaps, truncations, or `textCard` overflow, exercise interactive controls and Slide View, and write snapshots to `.verify-artifacts/`. Exclude `html-to-image`, in-app export/share buttons, and browser-side PDF generation from `dist/index.html`. See [090-tests/README.md](../090-tests/README.md) for the complete check matrix.
 
 ### Rejected approaches
 
-- `html-to-image`: Triggers CORS/tainted-canvas blank outputs under `file://`, clips SVG overflow outside the viewport, drops custom markers or animations, and suffers upstream patch regressions.
-- `In-app export/share buttons`: Adds premature UI complexity and edge cases outside the current authoring and viewing stage.
-- `Checking localhost dev server only`: Masks bundling and CORS bugs that only appear when opening `dist/index.html` directly via `file://`.
+- `html-to-image`: Produces blank tainted-canvas outputs over `file://`, clips SVG overflow, and drops markers or animations.
+- `In-app export, share, or PDF buttons`: Adds UI surface and browser edge cases outside the local authoring workflow.
+- `Dev-server-only testing`: Masks bundling and CORS bugs that appear only when opening `dist/index.html` via `file://`.
 
 ### Revisit when
 
-- Stakeholders require one-click image downloads directly from `dist/index.html` without running Playwright locally.
-
----
-
-## ADR-060 - Slide-camera presentation overlay and plain-text `textCard` node
-
-### Selected approach
-
-Support step-by-step presentations inside the existing single-file React Flow viewer as an optional camera overlay over the same graph rather than a separate rendering engine or branch. Add two optional top-level document fields (`initialView: "overview" | "slides"` defaulting to `"overview"`, and `slides: [{ id, title, targetIds, caption? }]`), plus one plain-text node kind (`textCard`) accepting `items: string[]` (1–6 plain strings, ≤120 chars each) rendered with pure Tailwind CSS and zero extra npm dependencies. In Slide View, frame the active slide's `targetIds` (plus descendants of targeted `labeledGroup` containers) with `fitView` and dim non-active nodes and edges to `opacity: 0.06` with `pointer-events: none` so neighboring slides stay spatially quiet and non-clickable. Drive navigation with `SlideControls` buttons (`Prev`, `Next`, `Overview` / `Present Slides`) and a `window` `keydown` listener (`ArrowLeft`, `ArrowRight`, `Escape` to Overview) that ignores focused form controls.
-
-### Rejected approaches
-
-- `Separate Git branch for slides`: Splits viewer fixes across branches, breaks single-file `dist/index.html` delivery, and drifts docs and tests.
-- `Unified mode with 1920x1080 Markdown slides inside 030-diagrams/`: Empirically triggers mixed-scale layouts on smaller models and pulls a heavy Markdown runtime (`react-remark`) into `dist/index.html`.
-- `PDF export and embedded nested React Flow instances`: Adds premature tooling complexity, fights wheel/zoom events, and violates the offline zero-dependency baseline.
-- `Emulating slides without textCard or dimming`: Forces 15-node hacks, hides prose inside click drawers, and leaves adjacent slides peeking into the viewport.
-
-### Revisit when
-
-- Authors require rich formatted prose (tables, code blocks, or headings) inside slides that plain `textCard` bullets cannot express cleanly, or stakeholders request static PDF deck exports generated offline via Playwright.
+- Stakeholders require one-click image or PDF downloads directly from `dist/index.html` without running Playwright locally.
