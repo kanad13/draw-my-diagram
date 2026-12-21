@@ -20,16 +20,19 @@ Every diagram compiles into one local HTML file you can open, inspect, and prese
   - Click any card, edge policy button, or port button to read runbooks, owners, and limits in a side drawer.
   - Hover a card in Overview mode to dim unrelated boxes and highlight direct neighbors.
   - Search by title, tag, subtitle, or ID with `/` or `Cmd/Ctrl+K` to jump straight to any component.
-  - Switch between `System`, `Light`, and `Dark` themes, toggle the MiniMap, or pause motion during screen shares.
+  - Switch between `System`, `Light`, and `Dark` themes at any time.
+  - Toggle the MiniMap to navigate wide diagrams.
+  - Pause motion during reviews or screen shares.
 - **Built-in walkthrough presentations:**
   - Add camera stops to any diagram to step through a story without maintaining a separate slide deck.
-  - Pair bulleted `textCard` notes with live sub-diagrams on the same canvas.
+  - Pair plain-text bullet cards with live sub-diagrams on the same canvas.
   - Dim inactive nodes and edges to 6% opacity so viewers focus on the active slide.
   - Step through slides with `Prev`, `Next`, the slide-jump picker, or keyboard arrows.
 - **Private, local, one-file delivery:**
   - Build output is a single offline `dist/index.html` file (about 566 KB with all bundled diagrams).
   - Double-click the file to open every diagram behind one switcher dropdown with zero web server.
-  - Zero diagram data leaves your machine, and the viewer makes zero external network requests.
+  - Zero diagram data leaves your machine.
+  - The viewer makes zero external network requests.
   - Every runtime and development package uses a free open-source license (MIT, Apache-2.0, ISC, or EPL-2.0).
 
 ![Incident Walkthrough Deck in Slide View](010-docs/010-assets/050-slide-walkthrough.png)
@@ -46,7 +49,8 @@ You need Node.js 20+ and npm to install dependencies and build the viewer locall
 - **Use for your own project:**
   - Open this repository with your AI coding agent.
   - Ask the agent to model your service, workflow, or architecture in `030-diagrams/`.
-  - Commit the updated JSON and share `dist/index.html` with teammates who only need a browser.
+  - Commit the updated diagram JSON to Git.
+  - Share `dist/index.html` with teammates who only need a browser.
 - **Example prompt to try:**
   - *"Create `030-diagrams/060-checkout-flow.json` showing API ingress, payment retry queue, orders table schema, and a placeholder for fraud scoring. Run layout and verify."*
 
@@ -109,7 +113,7 @@ Directories `050-` through `080-` remain reserved for future expansion.
 | Owned | Out of Scope |
 | :--- | :--- |
 | Interactive React Flow viewer compiled into one `file://` HTML file (`dist/index.html`) | Web server hosting, backend APIs, databases, or multiplayer editing |
-| Typography-first custom nodes, handles, edges, controls, and dev tools | Icon libraries (`lucide-react`, cloud SVG icon packs) or external CDN assets |
+| Typography-first custom nodes, handles, edges, controls, and dev tools | Icon libraries (`lucide-react`, SVG icon packs for cloud vendors) or external CDN assets |
 | Offline Node.js `elkjs` layout with pinned-coordinate preservation | Browser-bundled layout engines or Web Workers |
 | Closed JSON diagram schema and deterministic authoring contract | Freehand drawing pens or ad-hoc per-diagram React components |
 | Local Playwright `file://` rendering, zero-network, and overlap checks | In-app PNG/SVG export buttons or third-party share integrations |
@@ -118,6 +122,6 @@ Directories `050-` through `080-` remain reserved for future expansion.
 | :--- | :--- |
 | [010-docs/README.md](010-docs/README.md) | User guide, local screenshots, tool comparison, active plan, and design decisions. |
 | [020-app/README.md](020-app/README.md) | Static React Flow viewer, component library, architecture, and extension steps. |
-| [030-diagrams/README.md](030-diagrams/README.md) | Diagram source JSON files, closed JSON schema, and authoring playbook. |
+| [030-diagrams/README.md](030-diagrams/README.md) | JSON source files for diagrams, closed schema, and authoring playbook. |
 | [040-scripts/README.md](040-scripts/README.md) | Offline Node.js scripts (`elkjs` layout and documentation screenshot capture). |
 | [090-tests/README.md](090-tests/README.md) | Structure, schema, unit regression, and Playwright `file://` visual verification suite. |

@@ -1,13 +1,13 @@
 # Tool Comparison: DrawMyDiagram and Alternatives
 
-Every diagramming tool trades off drawing freedom, interactivity, manual speed, and maintenance cost. This guide states where each option genuinely shines and where DrawMyDiagram fits best.
+Every diagramming tool trades off drawing freedom, interactivity, manual speed, and maintenance cost. This guide states where each option works best and where DrawMyDiagram fits.
 
 ## Comparing Each Tool Fairly
 
 Evaluate each tool against the job you need done rather than chasing a single winner.
 
 - **DrawMyDiagram (this repository):**
-  - Strength: Gives your AI coding agent a strict, layout-verified JSON format to maintain interactive architecture diagrams and built-in Slide View decks in one offline `file://` HTML file.
+  - Strength: Gives your AI coding agent a verified JSON format for interactive diagrams and Slide View decks in one offline HTML file.
   - Strength: Adds live search, click drawers, 1-hop hover focus, OS-synced Light/Dark mode, and reduced-motion controls with zero SaaS exposure.
   - Trade-off: Requires local Node.js to rebuild and verify changes after edits.
   - Trade-off: Offers no freehand drawing pen, no sticky notes, no multiplayer editing, and no vendor icon libraries.
@@ -23,13 +23,15 @@ Evaluate each tool against the job you need done rather than chasing a single wi
   - Trade-off: Native scenes stay static without live animated connectors, clickable detail drawers, node search, or typed database schemas with column ports.
   - Best fit: Live team brainstorming and rough early-stage sketches.
 - **Mermaid and D2:**
-  - Strength: Uses concise text syntax that diffs cleanly in Git and renders directly inside Markdown hosts (Mermaid natively on GitHub; D2 adds orthogonal routing, tooltips, links, and step animations under MPL-2.0).
+  - Strength: Uses concise text syntax that diffs cleanly in Git and renders inside Markdown hosts such as GitHub (Mermaid).
+  - Strength: Adds orthogonal routing, tooltips, links, and step animations under MPL-2.0 (D2).
   - Trade-off: Auto-layout limits spatial control for custom multi-cloud groups or cross-tier bypass routes.
   - Trade-off: Markdown hosts strip `<script>` tags from SVGs, blocking search, slide controls, and live `Pause Motion` toggles.
   - Best fit: Compact diagrams embedded directly inside READMEs, pull requests, and runbooks.
 - **tldraw:**
   - Strength: Pairs an infinite freeform whiteboard with custom React shapes and strong agent starter kits.
-  - Trade-off: Uses a source-available license rather than open source; commercial production use without a mandatory watermark requires a paid key.
+  - Trade-off: Uses a source-available license rather than open source.
+  - Trade-off: Commercial production use without a mandatory watermark requires a paid key.
   - Best fit: Non-commercial projects or teams with budget for a commercial whiteboard SDK.
 
 ## Side-by-Side Decision Matrix
@@ -42,9 +44,9 @@ Evaluate each tool against the job you need done rather than chasing a single wi
 | **Built-in walkthrough / slide view** | Built in (camera overlay) | Multi-page tabs | Frames (manual) | Step animations (D2) | Custom code |
 | **Live search, drawer, animated edges** | Built in | Partial (layers / flowAnimation) | Static natively | Tooltips / SVG motion (D2) | Via custom code |
 | **OS Light/Dark & reduced motion** | Built in | Theme toggle | Light/Dark | Theme vars | Light/Dark |
-| **Instant manual drag-and-drop polish** | Copy Positions → pin | Best in class | Best in class | Auto-layout only | Best in class |
-| **Inline inside GitHub Markdown** | No (link HTML) | Image/SVG embed | Image/SVG embed | Best in class (Mermaid) | No |
-| **Official cloud vendor icon packs** | No (text-first) | Huge library | Community libs | Icon URLs (D2) | Custom |
+| **Instant manual drag-and-drop polish** | Copy Positions → pin | Strongest | Strongest | Auto-layout only | Strongest |
+| **Inline inside GitHub Markdown** | No (link HTML) | Image/SVG embed | Image/SVG embed | Strongest (Mermaid) | No |
+| **Official icon packs for cloud vendors** | No (text-first) | Huge library | Community libs | Icon URLs (D2) | Custom |
 
 ## When to Pick Which Tool
 

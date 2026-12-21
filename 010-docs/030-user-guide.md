@@ -14,7 +14,7 @@ Build the viewer once on a fresh clone, then open the single HTML file in any mo
 - **Switch between diagrams:**
   - Use the top-left **Select diagram** dropdown to switch between bundled diagrams.
   - Standard diagrams open in Overview mode fitted to your browser window.
-  - Decks with `"initialView": "slides"` open directly on Slide 1 with inactive elements dimmed.
+  - Diagrams configured as slide decks open directly on Slide 1 with inactive elements dimmed.
   - Rebuild after any diagram change by running `npm run verify`.
 
 ![Ticket Management & Escalation diagram in DrawMyDiagram](010-assets/010-ticket-management.png)
@@ -32,8 +32,8 @@ You do not need to hand-edit JSON coordinates. Open this repository with your AI
   - The agent edits `030-diagrams/<NNN>-<kebab-name>.json` using the rules in [../030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md) and [../030-diagrams/010-schema.json](../030-diagrams/010-schema.json).
   - The agent indexes the new file in [../030-diagrams/README.md](../030-diagrams/README.md).
   - The agent runs `npm run layout -- <diagram-id>` to compute box sizes and positions offline with `elkjs`.
-  - The agent runs `npm run verify` to check structure, schema rules, unit tests, single-file packaging, zero network requests, and browser geometry.
-  - The agent inspects `.verify-artifacts/<diagram-id>.png` visually for edge-label spacing, fixes any collision, and rebuilds `dist/index.html`.
+  - The agent runs `npm run verify` to check structure, schema, unit tests, packaging, network isolation, and overlaps.
+  - The agent opens the verification snapshot in `.verify-artifacts/` to check edge-label spacing and rebuilds `dist/index.html`.
 
 ## 3. Present Walkthroughs with Slide View
 
@@ -43,11 +43,12 @@ Slide View turns any diagram into a camera-guided presentation on the same canva
   - Decks with `slides` show a bottom-center control bar with **Prev**, the slide indicator, **Next**, and **Overview** / **Present Slides**.
   - Click the `1 / N · Title` button to open the slide-jump picker and jump straight to any slide.
   - Read optional one-sentence captions directly above the control bar while presenting.
-  - Press `ArrowLeft` or `ArrowRight` to step through slides, and `Home` or `End` to jump to the first or last slide.
+  - Press `ArrowLeft` or `ArrowRight` to step through slides.
+  - Press `Home` or `End` to jump to the first or last slide.
   - Press `Escape` to leave Slide View and return to the full Overview canvas.
 - **How Slide View focuses attention:**
   - The camera zooms to frame each slide's target cards or groups, including all child nodes inside a targeted group.
-  - Pair plain-text `textCard` bullet cards with live sub-diagrams on the same slide.
+  - Pair plain-text bullet cards with live sub-diagrams on the same slide.
   - Non-active nodes, edges, labels, and dots dim to 6% opacity and ignore clicks during playback.
 
 ![Incident Walkthrough Deck in Slide View](010-assets/050-slide-walkthrough.png)
@@ -57,20 +58,21 @@ Slide View turns any diagram into a camera-guided presentation on the same canva
 Cards stay compact so diagrams stay scannable. Supporting prose, runbooks, owners, and policy rules live one hover or click away.
 
 - **Move around the canvas:**
-  - Drag the blank canvas to pan, or scroll and pinch to zoom.
+  - Drag the blank canvas to pan.
+  - Scroll or pinch to zoom.
   - Drag the **Zoom slider** (`-` / `+`) in the bottom-left bar for smooth zoom adjustments.
   - Pick a preset (`50%`–`200%` or **Fit View**) from the zoom dropdown, or press `0` to fit the full diagram.
   - Click **Map** in the bottom-left bar to toggle the MiniMap (collapsed automatically on narrow screens).
   - Drag the highlighted frame inside the MiniMap to jump across wide diagrams.
 - **Focus and search nodes:**
-  - Hover any card in Overview mode to keep its direct neighbors and parent groups at full contrast while dimming unrelated elements.
+  - Hover a card in Overview mode to highlight its direct neighbors and dim unrelated elements.
   - Type a title, tag, subtitle, or node ID into **Search nodes... (/)** in the top bar (shortcut `/` or `Cmd/Ctrl+K`).
   - Pick a search match to center that card and open its details in the right drawer.
   - Press `Escape` while searching to close and blur the search box without leaving Slide View.
 - **Read attached details:**
   - Hover a card to read its one-line tooltip above the box.
   - Click a card to open the right-side detail drawer.
-  - Click a pill button on an edge (such as `mTLS policy`) to inspect the rule or protocol between two systems.
+  - Click a pill button on an edge (such as `mTLS policy`, meaning mutual TLS) to inspect the rule between two systems.
   - Click a port button inside a card (such as `auto-tag` or `auto-cutover`) to inspect that trigger.
 
 ![Detail drawer opened from the mTLS policy edge button](010-assets/030-interactive-drawer.png)
@@ -83,8 +85,10 @@ Cards stay compact so diagrams stay scannable. Supporting prose, runbooks, owner
 ![Multi-Cloud Active-Passive Deployment in Dark Mode](010-assets/060-dark-mode.png)
 
 - **Control motion and accessibility:**
-  - Active traffic and escalation paths animate moving dots, while active or warning nodes pulse softly.
-  - DrawMyDiagram starts paused when your operating system enables **Reduce Motion** (`prefers-reduced-motion: reduce`), and sets camera transitions to instant jumps.
+  - Active traffic and escalation paths animate moving dots along the line.
+  - Active and warning nodes pulse softly to signal live state.
+  - DrawMyDiagram starts paused when your operating system enables **Reduce Motion** (`prefers-reduced-motion: reduce`).
+  - Camera transitions switch to instant jumps while motion is paused.
   - Click **Pause Motion** or **Resume Motion** in the top bar to override motion during reviews or screen shares.
 - **Keyboard shortcuts:**
 
@@ -99,13 +103,13 @@ Cards stay compact so diagrams stay scannable. Supporting prose, runbooks, owner
 
 ## 5. Adjust and Pin Layouts with DevTools
 
-Drag any box to test a layout adjustment in the browser. Because `dist/index.html` runs offline with no backend, browser drags do not save to disk automatically.
+Drag any box to test a layout adjustment in the browser. Browser drags do not save to disk automatically because `dist/index.html` runs offline with no backend.
 
 - **Save manual positions:**
   - Click **DevTools** in the top bar to open the viewport and node-coordinates table.
   - Click **Copy Positions** inside `DevTools` to generate JSON with `"pinned": true`.
   - Copy from the automatic selectable text box if your browser blocks clipboard access on `file://`.
-  - Paste that JSON into your diagram file (or hand it to your AI agent) to lock those positions across future `npm run layout` runs.
+  - Paste that JSON into your diagram file to lock those positions across future layout runs.
 
 ![NodeSearch filtering and DevTools panel with Copy Positions](010-assets/040-devtools-and-search.png)
 
@@ -116,9 +120,9 @@ DrawMyDiagram uses clean typography, borders, and six semantic tones—with zero
 | Building Block | Role in a Diagram |
 | :--- | :--- |
 | **Base Card** | A concrete service, queue, gateway, decision step, or team action. Accepts optional tag, status dot, metric, appendix pill, tooltip, and drawer details. |
-| **Database Schema** | A table or record contract with monospace `field` / `type` rows. Edges attach directly to individual columns (for example, `wal_lsn` to a replica table). |
+| **Database Schema** | A table or record contract with monospace `field` / `type` rows. Edges attach directly to individual columns (for example, `wal_lsn`, the write-ahead log position). |
 | **Placeholder** | A dashed, muted card for planned or future capabilities so readers separate live systems from roadmap items. |
-| **Labeled Group** | A soft dashed boundary for cloud regions, VPCs, or support tiers. Supports up to two nested group levels (`outerGroup -> innerGroup -> card`). |
+| **Labeled Group** | A soft dashed boundary for cloud regions, virtual private clouds (VPCs), or support tiers. Supports up to two nested group levels (`outerGroup -> innerGroup -> card`). |
 | **Text Card** | A plain-text bulleted card (1–6 items) for slide-camera decks and concise notes with zero Markdown dependencies. |
 | **Handles (Base, Labeled, Button)** | Connection ports on card sides. Labeled ports name branches (`ok` / `breach`); button ports open interactive notes when clicked. |
 | **Edges (Standard, Animated, Button, Node Data)** | Lines connecting cards. Standard lines show static links; animated lines mark live flow; button lines expose policy details; node-data lines surface endpoint metrics. |
@@ -132,8 +136,8 @@ Check these fixes when a diagram looks off or a browser restricts `file://` beha
   - Run `npm run check:schema` to catch contract errors before rebuilding `dist/index.html`.
 - **Line cuts through a card or badge:**
   - Confirm the agent ran `npm run layout -- <diagram-id>`.
-  - Move cross-tier bypass handles to `"top"` or `"bottom"` instead of `"right"`.
-  - Pin top-level tiers while letting `010-layout.mjs` size child cards automatically.
+  - Route a connection that jumps across middle cards from `"top"` or `"bottom"` instead of `"right"`.
+  - Pin top-level groups while letting `npm run layout` size child cards automatically.
 - **Browser blocks clipboard or inline modules on `file://`:**
   - Use the inline text area that appears automatically when clipboard copy fails in `DevTools`.
   - Test in current Chrome or Edge, or run `npx vite preview` if enterprise policy blocks inline modules on `file://`.
