@@ -30,9 +30,11 @@ export function BaseNodeFrame({
     <div
       className={[
         'relative h-full w-full rounded-lg border shadow-xs transition-shadow',
-        dashed ? 'border-dashed bg-slate-50/80' : toneStyle.bg,
+        dashed ? 'border-dashed bg-slate-50/80 dark:bg-slate-900/80' : toneStyle.bg,
         toneStyle.border,
-        selected ? 'ring-2 ring-slate-900/70 ring-offset-1 shadow-sm' : 'hover:shadow-sm',
+        selected
+          ? 'ring-2 ring-slate-900/70 ring-offset-1 shadow-sm dark:ring-slate-100/80 dark:ring-offset-slate-950'
+          : 'hover:shadow-sm',
         className,
       ].join(' ')}
     >
@@ -91,7 +93,7 @@ export function StatusIndicator({ status }: { status?: StatusKind }) {
           meta.spin ? 'dmd-status-spin' : '',
         ].join(' ')}
       />
-      <span className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
+      <span className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
         {meta.label}
       </span>
     </span>
@@ -140,7 +142,7 @@ export function NodeTooltip({
   if (!text) return null;
   return (
     <NodeToolbar isVisible={visible} position={Position.Top} offset={8}>
-      <div className="max-w-[240px] rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] leading-snug text-slate-50 shadow-md">
+      <div className="max-w-[240px] rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] leading-snug text-slate-50 shadow-md dark:border-slate-500 dark:bg-slate-950">
         {text}
       </div>
     </NodeToolbar>

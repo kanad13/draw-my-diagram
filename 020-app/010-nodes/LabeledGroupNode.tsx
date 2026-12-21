@@ -29,7 +29,7 @@ export function LabeledGroupNode({ data, selected }: NodeProps<AppNode>) {
         'relative h-full w-full rounded-xl border-2 border-dashed',
         toneStyle.groupBg,
         toneStyle.groupBorder,
-        selected ? 'ring-2 ring-slate-900/50' : '',
+        selected ? 'ring-2 ring-slate-900/50 dark:ring-slate-100/70' : '',
       ].join(' ')}
     >
       <div
@@ -61,7 +61,7 @@ export function LabeledGroupNode({ data, selected }: NodeProps<AppNode>) {
         {data.subtitle ? (
           <span
             data-dmd-group-subtitle="true"
-            className="truncate text-[10px] text-slate-500"
+            className="truncate text-[10px] text-slate-500 dark:text-slate-400"
           >
             {data.subtitle}
           </span>

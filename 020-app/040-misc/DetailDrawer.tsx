@@ -22,18 +22,18 @@ export function DetailDrawer({
     <aside
       aria-label="Detail drawer"
       data-dmd-detail-drawer="true"
-      className="flex h-full w-80 shrink-0 flex-col border-l border-slate-200 bg-white shadow-sm"
+      className="flex h-full w-80 shrink-0 flex-col border-l border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900"
     >
       <div className={['border-b px-4 py-3', toneStyle.border, toneStyle.headerBg].join(' ')}>
         <div className="flex items-start justify-between gap-2">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             {payload.category}
           </span>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close detail drawer"
-            className="rounded px-1.5 py-0.5 font-mono text-xs text-slate-600 hover:bg-slate-200"
+            className="rounded px-1.5 py-0.5 font-mono text-xs text-slate-600 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-300 dark:hover:bg-slate-700"
           >
             x
           </button>
@@ -42,13 +42,13 @@ export function DetailDrawer({
           {payload.title}
         </h2>
         {payload.subtitle ? (
-          <p className="mt-0.5 text-xs text-slate-600">{payload.subtitle}</p>
+          <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">{payload.subtitle}</p>
         ) : null}
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3 text-xs text-slate-700">
+      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3 text-xs text-slate-700 dark:text-slate-200">
         {(payload.tag || payload.metric || (payload.status && payload.status !== 'none')) && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
             {payload.tag ? (
               <span
                 className={[
@@ -62,7 +62,7 @@ export function DetailDrawer({
             ) : null}
             <StatusIndicator status={payload.status} />
             {payload.metric ? (
-              <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-700">
+              <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 {payload.metric}
               </span>
             ) : null}
@@ -70,7 +70,7 @@ export function DetailDrawer({
         )}
 
         <div>
-          <h3 className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+          <h3 className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             Details
           </h3>
           {Array.isArray(payload.details) ? (

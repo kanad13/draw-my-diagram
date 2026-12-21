@@ -101,3 +101,22 @@ Use local Playwright (Apache-2.0) in [090-tests/030-visual-verify.mjs](../090-te
 ### Revisit when
 
 - Stakeholders require one-click image or PDF downloads directly from `dist/index.html` without running Playwright locally.
+
+---
+
+## ADR-060 - Dual-theme semantic CSS tokens and accessible canvas ergonomics
+
+### Selected approach
+
+Drive light and dark appearance from one `.dark` class on `<html>` using Tailwind CSS v4 `@custom-variant dark (&:where(.dark, .dark *));`, React Flow v12 `colorMode`, and CSS custom properties (`--dmd-*`) in [020-app/styles.css](../020-app/styles.css). Default to the operating system `prefers-color-scheme` preference with a header switcher cycling `System`, `Light`, and `Dark`, persisted in `localStorage` inside `try/catch` guards for strict `file://` origins. Keep diagram JSON restricted to the six named semantic tones while serving opaque elevated card surfaces in dark mode (`#1e293b` on `#0f172a`), translucent tints on headers, badges, and group containers, and lifted `-400` SVG strokes that meet WCAG 2.2 AA contrast. Sync initial motion state and camera transition durations (`0ms` when paused) with `prefers-reduced-motion`, soften unrelated nodes and edges to `0.35` on 1-hop node hover in Overview mode only, and enforce a deterministic `Escape` stack (`shortcuts` → `DetailDrawer` → `DevTools` → Slide View exit) alongside `/`, `0`, `Home`/`End`, and `?` shortcuts, a collapsible MiniMap, and a slide-jump picker.
+
+### Rejected approaches
+
+- `Translucent card bodies copied directly from Mermaid themes`: Allows background grid dots and dashed `labeledGroup` fills to bleed behind card typography.
+- `Pure #000000 dark canvas`: Eliminates drop-shadow separation and increases optical fatigue against bright connector strokes.
+- `New diagram JSON color fields`: Breaks closed-schema uniformity across AI authoring sessions.
+- `Hover dimming inside Slide View`: Interferes with the `opacity: 0.06` slide isolation mask.
+
+### Revisit when
+
+- CSS custom properties fail to resolve reliably inside SVG markers in a target browser, or users request additional named palettes beyond light and dark.

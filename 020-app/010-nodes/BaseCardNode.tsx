@@ -81,18 +81,18 @@ export function BaseCardNode({ data, selected }: NodeProps<AppNode>) {
           </div>
 
           <div className="min-w-0">
-            <div className="truncate text-[13px] font-semibold leading-tight text-slate-900">
+            <div className="truncate text-[13px] font-semibold leading-tight text-slate-900 dark:text-slate-50">
               {data.title}
             </div>
             {data.subtitle ? (
-              <div className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-600">
+              <div className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-600 dark:text-slate-300">
                 {data.subtitle}
               </div>
             ) : null}
           </div>
 
           {data.metric ? (
-            <div className="border-t border-slate-100 pt-1 font-mono text-[10px] font-medium text-slate-700">
+            <div className="border-t border-slate-100 pt-1 font-mono text-[10px] font-medium text-slate-700 dark:border-slate-700 dark:text-slate-300">
               {data.metric}
             </div>
           ) : null}

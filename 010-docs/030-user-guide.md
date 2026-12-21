@@ -25,10 +25,12 @@ The viewer opens directly onto the full diagram fitted to your browser window.
 ### Navigate the Canvas
 
 - **Pan and zoom:** Drag the blank canvas to pan, or scroll/pinch to zoom.
-- **Zoom controls (bottom-left):** Drag the **Zoom slider** (`-` / `+`) for smooth adjustments, or pick a preset (`50%`–`200%`, or **Fit View**) from the zoom dropdown.
+- **Zoom and canvas controls (bottom-left):** Drag the **Zoom slider** (`-` / `+`) for smooth adjustments, pick a preset (`50%`–`200%`, or **Fit View**) from the zoom dropdown, toggle the **Map** button to show or hide the MiniMap (collapsed automatically on narrow screens), or click **?** to view keyboard shortcuts.
 - **MiniMap (bottom-right):** Drag the highlighted frame inside the overview map to jump across wide multi-cloud or escalation flows.
-- **Search nodes (top bar):** Type any title, tag, or node ID into **Search nodes...** and pick a match to center that box and open its details. In Slide View, picking a node on another slide automatically switches to that slide (or Overview).
-- **Slide View (bottom-center pill, when present):** Decks defining `slides` show **Prev**, the active slide indicator, **Next**, an optional caption, and an **Overview** / **Present Slides** toggle. Use `ArrowLeft` and `ArrowRight` to step through slides (ignored while typing in inputs), or press `Escape` to return to Overview. Non-active nodes and edges dim to `6%` opacity and ignore clicks while presenting.
+- **1-hop hover highlight (Overview mode):** Hover any card in Overview mode to keep it, its immediate neighbors, and parent group frames at full contrast while softening unrelated elements.
+- **Search nodes (top bar):** Type any title, tag, or node ID into **Search nodes...** (shortcut `/` or `Cmd/Ctrl+K`) and pick a match to center that box and open its details. Press `Escape` to close and blur the search box without leaving Slide View.
+- **Slide View (bottom-center pill, when present):** Decks defining `slides` show **Prev**, the active slide indicator (click to open the slide-jump picker), **Next**, an optional caption, and an **Overview** / **Present Slides** toggle. Use `ArrowLeft`/`ArrowRight` and `Home`/`End` to navigate slides (ignored while typing in inputs), or press `Escape` to return to Overview. Non-active nodes and edges dim to `6%` opacity and ignore clicks while presenting.
+- **Color theme (top bar):** By default, DrawMyDiagram follows your operating system light or dark appearance (`Theme: System`). Click the button to cycle `System`, `Light`, and `Dark`. Preferences persist locally when browser storage permits `file://` writes.
 
 ### Inspect Details Without Clutter
 
@@ -41,9 +43,18 @@ Cards stay compact so diagrams stay scannable. Supporting prose, runbooks, owner
 
 ![Detail drawer opened from the mTLS policy edge button](010-assets/030-interactive-drawer.png)
 
-### Pause Animations
+### Pause Animations and Reduced Motion
 
-Active data streams, live traffic, and escalation paths show moving dots along the line, while active or warning nodes pulse softly. Click **Pause Motion** in the top bar during screen shares or focused reviews to freeze every animation at once; click **Resume Motion** to restart motion.
+Active data streams, live traffic, and escalation paths show moving dots along the line, while active or warning nodes pulse softly. DrawMyDiagram starts with motion paused when your operating system enables **Reduce Motion** (`prefers-reduced-motion: reduce`), and sets camera transitions to instant jumps. Click **Pause Motion** or **Resume Motion** in the top bar at any time to override the motion state during screen shares or reviews.
+
+### Keyboard Shortcuts
+
+- `/` or `Cmd/Ctrl+K`: Focus the node search box.
+- `0`: Fit the full diagram in view.
+- `ArrowLeft` / `ArrowRight`: Step to the previous or next slide.
+- `Home` / `End`: Jump to the first or last slide.
+- `?`: Toggle the keyboard shortcuts popover.
+- `Escape`: Close the topmost open layer in order (shortcuts popover → detail drawer → DevTools → Slide View).
 
 ### Inspect Geometry and Save Manual Tweaks (`DevTools`)
 

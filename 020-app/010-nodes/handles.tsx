@@ -46,7 +46,7 @@ export function BaseHandle({
       type={type}
       position={SIDE_TO_POSITION[position]}
       style={{
-        backgroundColor: '#ffffff',
+        backgroundColor: 'var(--dmd-handle-bg)',
         border: `2px solid ${toneStyle.stroke}`,
         ...style,
       }}
@@ -90,7 +90,7 @@ export function LabeledHandle({
         position={SIDE_TO_POSITION[spec.position]}
         style={{
           backgroundColor: toneStyle.dot,
-          border: '2px solid #ffffff',
+          border: '2px solid var(--dmd-handle-bg)',
         }}
       />
       {spec.label ? (
@@ -99,7 +99,7 @@ export function LabeledHandle({
             'absolute whitespace-nowrap rounded border px-1 py-0.5 font-mono text-[9px] font-medium leading-none',
             toneStyle.border,
             toneStyle.bg,
-            'text-slate-700',
+            'text-slate-700 dark:text-slate-200',
             labelPosClass,
           ].join(' ')}
         >
@@ -150,7 +150,7 @@ export function ButtonHandle({
         position={SIDE_TO_POSITION[spec.position]}
         style={{
           backgroundColor: toneStyle.stroke,
-          border: '2px solid #ffffff',
+          border: '2px solid var(--dmd-handle-bg)',
         }}
       />
       <button
@@ -169,11 +169,11 @@ export function ButtonHandle({
           });
         }}
         className={[
-          'nodrag nopan absolute whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-semibold leading-none shadow-xs transition-colors',
+          'nodrag nopan absolute whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-semibold leading-none shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
           toneStyle.border,
           toneStyle.bg,
           toneStyle.badgeText,
-          'hover:bg-slate-900 hover:text-white',
+          'hover:bg-slate-900 hover:text-white dark:hover:bg-slate-100 dark:hover:text-slate-900',
           btnOffsetClass,
         ].join(' ')}
       >

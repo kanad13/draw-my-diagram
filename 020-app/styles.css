@@ -1,5 +1,50 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 @import "@xyflow/react/dist/style.css";
+
+:root {
+  --dmd-canvas: #f8fafc;
+  --dmd-grid-dot: #cbd5e1;
+  --dmd-handle-bg: #ffffff;
+  --dmd-edge-label-bg: #ffffff;
+  --dmd-edge-label-text: #334155;
+  --dmd-minimap-group: #e2e8f0;
+
+  --dmd-tone-neutral-stroke: #64748b;
+  --dmd-tone-neutral-dot: #475569;
+  --dmd-tone-blue-stroke: #2563eb;
+  --dmd-tone-blue-dot: #1d4ed8;
+  --dmd-tone-emerald-stroke: #059669;
+  --dmd-tone-emerald-dot: #047857;
+  --dmd-tone-amber-stroke: #d97706;
+  --dmd-tone-amber-dot: #b45309;
+  --dmd-tone-rose-stroke: #e11d48;
+  --dmd-tone-rose-dot: #be123c;
+  --dmd-tone-violet-stroke: #7c3aed;
+  --dmd-tone-violet-dot: #6d28d9;
+}
+
+.dark {
+  --dmd-canvas: #0f172a;
+  --dmd-grid-dot: #334155;
+  --dmd-handle-bg: #1e293b;
+  --dmd-edge-label-bg: #1e293b;
+  --dmd-edge-label-text: #e2e8f0;
+  --dmd-minimap-group: #334155;
+
+  --dmd-tone-neutral-stroke: #94a3b8;
+  --dmd-tone-neutral-dot: #cbd5e1;
+  --dmd-tone-blue-stroke: #60a5fa;
+  --dmd-tone-blue-dot: #93c5fd;
+  --dmd-tone-emerald-stroke: #34d399;
+  --dmd-tone-emerald-dot: #6ee7b7;
+  --dmd-tone-amber-stroke: #fbbf24;
+  --dmd-tone-amber-dot: #fcd34d;
+  --dmd-tone-rose-stroke: #fb7185;
+  --dmd-tone-rose-dot: #fda4af;
+  --dmd-tone-violet-stroke: #a78bfa;
+  --dmd-tone-violet-dot: #c4b5fd;
+}
 
 html,
 body,
@@ -9,6 +54,10 @@ body,
   margin: 0;
   padding: 0;
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.react-flow {
+  --xy-background-color: var(--dmd-canvas);
 }
 
 .react-flow__node {
@@ -73,4 +122,11 @@ body,
 
 .dmd-paused .react-flow__edge-path {
   animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dmd-status-pulse::after,
+  .dmd-status-spin {
+    animation: none !important;
+  }
 }

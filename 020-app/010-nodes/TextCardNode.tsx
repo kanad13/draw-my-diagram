@@ -75,18 +75,18 @@ export function TextCardNode({ data, selected }: NodeProps<AppNode>) {
             <StatusIndicator status={data.status} />
           </div>
 
-          <div className="min-w-0 border-b border-slate-100 pb-2">
-            <div className="text-[14px] font-bold leading-tight text-slate-900">
+          <div className="min-w-0 border-b border-slate-100 pb-2 dark:border-slate-700">
+            <div className="text-[14px] font-bold leading-tight text-slate-900 dark:text-slate-50">
               {data.title}
             </div>
             {data.subtitle ? (
-              <div className="mt-1 text-[11px] leading-snug text-slate-500">
+              <div className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
                 {data.subtitle}
               </div>
             ) : null}
           </div>
 
-          <ul className="space-y-1.5 text-[12px] leading-[1.45] text-slate-700">
+          <ul className="space-y-1.5 text-[12px] leading-[1.45] text-slate-700 dark:text-slate-200">
             {items.map((item, idx) => (
               <li key={idx} className="flex items-start gap-2">
                 <span

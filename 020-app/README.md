@@ -17,12 +17,13 @@ Read [AGENTS.md](AGENTS.md) and [types.ts](types.ts) before changing any compone
 - [040-misc/README.md](040-misc/README.md) — DevTools panel and click-to-inspect detail drawer.
 - [types.ts](types.ts) — TypeScript types aligned with `030-diagrams/010-schema.json`.
 - [vite-env.d.ts](vite-env.d.ts) — Vite client type declarations for `import.meta.glob`.
-- [tones.ts](tones.ts) — Closed semantic color palette tokens shared across nodes and edges.
+- [tones.ts](tones.ts) — Closed semantic light/dark color palette tokens shared across nodes and edges.
+- [theme.ts](theme.ts) — Safe `localStorage` theme preference storage and OS `prefers-color-scheme` hook.
 - [diagramRegistry.ts](diagramRegistry.ts) — Eager `import.meta.glob` loader for all diagram JSON files.
 - [interactionContext.tsx](interactionContext.tsx) — React context for detail selection, animation toggle, overview reset, and slide-aware node focus.
 - [main.tsx](main.tsx) — React root mount entry.
-- [App.tsx](App.tsx) — Top bar, diagram switcher, React Flow canvas, controls, and drawers.
-- [styles.css](styles.css) — Tailwind CSS import, React Flow base CSS, and minimal keyframe animations.
+- [App.tsx](App.tsx) — Top bar, theme switcher, diagram switcher, React Flow canvas, controls, shortcuts, and drawers.
+- [styles.css](styles.css) — Tailwind CSS v4 import, `@custom-variant dark`, `--dmd-*` CSS custom properties, React Flow overrides, and reduced-motion rules.
 
 ## Architecture and How to Extend
 

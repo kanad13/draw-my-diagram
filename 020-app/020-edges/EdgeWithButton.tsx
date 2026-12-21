@@ -31,7 +31,8 @@ export function EdgeWithButton({
 }: EdgeProps<AppEdge>) {
   const { onSelectDetail } = useInteraction();
   const toneStyle = getToneStyle(data?.tone);
-  const dimmed = Boolean(style?.opacity !== undefined && Number(style.opacity) < 1);
+  const opacity = style?.opacity !== undefined ? Number(style.opacity) : 1;
+  const slideDimmed = opacity <= 0.1;
 
   const [edgePath, labelX, labelY] = getSmoothStepPath({
     sourceX,
@@ -55,7 +56,7 @@ export function EdgeWithButton({
           stroke: toneStyle.stroke,
           strokeWidth: 1.75,
           strokeDasharray: data?.dashed ? '6 4' : undefined,
-          opacity: dimmed ? 0.06 : 1,
+          opacity,
         }}
       />
       <EdgeLabelRenderer>
@@ -63,15 +64,15 @@ export function EdgeWithButton({
           style={{
             position: 'absolute',
             transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
-            pointerEvents: dimmed ? 'none' : 'all',
-            opacity: dimmed ? 0.06 : 1,
+            pointerEvents: slideDimmed ? 'none' : 'all',
+            opacity,
           }}
           className="nodrag nopan z-10"
         >
           <button
             type="button"
             data-dmd-edge-button={id}
-            tabIndex={dimmed ? -1 : 0}
+            tabIndex={slideDimmed ? -1 : 0}
             onClick={(e) => {
               e.stopPropagation();
               onSelectDetail({
@@ -85,11 +86,11 @@ export function EdgeWithButton({
               });
             }}
             className={[
-              'rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-xs transition-colors',
+              'rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
               toneStyle.border,
               toneStyle.bg,
               toneStyle.badgeText,
-              'hover:bg-slate-900 hover:text-white',
+              'hover:bg-slate-900 hover:text-white dark:hover:bg-slate-100 dark:hover:text-slate-900',
             ].join(' ')}
           >
             {btnText}

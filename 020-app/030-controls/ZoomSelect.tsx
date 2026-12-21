@@ -3,6 +3,7 @@
  *
  * Displays the current zoom level via `useViewport()` and dispatches either
  * `zoomTo()` for fixed percentages or `fitView()` for the full-canvas reset.
+ * Honors `animationsEnabled` so reduced-motion mode jumps cleanly.
  */
 import { useReactFlow, useViewport } from '@xyflow/react';
 import { useInteraction } from '../interactionContext';
@@ -12,8 +13,9 @@ const PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 export function ZoomSelect() {
   const { zoom } = useViewport();
   const { zoomTo, fitView } = useReactFlow();
-  const { onRequestOverview } = useInteraction();
+  const { animationsEnabled, onRequestOverview } = useInteraction();
   const pct = Math.round(zoom * 100);
+  const dur = animationsEnabled ? 200 : 0;
 
   return (
     <select
@@ -23,14 +25,14 @@ export function ZoomSelect() {
         const val = e.target.value;
         if (val === 'fit') {
           onRequestOverview?.();
-          fitView({ padding: 0.16, duration: 200 });
+          fitView({ padding: 0.16, duration: dur });
           return;
         }
         if (val !== 'current') {
-          zoomTo(Number(val), { duration: 200 });
+          zoomTo(Number(val), { duration: dur });
         }
       }}
-      className="h-6 rounded border border-slate-200 bg-white px-1.5 font-mono text-[11px] text-slate-700 focus:border-slate-400 focus:outline-none"
+      className="h-6 rounded border border-slate-200 bg-white px-1.5 font-mono text-[11px] text-slate-700 focus-visible:border-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
     >
       <option value="current">{pct}%</option>
       <option value="fit">Fit View</option>

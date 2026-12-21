@@ -61,11 +61,11 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
               </div>
             </div>
             {data.subtitle ? (
-              <div className="mt-0.5 truncate text-[10px] text-slate-600">{data.subtitle}</div>
+              <div className="mt-0.5 truncate text-[10px] text-slate-600 dark:text-slate-300">{data.subtitle}</div>
             ) : null}
           </div>
 
-          <div className="flex-1 divide-y divide-slate-100 bg-white">
+          <div className="flex-1 divide-y divide-slate-100 bg-white dark:divide-slate-700/80 dark:bg-slate-800">
             {fields.map((field) => (
               <div
                 key={field.name}
@@ -77,13 +77,13 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
                     type="target"
                     position={Position.Left}
                     style={{
-                      backgroundColor: '#ffffff',
+                      backgroundColor: 'var(--dmd-handle-bg)',
                       border: `2px solid ${toneStyle.stroke}`,
                     }}
                   />
                 )}
-                <span className="truncate font-medium text-slate-800">{field.name}</span>
-                <span className="shrink-0 text-[10px] text-slate-500">{field.type}</span>
+                <span className="truncate font-medium text-slate-800 dark:text-slate-100">{field.name}</span>
+                <span className="shrink-0 text-[10px] text-slate-500 dark:text-slate-400">{field.type}</span>
                 {(field.handle === 'source' || field.handle === 'both') && (
                   <Handle
                     id={`${field.name}-out`}
@@ -91,7 +91,7 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
                     position={Position.Right}
                     style={{
                       backgroundColor: toneStyle.dot,
-                      border: '2px solid #ffffff',
+                      border: '2px solid var(--dmd-handle-bg)',
                     }}
                   />
                 )}

@@ -501,11 +501,167 @@ async function main() {
       if (!drawerText.includes(searchTarget.title)) {
         errors.push(`NodeSearch did not open DetailDrawer for "${searchTarget.title}"`);
       }
+      // Escape closes DetailDrawer before exiting any slide view.
+      await page.keyboard.press('Escape');
+      if ((await page.locator('[data-dmd-detail-drawer="true"]').count()) !== 0) {
+        errors.push('Escape did not close DetailDrawer');
+      }
+    }
+
+    // Exercise '/' search shortcut, Escape-in-search blur, and '?' shortcuts popover.
+    await page.keyboard.press('/');
+    const searchFocused = await page.evaluate(
+      () => document.activeElement?.getAttribute('aria-label') === 'Search nodes'
+    );
+    if (!searchFocused) {
+      errors.push('Pressing "/" did not focus NodeSearch input');
+    }
+    await page.keyboard.press('Escape');
+    const searchStillFocused = await page.evaluate(
+      () => document.activeElement?.getAttribute('aria-label') === 'Search nodes'
+    );
+    if (searchStillFocused) {
+      errors.push('Pressing Escape inside NodeSearch did not blur the input');
+    }
+    await page.keyboard.press('?');
+    await page.locator('[data-dmd-shortcuts-popover="true"]').waitFor({ state: 'visible', timeout: 2000 });
+    await page.keyboard.press('Escape');
+    if ((await page.locator('[data-dmd-shortcuts-popover="true"]').count()) !== 0) {
+      errors.push('Escape did not close keyboard shortcuts popover');
+    }
+
+    // Exercise collapsible MiniMap toggle.
+    const miniMapBtn = page.locator('button[aria-label="Toggle minimap"]');
+    await miniMapBtn.click();
+    if ((await page.locator('.react-flow__minimap').count()) !== 0) {
+      errors.push('Toggle minimap did not hide .react-flow__minimap');
+    }
+    await miniMapBtn.click();
+    await page.locator('.react-flow__minimap').waitFor({ state: 'visible', timeout: 2000 });
+
+    // Exercise slide-jump picker and Escape-in-search preserving Slide View on slide deck.
+    const slideDoc = docs.find((d) => d.initialView === 'slides' && Array.isArray(d.slides) && d.slides.length >= 2);
+    if (slideDoc) {
+      await switcher.selectOption(slideDoc.id);
+      await page.waitForTimeout(300);
+      await page.locator('button[aria-label="Focus current slide"]').click();
+      const picker = page.locator('[data-dmd-slide-picker="true"]');
+      await picker.waitFor({ state: 'visible', timeout: 2000 });
+      await picker.locator('button[role="menuitem"]').nth(slideDoc.slides.length - 1).click();
+      await page.waitForTimeout(300);
+      const jumpedLabel = await page.locator('button[aria-label="Focus current slide"]').innerText();
+      if (!jumpedLabel.includes(`${slideDoc.slides.length} / ${slideDoc.slides.length}`)) {
+        errors.push(`Slide picker did not jump to last slide (got "${jumpedLabel}")`);
+      }
+      // Escape inside NodeSearch must not exit Slide View.
+      await page.keyboard.press('/');
+      await page.keyboard.press('Escape');
+      const toggleLabel = await page.locator('button[aria-label="Toggle slide overview"]').innerText();
+      if (!toggleLabel.includes('Overview')) {
+        errors.push('Escape inside NodeSearch exited Slide View unexpectedly');
+      }
+    }
+
+    // Exercise 1-hop hover dimming in Overview mode on 020-smoke-fixture.
+    await switcher.selectOption('020-smoke-fixture');
+    await page.waitForTimeout(350);
+    await zoomSelect.selectOption('fit');
+    await page.waitForTimeout(250);
+    const hoverLeaf = page.locator('[data-dmd-node="svc-ingest"]');
+    if ((await hoverLeaf.count()) > 0) {
+      await hoverLeaf.hover({ position: { x: 40, y: 30 } });
+      await page.waitForTimeout(150);
+      const hoverState = await page.evaluate(() => {
+        const dimmed = [];
+        for (const w of document.querySelectorAll('.react-flow__node')) {
+          const op = Number(getComputedStyle(w).opacity);
+          if (op < 0.5 && op > 0.2) dimmed.push(w.getAttribute('data-id'));
+        }
+        return dimmed;
+      });
+      if (hoverState.length === 0) {
+        errors.push('Overview 1-hop hover on svc-ingest did not soften any unrelated nodes to ~0.35');
+      }
+      await page.mouse.move(10, 10);
+      await page.waitForTimeout(150);
+      const afterLeaveDimmed = await page.evaluate(() => {
+        const dimmed = [];
+        for (const w of document.querySelectorAll('.react-flow__node')) {
+          if (Number(getComputedStyle(w).opacity) < 0.99) dimmed.push(w.getAttribute('data-id'));
+        }
+        return dimmed;
+      });
+      if (afterLeaveDimmed.length > 0) {
+        errors.push(`Nodes remained dimmed after hover leave: ${afterLeaveDimmed.join(', ')}`);
+      }
+    }
+
+    // Exercise dual-theme toggle (System -> Light -> Dark) and capture dark-mode PNGs.
+    const themeBtn = page.locator('button[aria-label="Cycle color theme"]');
+    await themeBtn.click(); // System -> Light
+    await themeBtn.click(); // Light -> Dark
+    await page.waitForTimeout(200);
+    const darkState = await page.evaluate(() => ({
+      hasDarkClass: document.documentElement.classList.contains('dark'),
+      canvasBg: getComputedStyle(document.querySelector('.react-flow')).backgroundColor,
+    }));
+    if (!darkState.hasDarkClass) {
+      errors.push('Cycle color theme to Dark did not add .dark class on <html>');
+    }
+    if (darkState.canvasBg !== 'rgb(15, 23, 42)') {
+      errors.push(`Expected dark canvas background rgb(15, 23, 42), got "${darkState.canvasBg}"`);
+    }
+    await page.screenshot({
+      path: path.join(ARTIFACTS_DIR, '020-smoke-fixture-dark.png'),
+      fullPage: false,
+    });
+    if (slideDoc) {
+      await switcher.selectOption(slideDoc.id);
+      await page.waitForTimeout(350);
+      await page.screenshot({
+        path: path.join(ARTIFACTS_DIR, `${slideDoc.id}-slide-1-dark.png`),
+        fullPage: false,
+      });
     }
 
     if (blockedRequests.length > 0) {
       errors.push(`Blocked non-file:// network requests: ${blockedRequests.join(', ')}`);
     }
+
+    // Verify OS prefers-color-scheme: dark and prefers-reduced-motion: reduce on fresh file:// context.
+    const osCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      colorScheme: 'dark',
+      reducedMotion: 'reduce',
+    });
+    const osPage = await osCtx.newPage();
+    osPage.on('pageerror', (err) => errors.push(`os-context pageerror: ${err.message}`));
+    osPage.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(`os-context console.error: ${msg.text()}`);
+    });
+    await osPage.route('**/*', (route) => {
+      const url = route.request().url();
+      if (url.startsWith('file://') || url.startsWith('data:') || url.startsWith('blob:')) {
+        return route.continue();
+      }
+      blockedRequests.push(url);
+      return route.abort();
+    });
+    await osPage.goto(pathToFileURL(DIST_HTML).toString(), { waitUntil: 'load' });
+    await osPage.waitForSelector('.react-flow__viewport', { timeout: 10000 });
+    await osPage.locator('select[aria-label="Select diagram"]').selectOption('020-smoke-fixture');
+    await osPage.waitForTimeout(250);
+    const osResult = await osPage.evaluate(() => ({
+      hasDarkClass: document.documentElement.classList.contains('dark'),
+      animatedDotCount: document.querySelectorAll('[data-dmd-animated-dot]').length,
+    }));
+    if (!osResult.hasDarkClass) {
+      errors.push('OS prefers-color-scheme: dark did not activate dark theme automatically');
+    }
+    if (osResult.animatedDotCount !== 0) {
+      errors.push(`OS prefers-reduced-motion: reduce did not pause animated dots (found ${osResult.animatedDotCount})`);
+    }
+    await osCtx.close();
   } finally {
     await browser.close();
   }

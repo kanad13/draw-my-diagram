@@ -27,7 +27,7 @@ export function EdgeWithNodeData({
   style,
 }: EdgeProps<AppEdge>) {
   const toneStyle = getToneStyle(data?.tone);
-  const dimmed = Boolean(style?.opacity !== undefined && Number(style.opacity) < 1);
+  const opacity = style?.opacity !== undefined ? Number(style.opacity) : 1;
   const nodesData = useNodesData<AppNode>([source, target]);
   const sourceNode = nodesData.find((n) => n.id === source)?.data;
   const targetNode = nodesData.find((n) => n.id === target)?.data;
@@ -64,7 +64,7 @@ export function EdgeWithNodeData({
           stroke: toneStyle.stroke,
           strokeWidth: 1.75,
           strokeDasharray: data?.dashed ? '6 4' : undefined,
-          opacity: dimmed ? 0.06 : 1,
+          opacity,
         }}
       />
       <EdgeLabelRenderer>
@@ -74,7 +74,7 @@ export function EdgeWithNodeData({
             position: 'absolute',
             transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
             pointerEvents: 'none',
-            opacity: dimmed ? 0.06 : 1,
+            opacity,
           }}
           className={[
             'z-10 whitespace-nowrap rounded border px-2 py-0.5 font-mono text-[9px] font-medium shadow-xs',
