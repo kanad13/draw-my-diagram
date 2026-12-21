@@ -95,7 +95,7 @@ Keep diagrams scannable by aiming for the **recommended target**; `010-schema.js
 ## Utility Guidance
 
 - **`status`:** Closed enum `none`, `idle`, `active`, `loading`, `success`, `warning`, `error`. Omit or set `"none"` on neutral conceptual boxes. Keep pulsing states (`active`, `warning`, `error`) to roughly 40% of nodes or fewer so motion stays calm.
-- **`appendix`:** External pill attached outside `{ position, text }`. Prefer `"bottom"` for cards inside a `labeledGroup` (to clear top corner labels), `"top"` for `textCard` slides (to clear the bottom `SlideControls` bar), and `"top"` or `"bottom"` on ungrouped `LR` cards (to clear horizontal edges).
+- **`appendix`:** External pill attached outside `{ position, text }`. Prefer `"bottom"` for cards inside a `labeledGroup` (to clear top corner labels), `"top"` or `"bottom"` for `textCard` slides (Slide View caps auto-zoom at `1.75` so both clear the `top-center` banner and compact `bottom-center` bar), and `"top"` or `"bottom"` on ungrouped `LR` cards (to clear horizontal edges).
 - **`tooltip`:** One-sentence hover note.
 - **`details`:** Non-empty string or non-empty string array rendered in the click drawer. Put runbooks, owners, SLAs, and failover criteria here instead of crowding card titles.
 

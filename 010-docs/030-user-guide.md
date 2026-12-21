@@ -46,9 +46,9 @@ You do not need to hand-edit JSON coordinates. Open this repository with your AI
 Slide View turns any diagram into a camera-guided presentation on the same canvas. You explain a system step by step without building a separate slide deck that goes stale.
 
 - **Navigate a deck:**
-  - Decks with `slides` show a bottom-center control bar with **Prev**, the slide indicator, **Next**, and **Overview** / **Present Slides**.
-  - Click the `1 / N · Title` button to open the slide-jump picker and jump straight to any slide.
-  - Read optional one-sentence captions directly above the control bar while presenting.
+  - Decks with `slides` show a fixed-width bottom-center bar with **Prev**, the `1 / N` slide counter, **Next**, and **Overview** / **Present Slides**.
+  - Click the `1 / N` button to open the slide-jump picker and jump straight to any slide.
+  - Read the active slide title and optional one-sentence caption in the top-center banner while presenting.
   - Press `ArrowLeft` or `ArrowRight` to step through slides.
   - Press `Home` or `End` to jump to the first or last slide.
   - Press `Escape` to leave Slide View and return to the full Overview canvas.

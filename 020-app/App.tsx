@@ -36,6 +36,8 @@ import { useTheme } from './theme';
 import type { ThemePreference } from './theme';
 
 const SLIDE_DIMMED_OPACITY = 0.06;
+// Cap Slide View auto-zoom so single-card slides and top appendices clear the top banner.
+const SLIDE_FIT_MAX_ZOOM = 1.75;
 const HOVER_DIMMED_OPACITY = 0.35;
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -270,6 +272,7 @@ function DiagramWorkspace({
       fitView({
         nodes: targetSlide.targetIds.map((id) => ({ id })),
         padding: 0.24,
+        maxZoom: SLIDE_FIT_MAX_ZOOM,
         duration: animDuration(duration),
       });
     },
@@ -297,6 +300,7 @@ function DiagramWorkspace({
           fitView({
             nodes: activeDoc.slides[0].targetIds.map((id) => ({ id })),
             padding: 0.24,
+            maxZoom: SLIDE_FIT_MAX_ZOOM,
             duration: 0,
           });
         } else {
@@ -309,6 +313,7 @@ function DiagramWorkspace({
         fitView({
           nodes: activeDoc.slides[0].targetIds.map((id) => ({ id })),
           padding: 0.24,
+          maxZoom: SLIDE_FIT_MAX_ZOOM,
           duration: 0,
         });
       }

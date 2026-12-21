@@ -224,11 +224,72 @@ async function main() {
           await page.locator('.react-flow__pane').click({ position: { x: 20, y: 20 } });
           await page.waitForTimeout(150);
 
-          // Step through every slide with Next and verify textCard non-overflow.
+          // Step through every slide with Next and verify banner, button stability, and textCard non-overflow.
+          const nextXs = [];
+          const nextYs = [];
+          const prevXs = [];
+          const prevYs = [];
           for (let sIdx = 0; sIdx < doc.slides.length; sIdx += 1) {
             const label = await page.locator('button[aria-label="Focus current slide"]').innerText();
             if (!label.includes(`${sIdx + 1} / ${doc.slides.length}`)) {
               errors.push(`${doc.id}: expected slide ${sIdx + 1}/${doc.slides.length}, got "${label}"`);
+            }
+            const bannerCheck = await page.evaluate((expectedTitle) => {
+              const banner = document.querySelector('[data-dmd-slide-title-banner="true"]');
+              if (!banner) return { ok: false, reason: 'missing' };
+              const style = getComputedStyle(banner);
+              if (style.display === 'none' || style.visibility === 'hidden') {
+                return { ok: false, reason: 'hidden' };
+              }
+              const text = banner.textContent ?? '';
+              return text.includes(expectedTitle)
+                ? { ok: true, reason: '' }
+                : { ok: false, reason: `title mismatch (got "${text.trim()}")` };
+            }, doc.slides[sIdx].title);
+            if (!bannerCheck.ok) {
+              errors.push(`${doc.id}: slide ${sIdx + 1} title banner invalid: ${bannerCheck.reason}`);
+            }
+            const bannerHits = await page.evaluate(() => {
+              const banner = document.querySelector('[data-dmd-slide-title-banner="true"]');
+              if (!banner) return [];
+              const br = banner.getBoundingClientRect();
+              const overlaps = (a, b, tol = 1) =>
+                a.left < b.right - tol &&
+                a.right > b.left + tol &&
+                a.top < b.bottom - tol &&
+                a.bottom > b.top + tol;
+              const hits = [];
+              for (const node of document.querySelectorAll('.react-flow__node')) {
+                if (Number(getComputedStyle(node).opacity) < 0.99) continue;
+                const id = node.getAttribute('data-id') ?? '?';
+                if (overlaps(br, node.getBoundingClientRect())) {
+                  hits.push(`node:${id}`);
+                }
+                const appendix = node.querySelector('[data-dmd-appendix="true"]');
+                if (appendix && overlaps(br, appendix.getBoundingClientRect())) {
+                  hits.push(`appendix:${id}`);
+                }
+              }
+              return hits;
+            });
+            if (bannerHits.length > 0) {
+              errors.push(`${doc.id}: slide ${sIdx + 1} title banner overlaps ${bannerHits.join(', ')}`);
+            }
+            const btnRects = await page.evaluate(() => {
+              const next = document.querySelector('button[aria-label="Next slide"]')?.getBoundingClientRect();
+              const prev = document.querySelector('button[aria-label="Previous slide"]')?.getBoundingClientRect();
+              return {
+                next: next ? { x: next.left, y: next.top } : null,
+                prev: prev ? { x: prev.left, y: prev.top } : null,
+              };
+            });
+            if (btnRects.next) {
+              nextXs.push(btnRects.next.x);
+              nextYs.push(btnRects.next.y);
+            }
+            if (btnRects.prev) {
+              prevXs.push(btnRects.prev.x);
+              prevYs.push(btnRects.prev.y);
             }
             const clipped = await page.evaluate(() => {
               const found = [];
@@ -250,6 +311,20 @@ async function main() {
               await page.waitForTimeout(450);
             }
           }
+          if (nextXs.length > 1) {
+            const dx = Math.max(...nextXs) - Math.min(...nextXs);
+            const dy = Math.max(...nextYs) - Math.min(...nextYs);
+            if (dx > 0.5 || dy > 0.5) {
+              errors.push(`${doc.id}: Next button shifted across slides (dx=${dx.toFixed(2)}px, dy=${dy.toFixed(2)}px)`);
+            }
+          }
+          if (prevXs.length > 1) {
+            const dx = Math.max(...prevXs) - Math.min(...prevXs);
+            const dy = Math.max(...prevYs) - Math.min(...prevYs);
+            if (dx > 0.5 || dy > 0.5) {
+              errors.push(`${doc.id}: Prev button shifted across slides (dx=${dx.toFixed(2)}px, dy=${dy.toFixed(2)}px)`);
+            }
+          }
 
           // Return with ArrowLeft and exit to Overview via Toggle button.
           await page.keyboard.press('ArrowLeft');
@@ -258,8 +333,26 @@ async function main() {
           if (!afterLeft.includes(`${doc.slides.length - 1} / ${doc.slides.length}`)) {
             errors.push(`${doc.id}: ArrowLeft did not step back (got "${afterLeft}")`);
           }
+          const nextBeforeToggle = await page.evaluate(
+            () => document.querySelector('button[aria-label="Next slide"]')?.getBoundingClientRect().left ?? null
+          );
           await page.locator('button[aria-label="Toggle slide overview"]').click();
           await page.waitForTimeout(350);
+          const nextAfterToggle = await page.evaluate(
+            () => document.querySelector('button[aria-label="Next slide"]')?.getBoundingClientRect().left ?? null
+          );
+          if (
+            nextBeforeToggle !== null &&
+            nextAfterToggle !== null &&
+            Math.abs(nextAfterToggle - nextBeforeToggle) > 0.5
+          ) {
+            errors.push(
+              `${doc.id}: Next button shifted on Overview toggle (dx=${Math.abs(nextAfterToggle - nextBeforeToggle).toFixed(2)}px)`
+            );
+          }
+          if ((await page.locator('[data-dmd-slide-title-banner="true"]').count()) !== 0) {
+            errors.push(`${doc.id}: slide title banner remained visible in Overview mode`);
+          }
 
           const remainingDimmed = await page.evaluate(() => {
             const dimmed = [];
