@@ -1,56 +1,58 @@
 # Tool Comparison: DrawMyDiagram and Alternatives
 
-Every diagramming tool optimizes for a different trade-off between **drawing freedom**, **interactivity**, **manual speed**, and **maintenance cost**. This guide describes where each open-source (or popular) option genuinely shines and where DrawMyDiagram fits best.
+Every diagramming tool trades off drawing freedom, interactivity, manual speed, and maintenance cost. This guide states where each option genuinely shines and where DrawMyDiagram fits best.
 
----
+## Comparing Each Tool Fairly
 
-## Steelmanning Each Tool
+Evaluate each tool against the job you need done rather than chasing a single winner.
 
-### DrawMyDiagram (This Repository)
-
-- **Best argument for it:** Turns plain-language prompts into consistent, interactive, moderately animated diagrams compiled into one offline `file://` HTML file (`dist/index.html`). Uses a closed JSON contract, offline `elkjs` layout, and automated Playwright overlap/truncation checks so AI agents produce predictable results with zero SaaS data exposure and zero icon clutter.
-- **Honest limitations:** Requires Node.js locally to build and verify changes. Offers no freehand drawing pen, no sticky notes, no real-time multiplayer editing, and intentionally omits icon libraries. It is optimized for **AI-authored presentation and process diagrams**, not spontaneous live workshops.
-
-### draw.io (`diagrams.net`)
-
-- **Best argument for it:** Unmatched breadth for manual diagramming under an Apache-2.0 license. Ships thousands of ready-made shapes and official cloud vendor icons, full pixel-level control, multi-page tabs, interactive layer toggles, and built-in connector flow animation (`flowAnimation=1`) that persists in SVG exports.
-- **Where it trades off:** Hand-polishing complex process maps consumes significant time. While AI agents can emit raw `.drawio` XML, unverified XML coordinates frequently overlap or drift on dense graphs, and draw.io does not give viewers React-style search, dynamic node-data badges, or slide-in runbook drawers.
-
-### Excalidraw
-
-- **Best argument for it:** The fastest MIT-licensed digital whiteboard for sketching ideas together. Its hand-drawn aesthetic encourages rough early-stage feedback, its plain JSON format is easy for AI tools to draft, and manual drag-and-drop refinement takes seconds.
-- **Where it trades off:** Native Excalidraw scenes are static. They do not support live animated connectors, clickable detail drawers, node search, or embedded typed table schemas with per-column connectors inside the diagram itself.
-
-### Mermaid and D2
-
-- **Best argument for them:** Concise text syntax that diffs cleanly in Git and renders directly inside Markdown hosts (Mermaid works natively on GitHub; D2 plus its open-source TALA engine adds whiteboard-style orthogonal routing, tooltips, clickable links, and step-based SVG animations under MPL-2.0). For simple inline docs diagrams, nothing beats writing 10 lines of text right inside a `.md` file.
-- **Where they trade off:** Auto-layout algorithms limit spatial control when you want custom multi-cloud region grouping, pinned cross-tier bypasses, or interactive side drawers. Markdown hosts also strip `<script>` tags from SVGs, blocking richer client-side interactions like search and live `Pause Motion` controls.
-
-### tldraw
-
-- **Best argument for it:** Combines the best of both worlds technically—an infinite freeform whiteboard canvas plus custom React shapes (`ShapeUtil`) that can hold rich interactive UI right inside drawn objects, alongside strong agent starter kits.
-- **Where it trades off:** Unlike the MIT/Apache/MPL tools above, tldraw is **source-available, not open source**. Commercial production use inside a company without a mandatory watermark requires a paid license.
-
----
+- **DrawMyDiagram (this repository):**
+  - Strength: Gives your AI coding agent a strict, layout-verified JSON format to maintain interactive architecture diagrams and built-in Slide View decks in one offline `file://` HTML file.
+  - Strength: Adds live search, click drawers, 1-hop hover focus, OS-synced Light/Dark mode, and reduced-motion controls with zero SaaS exposure.
+  - Trade-off: Requires local Node.js to rebuild and verify changes after edits.
+  - Trade-off: Offers no freehand drawing pen, no sticky notes, no multiplayer editing, and no vendor icon libraries.
+  - Best fit: AI-maintained architecture diagrams and walkthrough presentations, not live brainstorming workshops.
+- **draw.io (`diagrams.net`):**
+  - Strength: Provides thousands of shapes, official cloud vendor icons, full pixel control, multi-page tabs, layer toggles, and SVG connector animation under Apache-2.0.
+  - Trade-off: Hand-tuning complex diagrams takes substantial time as systems evolve.
+  - Trade-off: AI agents can emit `.drawio` XML, but unverified coordinates often overlap on dense graphs.
+  - Trade-off: Lacks React-style node search, dynamic endpoint badges, and slide-in runbook drawers.
+  - Best fit: Hand-tuned diagrams that need official cloud vendor icons.
+- **Excalidraw:**
+  - Strength: Offers the fastest MIT-licensed whiteboard for sketching ideas together, with easy drag-and-drop refinement and plain JSON drafts.
+  - Trade-off: Native scenes stay static without live animated connectors, clickable detail drawers, node search, or typed database schemas with column ports.
+  - Best fit: Live team brainstorming and rough early-stage sketches.
+- **Mermaid and D2:**
+  - Strength: Uses concise text syntax that diffs cleanly in Git and renders directly inside Markdown hosts (Mermaid natively on GitHub; D2 adds orthogonal routing, tooltips, links, and step animations under MPL-2.0).
+  - Trade-off: Auto-layout limits spatial control for custom multi-cloud groups or cross-tier bypass routes.
+  - Trade-off: Markdown hosts strip `<script>` tags from SVGs, blocking search, slide controls, and live `Pause Motion` toggles.
+  - Best fit: Compact diagrams embedded directly inside READMEs, pull requests, and runbooks.
+- **tldraw:**
+  - Strength: Pairs an infinite freeform whiteboard with custom React shapes and strong agent starter kits.
+  - Trade-off: Uses a source-available license rather than open source; commercial production use without a mandatory watermark requires a paid key.
+  - Best fit: Non-commercial projects or teams with budget for a commercial whiteboard SDK.
 
 ## Side-by-Side Decision Matrix
 
 | Need | DrawMyDiagram | draw.io | Excalidraw | Mermaid / D2 | tldraw |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Free & open source for work** | Yes (MIT / Apache / EPL) | Yes (Apache-2.0) | Yes (MIT) | Yes (MIT / MPL-2.0) | No (paid/watermark) |
-| **AI agent does the heavy lifting** | Primary workflow | Possible via XML (fragile) | Good via JSON draft | Very good via DSL | Very good via SDK |
-| **Offline single HTML (`file://`)** | Native output | Exports HTML/SVG | Exports SVG/PNG | Exports static/animated SVG | Needs web app/license |
+| **Free & open source for work** | Yes (MIT / Apache / EPL) | Yes (Apache-2.0) | Yes (MIT) | Yes (MIT / MPL-2.0) | No (paid / watermark) |
+| **AI agent maintains the diagram** | Primary workflow (verified JSON) | Possible via XML (fragile) | Good via JSON draft | Very good via DSL | Very good via SDK |
+| **Offline single HTML (`file://`)** | Native output | Exports HTML/SVG | Exports SVG/PNG | Exports static/animated SVG | Needs web app / license |
+| **Built-in walkthrough / slide view** | Built in (camera overlay) | Multi-page tabs | Frames (manual) | Step animations (D2) | Custom code |
 | **Live search, drawer, animated edges** | Built in | Partial (layers / flowAnimation) | Static natively | Tooltips / SVG motion (D2) | Via custom code |
+| **OS Light/Dark & reduced motion** | Built in | Theme toggle | Light/Dark | Theme vars | Light/Dark |
 | **Instant manual drag-and-drop polish** | Copy Positions → pin | Best in class | Best in class | Auto-layout only | Best in class |
-| **Inline inside GitHub/Confluence Markdown** | No (link HTML) | Image/SVG embed | Image/SVG embed | Best in class (Mermaid) | No |
+| **Inline inside GitHub Markdown** | No (link HTML) | Image/SVG embed | Image/SVG embed | Best in class (Mermaid) | No |
 | **Official cloud vendor icon packs** | No (text-first) | Huge library | Community libs | Icon URLs (D2) | Custom |
-
----
 
 ## When to Pick Which Tool
 
-- **Pick DrawMyDiagram** when you want an AI agent to build and maintain **interactive, moderately animated, consistent** process or multi-cloud diagrams delivered as **one private offline HTML file** with clean typography instead of icons.
-- **Pick draw.io** when you want **vendor cloud icons** and enjoy **hand-tuning exact visual placement** inside a classic desktop/web editor.
-- **Pick Excalidraw** when you are **brainstorming live with a team** and want rough sketch energy over structured drill-down panels.
-- **Pick Mermaid or D2** when you need a **small diagram living directly inside Markdown** (READMEs, PRs, runbooks) with minimal tooling.
-- **Pick tldraw** when you are building a **personal non-commercial app** (or have commercial license budget) that needs both freehand drawing and custom React widgets.
+Match your choice to how often your system changes and who maintains the diagram.
+
+- **Choose based on workflow:**
+  - Pick DrawMyDiagram when an AI coding agent maintains interactive, consistent diagrams and walkthrough decks inside one private offline HTML file.
+  - Pick draw.io when you need vendor cloud icons and prefer hand-tuning exact placement in a desktop or web editor.
+  - Pick Excalidraw when you brainstorm live with a team and value sketch speed over drill-down drawers.
+  - Pick Mermaid or D2 when you need a small diagram rendered directly inside Markdown on GitHub or Confluence.
+  - Pick tldraw when you build a custom whiteboard app and either run non-commercially or budget for a commercial license.

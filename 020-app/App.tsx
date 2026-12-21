@@ -812,7 +812,10 @@ function DiagramWorkspace({
 }
 
 export function App() {
-  const defaultId = REGISTERED_DIAGRAMS[0]?.doc.id ?? '';
+  const defaultId =
+    REGISTERED_DIAGRAMS.find((entry) => entry.doc.id !== '020-smoke-fixture')?.doc.id ??
+    REGISTERED_DIAGRAMS[0]?.doc.id ??
+    '';
   const [selectedId, setSelectedId] = useState(defaultId);
 
   return (

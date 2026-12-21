@@ -110,7 +110,32 @@ async function main() {
     await page.waitForTimeout(220);
     await page.screenshot({ path: path.join(ASSETS_DIR, '040-devtools-and-search.png') });
 
-    console.log('Captured 4 documentation assets in 010-docs/010-assets/.');
+    // Close DevTools and clear search before capturing Slide View and Dark Mode.
+    await page.locator('button[aria-label="Close DevTools"]').click();
+    await search.fill('');
+    await search.blur();
+
+    // 5. Slide View walkthrough on 050-incident-walkthrough (Slide 2: textCard + live timeline).
+    await switcher.selectOption('050-incident-walkthrough');
+    await page.locator('[data-dmd-slide-controls="true"]').waitFor({ state: 'visible', timeout: 3000 });
+    await page.waitForTimeout(300);
+    await page.locator('button[aria-label="Next slide"]').click();
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: path.join(ASSETS_DIR, '050-slide-walkthrough.png') });
+
+    // 6. Dark Mode view of Multi-Cloud Active-Passive Deployment.
+    await switcher.selectOption('040-multi-cloud-deployment');
+    await fitCanvas(page);
+    const themeBtn = page.locator('button[aria-label="Cycle color theme"]');
+    await themeBtn.click();
+    await themeBtn.click();
+    await page.waitForFunction(() => document.documentElement.classList.contains('dark'), {
+      timeout: 3000,
+    });
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(ASSETS_DIR, '060-dark-mode.png') });
+
+    console.log('Captured 6 documentation assets in 010-docs/010-assets/.');
   } finally {
     await browser.close();
   }

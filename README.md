@@ -1,22 +1,61 @@
 # DrawMyDiagram
 
-**Local, open-source, AI-authored interactive diagrams compiled into one offline HTML file.**
+**Interactive architecture diagrams and walkthrough decks that your AI coding agent can maintain—delivered in one offline HTML file.**
 
-Most diagram tools force a choice: fight rigid auto-layout text syntaxes (where you cannot control groupings or interactive details), or spend hours nudging boxes by hand in a manual editor. DrawMyDiagram lets you describe a process or multi-cloud topology in plain English, lets an AI agent write a strict JSON diagram file verified by automated layout and browser checks, and ships every diagram inside one self-contained `dist/index.html` file you double-click offline—with zero web server, zero cloud SaaS, and zero icon clutter.
+Manual diagrams in draw.io or Excalidraw fall behind as fast-moving, AI-assisted codebases change. Text-only tools like Mermaid stay easy to diff in Git, but auto-layout limits spatial control and outputs static images. DrawMyDiagram gives your AI coding agent a strict, layout-verified JSON format to build and update interactive diagrams. You also get step-by-step walkthrough decks on the same canvas, so your presentation stays tied to the live diagram.
 
 ![Multi-Cloud Active-Passive Deployment in DrawMyDiagram](010-docs/010-assets/020-multi-cloud-deployment.png)
 
-## Why People Use It
+## What You Get
 
-- **Interactive without a server:** Pan, zoom, follow OS light/dark theme (`System` / `Light` / `Dark`) and reduced-motion settings, highlight 1-hop neighbors on hover, toggle the MiniMap, step through slide-camera walkthroughs (`Prev`/`Next`/slide-jump picker/`Home`/`End`/arrows with non-active dimming), search nodes (`/` or `Cmd/Ctrl+K`), inspect runbooks/SLAs in a slide-in drawer, press `?` for shortcuts, and pause animations—all from one `file://` HTML file.
-- **Consistent across AI sessions:** A closed JSON schema, shared semantic tone palette, offline `elkjs` layout script, and Playwright overlap/truncation checks prevent every new prompt from inventing a different visual style.
-- **100% local and open source:** Built on MIT, Apache-2.0, and EPL-2.0 packages (`@xyflow/react`, React, Vite, Tailwind CSS, `elkjs`, Playwright). Zero diagram data leaves your machine to any diagramming service.
-- **Typography-first clarity:** Clean cards, corner-labeled groups, typed database schemas with per-column connectors, and restrained motion keep complex systems readable without distracting icon packs.
+Every diagram compiles into one local HTML file you can open, inspect, and present without a server.
+
+- **AI-maintained without manual box-nudging:**
+  - Describe a system change in plain English, and your AI coding agent edits the diagram JSON file.
+  - A closed JSON schema rejects invalid fields, bad handle names, and missing policy details before you view the file.
+  - An offline layout script calculates box sizes and positions, so agents do not guess pixel coordinates.
+  - Automated browser checks catch overlaps, clipped headers, and broken links before you share the result.
+- **Interactive diagrams without visual clutter:**
+  - Cards stay compact and text-first so complex architectures remain readable at a glance.
+  - Click any card, edge policy button, or port button to read runbooks, owners, and limits in a side drawer.
+  - Hover a card in Overview mode to dim unrelated boxes and highlight direct neighbors.
+  - Search by title, tag, subtitle, or ID with `/` or `Cmd/Ctrl+K` to jump straight to any component.
+  - Switch between `System`, `Light`, and `Dark` themes, toggle the MiniMap, or pause motion during screen shares.
+- **Built-in walkthrough presentations:**
+  - Add camera stops to any diagram to step through a story without maintaining a separate slide deck.
+  - Pair bulleted `textCard` notes with live sub-diagrams on the same canvas.
+  - Dim inactive nodes and edges to 6% opacity so viewers focus on the active slide.
+  - Step through slides with `Prev`, `Next`, the slide-jump picker, or keyboard arrows.
+- **Private, local, one-file delivery:**
+  - Build output is a single offline `dist/index.html` file (about 566 KB with all bundled diagrams).
+  - Double-click the file to open every diagram behind one switcher dropdown with zero web server.
+  - Zero diagram data leaves your machine, and the viewer makes zero external network requests.
+  - Every runtime and development package uses a free open-source license (MIT, Apache-2.0, ISC, or EPL-2.0).
+
+![Incident Walkthrough Deck in Slide View](010-docs/010-assets/050-slide-walkthrough.png)
+
+## Try It in 60 Seconds
+
+You need Node.js 20+ and npm to install dependencies and build the viewer locally.
+
+- **Run on a fresh clone:**
+  - Run `npm install` to download the local packages.
+  - Run `npm run build` to compile `dist/index.html`.
+  - Double-click `dist/index.html` to open the bundled Ticket Management, Multi-Cloud, and Incident Walkthrough examples.
+  - Run `npm run dev` if you prefer live reload during local editing.
+- **Use for your own project:**
+  - Open this repository with your AI coding agent.
+  - Ask the agent to model your service, workflow, or architecture in `030-diagrams/`.
+  - Commit the updated JSON and share `dist/index.html` with teammates who only need a browser.
+- **Example prompt to try:**
+  - *"Create `030-diagrams/060-checkout-flow.json` showing API ingress, payment retry queue, orders table schema, and a placeholder for fraud scoring. Run layout and verify."*
 
 ## How It Works
 
+DrawMyDiagram separates diagram authoring from rendering and layout so results stay consistent across AI sessions.
+
 ```text
-1. Describe process in chat
+1. Describe your system or change in chat
         │
         ▼
 2. AI edits 030-diagrams/<NNN>-name.json  (strict closed schema)
@@ -31,28 +70,49 @@ Most diagram tools force a choice: fight rigid auto-layout text syntaxes (where 
 5. Double-click dist/index.html           (all diagrams bundled offline with switcher dropdown)
 ```
 
-## Start Here
+- **Commands:**
 
-- **Learn how to use the viewer & author diagrams:** [010-docs/030-user-guide.md](010-docs/030-user-guide.md) (illustrated with local screenshots)
-- **Compare fairly with draw.io, Excalidraw, Mermaid/D2, and tldraw:** [010-docs/040-tool-comparison.md](010-docs/040-tool-comparison.md)
-- **Author a new diagram (agent/human contract):** [030-diagrams/AGENTS.md](030-diagrams/AGENTS.md) and [030-diagrams/010-schema.json](030-diagrams/010-schema.json)
-- **Extend the viewer (new node, edge, or control):** [020-app/README.md](020-app/README.md#architecture-and-how-to-extend)
-- **Active plan & design decisions:** [010-docs/010-plan.md](010-docs/010-plan.md) and [010-docs/020-decisions.md](010-docs/020-decisions.md)
-- **Verification suite & test strategy:** [090-tests/README.md](090-tests/README.md)
+| Command | Action |
+| :--- | :--- |
+| `npm run dev` | Starts the local Vite dev server for interactive inspection. |
+| `npm run layout -- <id>` | Runs offline `elkjs` layout on one diagram (omit `-- <id>` for all diagrams). |
+| `npm run build` | Type-checks with TypeScript and compiles `dist/index.html`. |
+| `npm run capture:docs` | Refreshes the Retina screenshots in `010-docs/010-assets/` from `dist/index.html`. |
+| `npm run verify` | Runs structure, schema, unit regression, build, and Playwright `file://` visual checks. |
 
-## Scope Boundaries
+- **Under the hood:**
+  - The viewer runs on React, `@xyflow/react`, Tailwind CSS, Vite, and `vite-plugin-singlefile`.
+  - Diagrams load at build time via `import.meta.glob`, so the browser never calls `fetch()` over `file://`.
+  - Layout runs offline in Node.js with `elkjs` and preserves coordinates on nodes marked `"pinned": true`.
+  - Playwright opens `dist/index.html` over `file://`, aborts external requests, checks geometry, and writes PNG snapshots.
+  - Visual components use typography, borders, and inline SVG paths without icon packs or external fonts.
+
+## Where to Go Next
+
+Pick the document that matches what you want to do.
+
+- **Use the viewer and author diagrams:**
+  - Read [010-docs/030-user-guide.md](010-docs/030-user-guide.md) for the illustrated walkthrough and AI prompting guide.
+  - Read [010-docs/040-tool-comparison.md](010-docs/040-tool-comparison.md) to compare DrawMyDiagram with draw.io, Excalidraw, Mermaid/D2, and tldraw.
+- **Author or validate diagram JSON:**
+  - Read [030-diagrams/AGENTS.md](030-diagrams/AGENTS.md) for the exact authoring rules and copy caps.
+  - Inspect [030-diagrams/010-schema.json](030-diagrams/010-schema.json) for the closed schema definition.
+- **Extend the viewer or check tests:**
+  - Read [020-app/README.md](020-app/README.md#architecture-and-how-to-extend) to add a node, edge, or control.
+  - Read [090-tests/README.md](090-tests/README.md) for the verification suite and pass criteria.
+  - Read [010-docs/010-plan.md](010-docs/010-plan.md) and [010-docs/020-decisions.md](010-docs/020-decisions.md) for the active plan and architectural decisions.
+
+## Scope and Repository Layout
+
+Directories `050-` through `080-` remain reserved for future expansion.
 
 | Owned | Out of Scope |
 | :--- | :--- |
 | Interactive React Flow viewer compiled into one `file://` HTML file (`dist/index.html`) | Web server hosting, backend APIs, databases, or multiplayer editing |
 | Typography-first custom nodes, handles, edges, controls, and dev tools | Icon libraries (`lucide-react`, cloud SVG icon packs) or external CDN assets |
 | Offline Node.js `elkjs` layout with pinned-coordinate preservation | Browser-bundled layout engines or Web Workers |
-| Closed JSON diagram schema and deterministic authoring contract | Unconstrained freehand styles or ad-hoc per-diagram React components |
-| Local Playwright `file://` rendering, zero-network, and overlap checks | `html-to-image`, in-app PNG/SVG export buttons, or share integrations |
-
-## Repository Map
-
-Directories `050-` through `080-` remain reserved for future expansion.
+| Closed JSON diagram schema and deterministic authoring contract | Freehand drawing pens or ad-hoc per-diagram React components |
+| Local Playwright `file://` rendering, zero-network, and overlap checks | In-app PNG/SVG export buttons or third-party share integrations |
 
 | Path | Role |
 | :--- | :--- |
@@ -61,21 +121,3 @@ Directories `050-` through `080-` remain reserved for future expansion.
 | [030-diagrams/README.md](030-diagrams/README.md) | Diagram source JSON files, closed JSON schema, and authoring playbook. |
 | [040-scripts/README.md](040-scripts/README.md) | Offline Node.js scripts (`elkjs` layout and documentation screenshot capture). |
 | [090-tests/README.md](090-tests/README.md) | Structure, schema, unit regression, and Playwright `file://` visual verification suite. |
-
-## Setup and Commands
-
-Requires Node.js 20+ and npm. Install dependencies once:
-
-```bash
-npm install
-```
-
-| Command | Action |
-| :--- | :--- |
-| `npm run dev` | Starts the local Vite dev server for interactive inspection. |
-| `npm run layout -- <id>` | Runs offline `elkjs` layout on one diagram (omit `-- <id>` for all diagrams). |
-| `npm run build` | Type-checks with TypeScript and compiles `dist/index.html`. |
-| `npm run capture:docs` | Refreshes the Retina screenshots inside `010-docs/010-assets/` from `dist/index.html`. |
-| `npm run verify` | Runs structure, schema, unit regression, build, and Playwright `file://` visual checks. |
-
-See [090-tests/README.md](090-tests/README.md) for the complete verification workflow and pass criteria.
