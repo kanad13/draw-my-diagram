@@ -26,9 +26,11 @@ export function EdgeWithButton({
   targetPosition,
   markerEnd,
   data,
+  style,
 }: EdgeProps<AppEdge>) {
   const { onSelectDetail } = useInteraction();
   const toneStyle = getToneStyle(data?.tone);
+  const dimmed = Boolean(style?.opacity !== undefined && Number(style.opacity) < 1);
 
   const [edgePath, labelX, labelY] = getSmoothStepPath({
     sourceX,
@@ -52,6 +54,7 @@ export function EdgeWithButton({
           stroke: toneStyle.stroke,
           strokeWidth: 1.75,
           strokeDasharray: data?.dashed ? '6 4' : undefined,
+          opacity: dimmed ? 0.06 : 1,
         }}
       />
       <EdgeLabelRenderer>
@@ -59,13 +62,15 @@ export function EdgeWithButton({
           style={{
             position: 'absolute',
             transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
-            pointerEvents: 'all',
+            pointerEvents: dimmed ? 'none' : 'all',
+            opacity: dimmed ? 0.06 : 1,
           }}
           className="nodrag nopan z-10"
         >
           <button
             type="button"
             data-dmd-edge-button={id}
+            tabIndex={dimmed ? -1 : 0}
             onClick={(e) => {
               e.stopPropagation();
               onSelectDetail({

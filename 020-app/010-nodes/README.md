@@ -17,6 +17,7 @@ Read [index.ts](index.ts) for registered `nodeTypes`, then [nodeUtilities.tsx](n
 - [DatabaseSchemaNode.tsx](DatabaseSchemaNode.tsx) — Structured table/entity node with typed rows and per-field handles.
 - [PlaceholderNode.tsx](PlaceholderNode.tsx) — Dashed-border card for future or TBD capabilities.
 - [LabeledGroupNode.tsx](LabeledGroupNode.tsx) — Container group with pinned corner label.
+- [TextCardNode.tsx](TextCardNode.tsx) — Plain-text bulleted card for slide-camera decks and notes.
 - [index.ts](index.ts) — Exports `nodeTypes` map for `<ReactFlow />`.
 
 ## Navigation

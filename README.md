@@ -8,7 +8,7 @@ Most diagram tools force a choice: fight rigid auto-layout text syntaxes (where 
 
 ## Why People Use It
 
-- **Interactive without a server:** Pan, zoom, search nodes, inspect runbooks/SLAs in a slide-in drawer, click policy buttons on lines, hover for tooltips, and pause animations—all from one `file://` HTML file.
+- **Interactive without a server:** Pan, zoom, step through slide-camera walkthroughs (`Prev`/`Next`/arrow keys with non-active dimming), search nodes, inspect runbooks/SLAs in a slide-in drawer, click policy buttons on lines, hover for tooltips, and pause animations—all from one `file://` HTML file.
 - **Consistent across AI sessions:** A closed JSON schema, shared semantic tone palette, offline `elkjs` layout script, and Playwright overlap/truncation checks prevent every new prompt from inventing a different visual style.
 - **100% local and open source:** Built on MIT, Apache-2.0, and EPL-2.0 packages (`@xyflow/react`, React, Vite, Tailwind CSS, `elkjs`, Playwright). Zero diagram data leaves your machine to any diagramming service.
 - **Typography-first clarity:** Clean cards, corner-labeled groups, typed database schemas with per-column connectors, and restrained motion keep complex systems readable without distracting icon packs.

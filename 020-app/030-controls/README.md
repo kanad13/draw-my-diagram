@@ -14,6 +14,7 @@ Read [index.ts](index.ts) for exported controls.
 - [NodeSearch.tsx](NodeSearch.tsx) — Live search box that focuses the selected node and opens its detail drawer.
 - [ZoomSlider.tsx](ZoomSlider.tsx) — Continuous zoom slider synced with the React Flow viewport.
 - [ZoomSelect.tsx](ZoomSelect.tsx) — Preset zoom selector with a `Fit View` action.
+- [SlideControls.tsx](SlideControls.tsx) — Bottom-center `Prev`, `Next`, caption, and `Overview` / `Present Slides` navigation bar.
 - [index.ts](index.ts) — Re-exports all controls.
 
 ## Navigation

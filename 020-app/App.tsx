@@ -19,17 +19,40 @@ import {
   useNodesState,
   useReactFlow,
 } from '@xyflow/react';
-import type { DiagramDocument, DetailPayload } from './types';
+import type { DiagramDocument, DetailPayload, DiagramNodeSpec } from './types';
 import { REGISTERED_DIAGRAMS } from './diagramRegistry';
 import { nodeTypes } from './010-nodes';
 import type { AppNode } from './010-nodes/BaseCardNode';
 import { edgeTypes } from './020-edges';
 import type { AppEdge } from './020-edges/EdgeWithButton';
-import { NodeSearch, ZoomSelect, ZoomSlider } from './030-controls';
+import { NodeSearch, SlideControls, ZoomSelect, ZoomSlider } from './030-controls';
 import { DevTools } from './040-misc/DevTools';
 import { DetailDrawer } from './040-misc/DetailDrawer';
 import { InteractionContext } from './interactionContext';
 import { getToneStyle } from './tones';
+
+const DIMMED_OPACITY = 0.06;
+
+function expandTargetIds(targetIds: string[], nodes: DiagramNodeSpec[]): Set<string> {
+  const childrenByParent = new Map<string, string[]>();
+  for (const node of nodes) {
+    if (!node.parentId) continue;
+    const list = childrenByParent.get(node.parentId) ?? [];
+    list.push(node.id);
+    childrenByParent.set(node.parentId, list);
+  }
+
+  const active = new Set<string>();
+  const stack = [...targetIds];
+  while (stack.length > 0) {
+    const id = stack.pop()!;
+    if (active.has(id)) continue;
+    active.add(id);
+    const children = childrenByParent.get(id);
+    if (children) stack.push(...children);
+  }
+  return active;
+}
 
 function buildFlowGraph(doc: DiagramDocument): { nodes: AppNode[]; edges: AppEdge[] } {
   // React Flow requires every ancestor to precede its descendants when parentId is set.
@@ -130,19 +153,193 @@ function DiagramWorkspace({
   const [animationsEnabled, setAnimationsEnabled] = useState(true);
   const [showDevTools, setShowDevTools] = useState(false);
   const [detail, setDetail] = useState<DetailPayload | null>(null);
+  const slides = activeDoc?.slides ?? [];
+  const hasSlides = slides.length > 0;
+  const [viewMode, setViewMode] = useState<'overview' | 'slides'>(
+    activeDoc?.initialView === 'slides' && hasSlides ? 'slides' : 'overview'
+  );
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const { fitView } = useReactFlow();
 
+  const focusSlide = useCallback(
+    (index: number, duration: number) => {
+      const targetSlide = slides[index];
+      if (!targetSlide) return;
+      fitView({
+        nodes: targetSlide.targetIds.map((id) => ({ id })),
+        padding: 0.24,
+        duration,
+      });
+    },
+    [slides, fitView]
+  );
+
+  // Reset graph, detail drawer, and initial camera whenever the selected document changes.
   useEffect(() => {
+    const nextHasSlides = (activeDoc?.slides?.length ?? 0) > 0;
+    const nextMode: 'overview' | 'slides' =
+      activeDoc?.initialView === 'slides' && nextHasSlides ? 'slides' : 'overview';
+
     setNodes(initial.nodes);
     setEdges(initial.edges);
     setDetail(null);
-    const id = requestAnimationFrame(() => {
-      fitView({ padding: 0.14, duration: 0 });
+    setActiveSlideIndex(0);
+    setViewMode(nextMode);
+
+    // Double-rAF + short fallback lets React Flow measure newly switched nodes before focusing Slide 1.
+    let innerFrame = 0;
+    const outerFrame = requestAnimationFrame(() => {
+      innerFrame = requestAnimationFrame(() => {
+        if (nextMode === 'slides' && activeDoc?.slides?.[0]) {
+          fitView({
+            nodes: activeDoc.slides[0].targetIds.map((id) => ({ id })),
+            padding: 0.24,
+            duration: 0,
+          });
+        } else {
+          fitView({ padding: 0.14, duration: 0 });
+        }
+      });
     });
-    return () => cancelAnimationFrame(id);
-  }, [initial, setNodes, setEdges, fitView]);
+    const timer = window.setTimeout(() => {
+      if (nextMode === 'slides' && activeDoc?.slides?.[0]) {
+        fitView({
+          nodes: activeDoc.slides[0].targetIds.map((id) => ({ id })),
+          padding: 0.24,
+          duration: 0,
+        });
+      }
+    }, 120);
+    return () => {
+      cancelAnimationFrame(outerFrame);
+      cancelAnimationFrame(innerFrame);
+      window.clearTimeout(timer);
+    };
+  }, [activeDoc, initial, setNodes, setEdges, fitView]);
+
+  // Apply Slide View dimming in place so switching slides preserves user-dragged coordinates.
+  const activeNodeIds = useMemo(() => {
+    if (!activeDoc || viewMode !== 'slides') return null;
+    const slide = slides[activeSlideIndex];
+    if (!slide) return null;
+    return expandTargetIds(slide.targetIds, activeDoc.nodes);
+  }, [activeDoc, viewMode, slides, activeSlideIndex]);
+
+  useEffect(() => {
+    setNodes((prev) =>
+      prev.map((node) => {
+        const dimmed = activeNodeIds !== null && !activeNodeIds.has(node.id);
+        return {
+          ...node,
+          style: {
+            ...node.style,
+            opacity: dimmed ? DIMMED_OPACITY : 1,
+            pointerEvents: dimmed ? 'none' : 'auto',
+          },
+        };
+      })
+    );
+    setEdges((prev) =>
+      prev.map((edge) => {
+        const dimmed =
+          activeNodeIds !== null &&
+          (!activeNodeIds.has(edge.source) || !activeNodeIds.has(edge.target));
+        return {
+          ...edge,
+          style: {
+            ...edge.style,
+            opacity: dimmed ? DIMMED_OPACITY : 1,
+            pointerEvents: dimmed ? 'none' : 'auto',
+          },
+        };
+      })
+    );
+  }, [activeNodeIds, setNodes, setEdges]);
+
+  const goToSlide = useCallback(
+    (index: number) => {
+      if (!hasSlides) return;
+      const clamped = Math.max(0, Math.min(slides.length - 1, index));
+      setDetail(null);
+      setViewMode('slides');
+      setActiveSlideIndex(clamped);
+      requestAnimationFrame(() => focusSlide(clamped, 350));
+    },
+    [hasSlides, slides.length, focusSlide]
+  );
+
+  const handleRequestOverview = useCallback(() => {
+    setViewMode('overview');
+  }, []);
+
+  const handleToggleSlideMode = useCallback(() => {
+    if (!hasSlides) return;
+    setDetail(null);
+    if (viewMode === 'slides') {
+      setViewMode('overview');
+      requestAnimationFrame(() => fitView({ padding: 0.14, duration: 300 }));
+    } else {
+      setViewMode('slides');
+      requestAnimationFrame(() => focusSlide(activeSlideIndex, 350));
+    }
+  }, [hasSlides, viewMode, fitView, focusSlide, activeSlideIndex]);
+
+  const handleFocusNode = useCallback(
+    (nodeId: string) => {
+      if (!activeDoc || viewMode !== 'slides' || !hasSlides) return;
+      const slideIdx = slides.findIndex((slide) =>
+        expandTargetIds(slide.targetIds, activeDoc.nodes).has(nodeId)
+      );
+      if (slideIdx >= 0) {
+        setActiveSlideIndex(slideIdx);
+      } else {
+        setViewMode('overview');
+      }
+    },
+    [activeDoc, viewMode, hasSlides, slides]
+  );
+
+  useEffect(() => {
+    if (!hasSlides) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const activeEl = document.activeElement as HTMLElement | null;
+      const tag = activeEl?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        activeEl?.isContentEditable
+      ) {
+        return;
+      }
+
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        if (viewMode === 'overview') {
+          goToSlide(activeSlideIndex);
+        } else if (activeSlideIndex < slides.length - 1) {
+          goToSlide(activeSlideIndex + 1);
+        }
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        if (viewMode === 'overview') {
+          goToSlide(activeSlideIndex);
+        } else if (activeSlideIndex > 0) {
+          goToSlide(activeSlideIndex - 1);
+        }
+      } else if (event.key === 'Escape' && viewMode === 'slides') {
+        event.preventDefault();
+        setViewMode('overview');
+        requestAnimationFrame(() => fitView({ padding: 0.14, duration: 300 }));
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [hasSlides, viewMode, activeSlideIndex, slides.length, goToSlide, fitView]);
 
   const onNodeClick = useCallback((_: unknown, node: AppNode) => {
+    if (activeNodeIds !== null && !activeNodeIds.has(node.id)) return;
     setDetail({
       title: node.data.title,
       category: node.data.kind,
@@ -153,15 +350,17 @@ function DiagramWorkspace({
       metric: node.data.metric,
       details: node.data.details,
     });
-  }, []);
+  }, [activeNodeIds]);
 
   const contextValue = useMemo(
     () => ({
       animationsEnabled,
       onSelectDetail: setDetail,
       selectedDetailTitle: detail?.title ?? null,
+      onRequestOverview: handleRequestOverview,
+      onFocusNode: handleFocusNode,
     }),
-    [animationsEnabled, detail]
+    [animationsEnabled, detail, handleRequestOverview, handleFocusNode]
   );
 
   if (!activeDoc) {
@@ -247,8 +446,8 @@ function DiagramWorkspace({
               onEdgesChange={onEdgesChange}
               onNodeClick={onNodeClick}
               onPaneClick={() => setDetail(null)}
-              minZoom={0.2}
-              maxZoom={2.0}
+              minZoom={hasSlides ? 0.1 : 0.2}
+              maxZoom={hasSlides ? 2.5 : 2.0}
               fitView
               fitViewOptions={{ padding: 0.14 }}
               proOptions={{ hideAttribution: true }}
@@ -272,6 +471,17 @@ function DiagramWorkspace({
                 <span className="h-4 w-px bg-slate-200" aria-hidden="true" />
                 <ZoomSelect />
               </Panel>
+              {hasSlides ? (
+                <SlideControls
+                  slides={slides}
+                  activeIndex={activeSlideIndex}
+                  viewMode={viewMode}
+                  onPrev={() => goToSlide(activeSlideIndex - 1)}
+                  onNext={() => goToSlide(activeSlideIndex + 1)}
+                  onToggleMode={handleToggleSlideMode}
+                  onFocusActive={() => goToSlide(activeSlideIndex)}
+                />
+              ) : null}
             </ReactFlow>
             {showDevTools ? <DevTools onClose={() => setShowDevTools(false)} /> : null}
           </div>

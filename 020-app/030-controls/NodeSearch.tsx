@@ -13,7 +13,7 @@ export function NodeSearch({ nodes }: { nodes: DiagramNodeSpec[] }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const { fitView } = useReactFlow();
-  const { onSelectDetail } = useInteraction();
+  const { onSelectDetail, onFocusNode } = useInteraction();
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -32,6 +32,8 @@ export function NodeSearch({ nodes }: { nodes: DiagramNodeSpec[] }) {
   const handleSelect = (node: DiagramNodeSpec) => {
     setQuery(node.title);
     setOpen(false);
+    // Let the workspace exit dimming or switch slides before centering the target node.
+    onFocusNode?.(node.id);
     fitView({ nodes: [{ id: node.id }], padding: 0.4, maxZoom: 1.25, duration: 250 });
     onSelectDetail({
       title: node.title,

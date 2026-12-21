@@ -38,8 +38,16 @@ export interface SchemaField {
   handle?: 'source' | 'target' | 'both';
 }
 
-export type NodeKind = 'baseCard' | 'databaseSchema' | 'placeholder' | 'labeledGroup';
+export type NodeKind = 'baseCard' | 'databaseSchema' | 'placeholder' | 'labeledGroup' | 'textCard';
 export type LabelPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+export type InitialView = 'overview' | 'slides';
+
+export interface SlideSpec {
+  id: string;
+  title: string;
+  targetIds: string[];
+  caption?: string;
+}
 
 export interface DiagramNodeSpec {
   id: string;
@@ -53,6 +61,7 @@ export interface DiagramNodeSpec {
   tooltip?: string;
   metric?: string;
   details?: string | string[];
+  items?: string[];
   fields?: SchemaField[];
   labelPosition?: LabelPosition;
   handles?: HandleSpec[];
@@ -85,6 +94,8 @@ export interface DiagramDocument {
   title: string;
   subtitle?: string;
   direction: 'LR' | 'TB';
+  initialView?: InitialView;
+  slides?: SlideSpec[];
   nodes: DiagramNodeSpec[];
   edges: DiagramEdgeSpec[];
 }

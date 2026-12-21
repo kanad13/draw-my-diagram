@@ -22,6 +22,8 @@ Follow these five steps in order for every new or edited diagram:
 - **Document `title`:** Required, 2–64 characters.
 - **Document `subtitle`:** Optional, ≤120 characters (shown next to the dropdown switcher).
 - **Document `direction`:** Required, `"LR"` (left-to-right pipelines, escalation tiers, failover flows) or `"TB"` (top-down hierarchies).
+- **Document `initialView`:** Optional, `"overview"` (default, fits the whole canvas) or `"slides"` (opens directly on Slide 1; requires `slides`).
+- **Document `slides`:** Optional non-empty array of `{ id, title, targetIds, caption? }` camera stops for step-by-step presentations. Every `targetId` must match a node ID in `nodes`; targeting a `labeledGroup` automatically includes all descendants. In Slide View, non-active nodes and edges dim to `opacity: 0.06` and ignore clicks.
 - **Node `id`, `parentId`, edge `id`:** Required lowercase kebab-case (`^[a-z0-9]+(-[a-z0-9]+)*$`). Node IDs and edge IDs must each be unique inside the diagram.
 
 ## Node Selection Matrix
@@ -32,6 +34,7 @@ Follow these five steps in order for every new or edited diagram:
 | `databaseSchema` | Persistent record, table, or payload contract whose fields connect to workflow steps. | `id`, `kind`, `title`, `fields` (`[{ name, type, handle? }]`) | Plain service boxes without typed fields. |
 | `placeholder` | Planned, deferred, or future TBD capability (dashed border, muted style). | `id`, `kind`, `title` | Active production steps. |
 | `labeledGroup` | Outer boundary grouping related nodes (cloud region, VPC, support tier, team lane). | `id`, `kind`, `title` | Leaf steps or cards that carry edges directly. |
+| `textCard` | Plain-text bulleted card for slide-camera decks or concise contextual notes. | `id`, `kind`, `title`, `items` (`1–6` strings, `≤120` chars each) | Prose essays, Markdown tables, or code blocks. |
 
 ### Group Rules (`labeledGroup`)
 
@@ -44,16 +47,17 @@ Follow these five steps in order for every new or edited diagram:
 
 Not every node kind renders every optional utility. Use only supported fields to avoid dead metadata:
 
-| Field | `baseCard` | `databaseSchema` | `placeholder` | `labeledGroup` |
-| :--- | :---: | :---: | :---: | :---: |
-| `subtitle`, `tag`, `tone`, `details` | Renders | Renders | Renders | Renders |
-| `status` | Renders | Renders | Ignored on card | Ignored on card |
-| `appendix` | Renders | Renders | Renders | Ignored on card |
-| `tooltip` | Renders (hover) | Renders (hover) | Renders (hover) | Ignored on card |
-| `metric` | Renders | Used by `edgeWithNodeData` & drawer (not shown on table card) | Ignored on card | Ignored on card |
-| `handles` | Renders (defaults to `in`/`out`) | Prefer field `handle` flags (`overflow-hidden` clips outside handle chrome) | Renders (defaults to `in`/`out`) | Ignored |
-| `fields` | Ignored | Required | Ignored | Ignored |
-| `labelPosition` | Ignored | Ignored | Ignored | Renders |
+| Field | `baseCard` | `databaseSchema` | `placeholder` | `labeledGroup` | `textCard` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `subtitle`, `tag`, `tone`, `details` | Renders | Renders | Renders | Renders | Renders |
+| `status` | Renders | Renders | Ignored on card | Ignored on card | Renders |
+| `appendix` | Renders | Renders | Renders | Ignored on card | Renders |
+| `tooltip` | Renders (hover) | Renders (hover) | Renders (hover) | Ignored on card | Renders (hover) |
+| `metric` | Renders | Used by `edgeWithNodeData` & drawer (not shown on table card) | Ignored on card | Ignored on card | Used by `edgeWithNodeData` & drawer |
+| `handles` | Renders (defaults to `in`/`out`) | Prefer field `handle` flags (`overflow-hidden` clips outside handle chrome) | Renders (defaults to `in`/`out`) | Ignored | Renders (defaults to `in`/`out`) |
+| `items` | Ignored | Ignored | Ignored | Ignored | Required (`1–6` bullets) |
+| `fields` | Ignored | Required | Ignored | Ignored | Ignored |
+| `labelPosition` | Ignored | Ignored | Ignored | Renders | Ignored |
 
 ## Copy Guidelines and Schema Hard Caps
 
@@ -76,11 +80,13 @@ Keep diagrams scannable by aiming for the **recommended target**; `010-schema.js
 | `edge.label` | 1–3 words | ≤28 chars |
 | `edge.buttonLabel` | ≤18 chars | ≤24 chars (`edgeWithButton` requires `buttonLabel` or `label`, plus `details`) |
 | `edge.durationSec` | `1.6`–`4.0` | `0.6`–`10` |
+| `textCard.items` | 2–4 concise bullets | 1–6 items, each 1–120 chars |
+| `slide.title` / `slide.caption` | Short title / 1 sentence | `title` 1–64 chars; `caption` 1–180 chars |
 
 ## Utility Guidance
 
 - **`status`:** Closed enum `none`, `idle`, `active`, `loading`, `success`, `warning`, `error`. Omit or set `"none"` on neutral conceptual boxes. Keep pulsing states (`active`, `warning`, `error`) to roughly 40% of nodes or fewer so motion stays calm.
-- **`appendix`:** External pill attached outside `{ position, text }`. Prefer `"bottom"` for cards inside a `labeledGroup` (to clear top corner labels) and `"top"` or `"bottom"` on ungrouped `LR` cards (to clear horizontal edges).
+- **`appendix`:** External pill attached outside `{ position, text }`. Prefer `"bottom"` for cards inside a `labeledGroup` (to clear top corner labels), `"top"` for `textCard` slides (to clear the bottom `SlideControls` bar), and `"top"` or `"bottom"` on ungrouped `LR` cards (to clear horizontal edges).
 - **`tooltip`:** One-sentence hover note.
 - **`details`:** Non-empty string or non-empty string array rendered in the click drawer. Put runbooks, owners, SLAs, and failover criteria here instead of crowding card titles.
 

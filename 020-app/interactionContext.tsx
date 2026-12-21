@@ -12,6 +12,8 @@ export interface InteractionContextValue {
   animationsEnabled: boolean;
   onSelectDetail: (payload: DetailPayload) => void;
   selectedDetailTitle: string | null;
+  onRequestOverview?: () => void;
+  onFocusNode?: (nodeId: string) => void;
 }
 
 export const InteractionContext = createContext<InteractionContextValue>({

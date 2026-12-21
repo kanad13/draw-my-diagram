@@ -444,3 +444,125 @@ describe('structure checker invariants (090-tests/010-structure-check.mjs)', () 
     }
   });
 });
+
+describe('slide-camera overlay and textCard invariants', () => {
+  it('sizes textCard wider for long items and taller for wrapped bullet lines', () => {
+    const shortCard = estimateNodeSize({
+      id: 's1',
+      kind: 'textCard',
+      title: 'Summary',
+      items: ['Short item one.', 'Short item two.'],
+    });
+    const longCard = estimateNodeSize({
+      id: 's2',
+      kind: 'textCard',
+      title: 'Summary',
+      subtitle: 'Details below',
+      items: [
+        'A long bullet item explaining connection pool exhaustion and aggressive retry loops across checkout worker pods.',
+        'Second bullet.',
+        'Third bullet.',
+      ],
+    });
+
+    assert.equal(shortCard.width, 380);
+    assert.equal(longCard.width, 420);
+    assert.ok(longCard.height > shortCard.height);
+  });
+
+  it('places disconnected top-level slide roots left-to-right while preserving pinned nodes', async () => {
+    const doc = {
+      id: '099-slides',
+      title: 'Slide Deck',
+      direction: 'LR',
+      initialView: 'slides',
+      slides: [
+        { id: 's-one', title: 'One', targetIds: ['card-a'] },
+        { id: 's-two', title: 'Two', targetIds: ['card-b'] },
+        { id: 's-three', title: 'Three', targetIds: ['card-c'] },
+      ],
+      nodes: [
+        { id: 'card-a', kind: 'textCard', title: 'Slide A', items: ['Point A'] },
+        { id: 'card-b', kind: 'textCard', title: 'Slide B', items: ['Point B'], pinned: true, position: { x: 640, y: 120 } },
+        { id: 'card-c', kind: 'textCard', title: 'Slide C', items: ['Point C'] },
+      ],
+      edges: [],
+    };
+
+    const laidOut = await computeDiagramLayout(doc);
+    const byId = new Map(laidOut.nodes.map((n) => [n.id, n]));
+    assert.equal(byId.get('card-a').position.x, 40);
+    assert.deepEqual(byId.get('card-b').position, { x: 640, y: 120 });
+    assert.ok(byId.get('card-c').position.x > byId.get('card-b').position.x + byId.get('card-b').width);
+  });
+
+  it('validates textCard items, initialView, and slide target references', () => {
+    const valid = makeValidDoc({
+      initialView: 'slides',
+      slides: [
+        { id: 'slide-one', title: 'First', targetIds: ['n-one'], caption: 'Opening note.' },
+      ],
+      nodes: [
+        {
+          id: 'n-one',
+          kind: 'textCard',
+          title: 'Intro',
+          items: ['First takeaway.'],
+          position: { x: 40, y: 40 },
+          width: 380,
+          height: 160,
+        },
+        {
+          id: 'n-two',
+          kind: 'baseCard',
+          title: 'Next',
+          position: { x: 520, y: 40 },
+          width: 240,
+          height: 100,
+        },
+      ],
+      edges: [],
+    });
+    assert.deepEqual(validateDiagramObject(valid, '099-sample.json'), []);
+
+    const missingItems = makeValidDoc({
+      nodes: [
+        {
+          id: 'n-one',
+          kind: 'textCard',
+          title: 'Broken',
+          position: { x: 40, y: 40 },
+          width: 380,
+          height: 160,
+        },
+      ],
+      edges: [],
+    });
+    assert.ok(
+      validateDiagramObject(missingItems, '099-sample.json').some((e) =>
+        e.includes('textCard requires non-empty items array')
+      )
+    );
+
+    const badSlides = makeValidDoc({
+      initialView: 'slides',
+      edges: [],
+    });
+    assert.ok(
+      validateDiagramObject(badSlides, '099-sample.json').some((e) =>
+        e.includes('initialView "slides" requires a non-empty slides array')
+      )
+    );
+
+    const badTarget = makeValidDoc({
+      initialView: 'slides',
+      slides: [{ id: 's-bad', title: 'Bad', targetIds: ['does-not-exist'] }],
+      edges: [],
+    });
+    assert.ok(
+      validateDiagramObject(badTarget, '099-sample.json').some((e) =>
+        e.includes('does not exist in nodes')
+      )
+    );
+  });
+});

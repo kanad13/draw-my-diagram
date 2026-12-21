@@ -103,3 +103,22 @@ Use local Playwright (Apache-2.0) in `090-tests/030-visual-verify.mjs` as the so
 ### Revisit when
 
 - Stakeholders require one-click image downloads directly from `dist/index.html` without running Playwright locally.
+
+---
+
+## ADR-060 - Slide-camera presentation overlay and plain-text `textCard` node
+
+### Selected approach
+
+Support step-by-step presentations inside the existing single-file React Flow viewer as an optional camera overlay over the same graph rather than a separate rendering engine or branch. Add two optional top-level document fields (`initialView: "overview" | "slides"` defaulting to `"overview"`, and `slides: [{ id, title, targetIds, caption? }]`), plus one plain-text node kind (`textCard`) accepting `items: string[]` (1–6 plain strings, ≤120 chars each) rendered with pure Tailwind CSS and zero extra npm dependencies. In Slide View, frame the active slide's `targetIds` (plus descendants of targeted `labeledGroup` containers) with `fitView` and dim non-active nodes and edges to `opacity: 0.06` with `pointer-events: none` so neighboring slides stay spatially quiet and non-clickable. Drive navigation with `SlideControls` buttons (`Prev`, `Next`, `Overview` / `Present Slides`) and a `window` `keydown` listener (`ArrowLeft`, `ArrowRight`, `Escape` to Overview) that ignores focused form controls.
+
+### Rejected approaches
+
+- `Separate Git branch for slides`: Splits viewer fixes across branches, breaks single-file `dist/index.html` delivery, and drifts docs and tests.
+- `Unified mode with 1920x1080 Markdown slides inside 030-diagrams/`: Empirically triggers mixed-scale layouts on smaller models and pulls a heavy Markdown runtime (`react-remark`) into `dist/index.html`.
+- `PDF export and embedded nested React Flow instances`: Adds premature tooling complexity, fights wheel/zoom events, and violates the offline zero-dependency baseline.
+- `Emulating slides without textCard or dimming`: Forces 15-node hacks, hides prose inside click drawers, and leaves adjacent slides peeking into the viewport.
+
+### Revisit when
+
+- Authors require rich formatted prose (tables, code blocks, or headings) inside slides that plain `textCard` bullets cannot express cleanly, or stakeholders request static PDF deck exports generated offline via Playwright.

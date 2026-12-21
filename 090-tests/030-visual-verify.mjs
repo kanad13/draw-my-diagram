@@ -123,6 +123,144 @@ async function main() {
       await switcher.selectOption(doc.id);
       await page.waitForTimeout(350);
 
+      // Exercise Slide View behavior before switching to Overview for full-canvas geometry checks.
+      if (Array.isArray(doc.slides) && doc.slides.length > 0) {
+        const slideControls = page.locator('[data-dmd-slide-controls="true"]');
+        await slideControls.waitFor({ state: 'visible', timeout: 3000 });
+
+        if (doc.initialView === 'slides') {
+          const activeSet = new Set(doc.slides[0].targetIds);
+          const childrenByParent = new Map();
+          for (const n of doc.nodes) {
+            if (!n.parentId) continue;
+            const list = childrenByParent.get(n.parentId) ?? [];
+            list.push(n.id);
+            childrenByParent.set(n.parentId, list);
+          }
+          const queue = [...activeSet];
+          while (queue.length > 0) {
+            const cur = queue.pop();
+            for (const childId of childrenByParent.get(cur) ?? []) {
+              if (!activeSet.has(childId)) {
+                activeSet.add(childId);
+                queue.push(childId);
+              }
+            }
+          }
+          const opacityState = await page.evaluate((targetIds) => {
+            const targetSet = new Set(targetIds);
+            const result = { activeDimmed: [], nonTargetActive: [], total: 0 };
+            for (const wrapper of document.querySelectorAll('.react-flow__node')) {
+              result.total += 1;
+              const id = wrapper.getAttribute('data-id');
+              const op = Number(getComputedStyle(wrapper).opacity);
+              if (targetSet.has(id) && op < 0.99) result.activeDimmed.push(`${id}:${op}`);
+              if (!targetSet.has(id) && op > 0.1) result.nonTargetActive.push(`${id}:${op}`);
+            }
+            return result;
+          }, [...activeSet]);
+          if (opacityState.activeDimmed.length > 0) {
+            errors.push(`${doc.id}: initial slide active nodes dimmed: ${opacityState.activeDimmed.join(', ')}`);
+          }
+          if (opacityState.nonTargetActive.length > 0) {
+            errors.push(`${doc.id}: non-active nodes were not dimmed to 0.06: ${opacityState.nonTargetActive.join(', ')}`);
+          }
+          if (opacityState.total <= activeSet.size) {
+            errors.push(`${doc.id}: slide dimming probe had no non-target nodes`);
+          }
+          // Confirm custom edge buttons outside the active slide also dim and ignore clicks.
+          const edgeBtnState = await page.evaluate((targetIds) => {
+            const targetSet = new Set(targetIds);
+            const bad = [];
+            for (const btn of document.querySelectorAll('[data-dmd-edge-button]')) {
+              const parent = btn.parentElement;
+              const edgeId = btn.getAttribute('data-dmd-edge-button');
+              const op = parent ? Number(getComputedStyle(parent).opacity) : 1;
+              if (edgeId && !targetSet.size) continue;
+              if (op > 0.1) bad.push(`${edgeId}:${op}`);
+            }
+            return bad;
+          }, [...activeSet]);
+          if (edgeBtnState.length > 0 && doc.edges.some((e) => e.kind === 'edgeWithButton' && (!activeSet.has(e.source) || !activeSet.has(e.target)))) {
+            errors.push(`${doc.id}: dimmed edgeWithButton portals stayed visible: ${edgeBtnState.join(', ')}`);
+          }
+          // Confirm Slide 1 actually zoomed in rather than remaining at Overview zoom.
+          const slide1Zoom = Number(
+            (await page.locator('select[aria-label="Zoom preset"] option[value="current"]').innerText())
+              .replace('%', '')
+              .trim()
+          );
+          if (!(slide1Zoom > 60)) {
+            errors.push(`${doc.id}: Slide 1 did not zoom onto targetIds (zoom was ${slide1Zoom}%)`);
+          }
+          const firstSlideSnap = path.join(ARTIFACTS_DIR, `${doc.id}-slide-1.png`);
+          await page.screenshot({ path: firstSlideSnap, fullPage: false });
+
+          // Typing ArrowRight inside NodeSearch must not advance slides.
+          const searchEl = page.locator('input[aria-label="Search nodes"]');
+          await searchEl.click();
+          await page.keyboard.press('ArrowRight');
+          await page.waitForTimeout(150);
+          const counterAfterInputArrow = await page
+            .locator('button[aria-label="Focus current slide"]')
+            .innerText();
+          if (!counterAfterInputArrow.includes('1 /')) {
+            errors.push(`${doc.id}: ArrowRight inside NodeSearch hijacked slide (${counterAfterInputArrow})`);
+          }
+          await page.locator('.react-flow__pane').click({ position: { x: 20, y: 20 } });
+          await page.waitForTimeout(150);
+
+          // Step through every slide with Next and verify textCard non-overflow.
+          for (let sIdx = 0; sIdx < doc.slides.length; sIdx += 1) {
+            const label = await page.locator('button[aria-label="Focus current slide"]').innerText();
+            if (!label.includes(`${sIdx + 1} / ${doc.slides.length}`)) {
+              errors.push(`${doc.id}: expected slide ${sIdx + 1}/${doc.slides.length}, got "${label}"`);
+            }
+            const clipped = await page.evaluate(() => {
+              const found = [];
+              for (const body of document.querySelectorAll('[data-dmd-text-body="true"]')) {
+                const nodeEl = body.closest('[data-dmd-node]');
+                if (body.scrollHeight > body.clientHeight + 1) {
+                  found.push(
+                    `${nodeEl?.getAttribute('data-dmd-node') ?? '?'} (${body.scrollHeight}px > ${body.clientHeight}px)`
+                  );
+                }
+              }
+              return found;
+            });
+            for (const item of clipped) {
+              errors.push(`${doc.id}: textCard overflow on slide ${sIdx + 1}: ${item}`);
+            }
+            if (sIdx < doc.slides.length - 1) {
+              await page.locator('button[aria-label="Next slide"]').click();
+              await page.waitForTimeout(450);
+            }
+          }
+
+          // Return with ArrowLeft and exit to Overview via Toggle button.
+          await page.keyboard.press('ArrowLeft');
+          await page.waitForTimeout(450);
+          const afterLeft = await page.locator('button[aria-label="Focus current slide"]').innerText();
+          if (!afterLeft.includes(`${doc.slides.length - 1} / ${doc.slides.length}`)) {
+            errors.push(`${doc.id}: ArrowLeft did not step back (got "${afterLeft}")`);
+          }
+          await page.locator('button[aria-label="Toggle slide overview"]').click();
+          await page.waitForTimeout(350);
+
+          const remainingDimmed = await page.evaluate(() => {
+            const dimmed = [];
+            for (const wrapper of document.querySelectorAll('.react-flow__node')) {
+              const op = Number(getComputedStyle(wrapper).opacity);
+              if (op < 0.99) dimmed.push(`${wrapper.getAttribute('data-id')}:${op}`);
+            }
+            return dimmed;
+          });
+          if (remainingDimmed.length > 0) {
+            errors.push(`${doc.id}: nodes remained dimmed in Overview: ${remainingDimmed.join(', ')}`);
+          }
+        }
+      }
+
       // Fit view cleanly via ZoomSelect so screenshots and rects use stable geometry.
       const zoomSelect = page.locator('select[aria-label="Zoom preset"]');
       await zoomSelect.selectOption('fit');

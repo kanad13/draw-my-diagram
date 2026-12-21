@@ -23,6 +23,15 @@
       "type": "string",
       "enum": ["LR", "TB"]
     },
+    "initialView": {
+      "type": "string",
+      "enum": ["overview", "slides"]
+    },
+    "slides": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/slide" }
+    },
     "nodes": {
       "type": "array",
       "minItems": 1,
@@ -33,6 +42,12 @@
       "items": { "$ref": "#/$defs/edge" }
     }
   },
+  "allOf": [
+    {
+      "if": { "properties": { "initialView": { "const": "slides" } }, "required": ["initialView"] },
+      "then": { "required": ["slides"] }
+    }
+  ],
   "$defs": {
     "tone": {
       "type": "string",
@@ -98,6 +113,22 @@
         }
       ]
     },
+    "slide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "targetIds"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "targetIds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+        },
+        "caption": { "type": "string", "minLength": 1, "maxLength": 180 }
+      }
+    },
     "node": {
       "type": "object",
       "additionalProperties": false,
@@ -106,7 +137,7 @@
         "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
         "kind": {
           "type": "string",
-          "enum": ["baseCard", "databaseSchema", "placeholder", "labeledGroup"]
+          "enum": ["baseCard", "databaseSchema", "placeholder", "labeledGroup", "textCard"]
         },
         "title": { "type": "string", "minLength": 1, "maxLength": 64 },
         "subtitle": { "type": "string", "maxLength": 80 },
@@ -117,6 +148,12 @@
         "tooltip": { "type": "string", "maxLength": 160 },
         "metric": { "type": "string", "maxLength": 24 },
         "details": { "$ref": "#/$defs/details" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+        },
         "fields": {
           "type": "array",
           "minItems": 1,
@@ -148,6 +185,10 @@
         {
           "if": { "properties": { "kind": { "const": "databaseSchema" } }, "required": ["kind"] },
           "then": { "required": ["fields"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "textCard" } }, "required": ["kind"] },
+          "then": { "required": ["items"] }
         }
       ]
     },

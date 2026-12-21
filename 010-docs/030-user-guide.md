@@ -27,7 +27,8 @@ The viewer opens directly onto the full diagram fitted to your browser window.
 - **Pan and zoom:** Drag the blank canvas to pan, or scroll/pinch to zoom.
 - **Zoom controls (bottom-left):** Drag the **Zoom slider** (`-` / `+`) for smooth adjustments, or pick a preset (`50%`–`200%`, or **Fit View**) from the zoom dropdown.
 - **MiniMap (bottom-right):** Drag the highlighted frame inside the overview map to jump across wide multi-cloud or escalation flows.
-- **Search nodes (top bar):** Type any title, tag, or node ID into **Search nodes...** and pick a match to center that box and open its details.
+- **Search nodes (top bar):** Type any title, tag, or node ID into **Search nodes...** and pick a match to center that box and open its details. In Slide View, picking a node on another slide automatically switches to that slide (or Overview).
+- **Slide View (bottom-center pill, when present):** Decks defining `slides` show **Prev**, the active slide indicator, **Next**, an optional caption, and an **Overview** / **Present Slides** toggle. Use `ArrowLeft` and `ArrowRight` to step through slides (ignored while typing in inputs), or press `Escape` to return to Overview. Non-active nodes and edges dim to `6%` opacity and ignore clicks while presenting.
 
 ### Inspect Details Without Clutter
 
@@ -86,6 +87,7 @@ DrawMyDiagram uses clean typography, borders, and semantic colors—with no icon
 | **Database Schema** | A persistent table or record contract with monospace `field` / `type` rows. Lines attach directly to individual columns (for example, `wal_lsn` replicating to a replica table). |
 | **Placeholder** | A dashed, muted card for planned or future capabilities so stakeholders separate live systems from roadmap slots at a glance. |
 | **Labeled Group** | A soft dashed boundary for cloud regions, VPCs, or support tiers. Supports up to two nested group levels (`outerGroup -> innerGroup -> card`). |
+| **Text Card** | A plain-text bulleted card (`1–6` items) for slide-camera decks and contextual notes with zero Markdown dependencies. |
 | **Handles (Base, Labeled, Button)** | Connection ports on card sides. Labeled ports name branches cleanly (`ok` / `breach`); button ports open interactive notes when clicked. |
 | **Edges (Standard, Animated, Button, Node Data)** | Lines connecting cards. Standard lines show static dependencies; animated lines mark active runtime flow; button lines expose policy details; node-data lines surface endpoint metrics automatically. |
 

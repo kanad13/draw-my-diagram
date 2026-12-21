@@ -25,8 +25,10 @@ const HANDLE_TYPES = new Set(schema.$defs.handle.properties.type.enum);
 const LABEL_POSITIONS = new Set(schema.$defs.node.properties.labelPosition.enum);
 const EDGE_KINDS = new Set(schema.$defs.edge.properties.kind.enum);
 const DIRECTIONS = new Set(schema.properties.direction.enum);
+const INITIAL_VIEWS = new Set(schema.properties.initialView.enum);
 
 const DOC_ALLOWED_KEYS = new Set(Object.keys(schema.properties));
+const SLIDE_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.slide.properties));
 const NODE_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.node.properties));
 const EDGE_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.edge.properties));
 const HANDLE_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.handle.properties));
@@ -52,7 +54,7 @@ function getValidHandlesForNode(node) {
       if (h.type === 'source') sourceHandles.add(h.id);
       if (h.type === 'target') targetHandles.add(h.id);
     }
-  } else if (node.kind === 'baseCard' || node.kind === 'placeholder') {
+  } else if (node.kind === 'baseCard' || node.kind === 'placeholder' || node.kind === 'textCard') {
     sourceHandles.add('out');
     targetHandles.add('in');
   }
@@ -114,6 +116,9 @@ export function validateDiagramObject(doc, fileName, seenDocIds = new Set()) {
   if (!DIRECTIONS.has(doc.direction)) {
     errors.push(`${fileName}: invalid direction "${doc.direction}"`);
   }
+  if (doc.initialView !== undefined && !INITIAL_VIEWS.has(doc.initialView)) {
+    errors.push(`${fileName}: invalid initialView "${doc.initialView}"`);
+  }
   if (!Array.isArray(doc.nodes) || doc.nodes.length === 0) {
     errors.push(`${fileName}: nodes must be a non-empty array`);
     return errors;
@@ -173,6 +178,24 @@ export function validateDiagramObject(doc, fileName, seenDocIds = new Set()) {
         if (typeof node.appendix.text !== 'string' || node.appendix.text.length === 0 || node.appendix.text.length > 40) {
           errors.push(`${ctx}.appendix: text must be 1-40 chars`);
         }
+      }
+    }
+
+    if (node.items !== undefined) {
+      if (!Array.isArray(node.items) || node.items.length === 0 || node.items.length > 6) {
+        errors.push(`${ctx}: items must be an array of 1-6 strings`);
+      } else {
+        for (const item of node.items) {
+          if (typeof item !== 'string' || item.trim().length === 0 || item.length > 120) {
+            errors.push(`${ctx}: each item must be a non-empty string <= 120 chars`);
+          }
+        }
+      }
+    }
+
+    if (node.kind === 'textCard') {
+      if (!Array.isArray(node.items) || node.items.length === 0) {
+        errors.push(`${ctx}: textCard requires non-empty items array`);
       }
     }
 
@@ -367,6 +390,54 @@ export function validateDiagramObject(doc, fileName, seenDocIds = new Set()) {
       const { targetHandles } = getValidHandlesForNode(tgt);
       if (!targetHandles.has(edge.targetHandle)) {
         errors.push(`${ctx}: targetHandle "${edge.targetHandle}" not declared on node "${tgt.id}" (valid: ${[...targetHandles].join(', ') || 'none'})`);
+      }
+    }
+  }
+
+  if (doc.initialView === 'slides' && (!Array.isArray(doc.slides) || doc.slides.length === 0)) {
+    errors.push(`${fileName}: initialView "slides" requires a non-empty slides array`);
+  }
+  if (doc.slides !== undefined) {
+    if (!Array.isArray(doc.slides) || doc.slides.length === 0) {
+      errors.push(`${fileName}: slides must be a non-empty array`);
+    } else {
+      const slideIds = new Set();
+      for (const slide of doc.slides) {
+        const sctx = `${fileName} slide "${slide?.id}"`;
+        if (!slide || typeof slide !== 'object' || Array.isArray(slide)) {
+          errors.push(`${fileName}: slide entry must be an object`);
+          continue;
+        }
+        checkAllowedKeys(slide, SLIDE_ALLOWED_KEYS, sctx);
+        if (typeof slide.id !== 'string' || !ID_RE.test(slide.id)) {
+          errors.push(`${sctx}: invalid slide id`);
+        } else if (slideIds.has(slide.id)) {
+          errors.push(`${sctx}: duplicate slide id`);
+        } else {
+          slideIds.add(slide.id);
+        }
+        if (typeof slide.title !== 'string' || slide.title.trim().length === 0 || slide.title.length > 64) {
+          errors.push(`${sctx}: title must be 1-64 chars`);
+        }
+        if (slide.caption !== undefined && (typeof slide.caption !== 'string' || slide.caption.trim().length === 0 || slide.caption.length > 180)) {
+          errors.push(`${sctx}: caption must be a non-empty string <= 180 chars`);
+        }
+        if (!Array.isArray(slide.targetIds) || slide.targetIds.length === 0) {
+          errors.push(`${sctx}: targetIds must be a non-empty array`);
+        } else {
+          const seenTargets = new Set();
+          for (const targetId of slide.targetIds) {
+            if (typeof targetId !== 'string' || !ID_RE.test(targetId)) {
+              errors.push(`${sctx}: invalid targetId "${targetId}"`);
+            } else if (seenTargets.has(targetId)) {
+              errors.push(`${sctx}: duplicate targetId "${targetId}"`);
+            } else if (!nodeMap.has(targetId)) {
+              errors.push(`${sctx}: targetId "${targetId}" does not exist in nodes`);
+            } else {
+              seenTargets.add(targetId);
+            }
+          }
+        }
       }
     }
   }

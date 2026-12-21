@@ -5,12 +5,14 @@
  * `zoomTo()` for fixed percentages or `fitView()` for the full-canvas reset.
  */
 import { useReactFlow, useViewport } from '@xyflow/react';
+import { useInteraction } from '../interactionContext';
 
 const PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 export function ZoomSelect() {
   const { zoom } = useViewport();
   const { zoomTo, fitView } = useReactFlow();
+  const { onRequestOverview } = useInteraction();
   const pct = Math.round(zoom * 100);
 
   return (
@@ -20,6 +22,7 @@ export function ZoomSelect() {
       onChange={(e) => {
         const val = e.target.value;
         if (val === 'fit') {
+          onRequestOverview?.();
           fitView({ padding: 0.16, duration: 200 });
           return;
         }

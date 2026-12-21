@@ -126,6 +126,23 @@ export function estimateNodeSize(node) {
     return { width: Math.round(width), height: Math.round(height) };
   }
 
+  if (node.kind === 'textCard') {
+    const items = node.items ?? [];
+    const maxItemLen = items.reduce((max, item) => Math.max(max, item.length), 0);
+    const width = (maxItemLen > 70 ? 420 : 380) + hp.extraWidth;
+    const charsPerLine = maxItemLen > 70 ? 48 : 42;
+    const headerH = node.subtitle ? 84 : 62;
+    const totalLines = items.reduce(
+      (sum, item) => sum + Math.max(1, Math.ceil(item.length / charsPerLine)),
+      0
+    );
+    const height = Math.max(
+      headerH + totalLines * 20 + items.length * 6 + 28 + hp.extraHeight,
+      handles.length > 0 ? hp.handleHeight : 0
+    );
+    return { width: Math.round(width), height: Math.round(height) };
+  }
+
   const baseHeight = 68 + (node.subtitle ? 26 : 0) + (node.metric ? 22 : 0) + hp.extraHeight;
   const height = Math.max(baseHeight, hp.handleHeight);
   // Add handle label padding after clamping base width so short titles still clear side pills.
@@ -328,6 +345,60 @@ export async function computeDiagramLayout(doc) {
     const neededH = node.position.y + node.height + margin.bottom + GROUP_PAD_BOTTOM;
     if (neededW > parent.width) parent.width = Math.round(neededW);
     if (neededH > parent.height) parent.height = Math.round(neededH);
+  }
+
+  // Place disconnected top-level slide roots left-to-right so unlinked slides never stack vertically.
+  if (Array.isArray(doc.slides) && doc.slides.length > 0) {
+    const getTopRootId = (nodeId) => {
+      let cur = byId.get(nodeId);
+      const seen = new Set();
+      while (cur?.parentId && byId.has(cur.parentId) && !seen.has(cur.parentId)) {
+        seen.add(cur.id);
+        cur = byId.get(cur.parentId);
+      }
+      return cur?.id ?? null;
+    };
+
+    const slideRootOrder = [];
+    const rootToSlideIndex = new Map();
+    const seenRoots = new Set();
+    doc.slides.forEach((slide, slideIdx) => {
+      const roots = [];
+      for (const targetId of slide.targetIds ?? []) {
+        const rootId = getTopRootId(targetId);
+        if (!rootId || seenRoots.has(rootId)) continue;
+        seenRoots.add(rootId);
+        roots.push(rootId);
+        rootToSlideIndex.set(rootId, slideIdx);
+      }
+      if (roots.length > 0) slideRootOrder.push(roots);
+    });
+
+    const hasCrossSlideEdge = doc.edges.some((edge) => {
+      const sRoot = getTopRootId(edge.source);
+      const tRoot = getTopRootId(edge.target);
+      if (!sRoot || !tRoot) return false;
+      const si = rootToSlideIndex.get(sRoot);
+      const ti = rootToSlideIndex.get(tRoot);
+      return si !== undefined && ti !== undefined && si !== ti;
+    });
+
+    if (!hasCrossSlideEdge && slideRootOrder.length > 1) {
+      let cursorX = 40;
+      const SLIDE_GAP = 160;
+      slideRootOrder.forEach((roots, groupIdx) => {
+        if (groupIdx > 0) cursorX += SLIDE_GAP;
+        roots.forEach((rootId, idx) => {
+          const rootNode = byId.get(rootId);
+          if (!rootNode) return;
+          if (idx > 0) cursorX += NODE_GAP;
+          if (!rootNode.pinned) {
+            rootNode.position = { x: Math.round(cursorX), y: 40 };
+          }
+          cursorX = Math.max(cursorX + rootNode.width, rootNode.position.x + rootNode.width);
+        });
+      });
+    }
   }
 
   return {
