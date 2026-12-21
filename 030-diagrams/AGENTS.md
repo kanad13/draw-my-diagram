@@ -13,7 +13,7 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `030-diagrams/`.
 - When a user clones this repository to author their own project's diagrams, confirm whether they want to:
   1. Create a new Git branch first so `main` stays clean for upstream updates.
   2. Delete the bundled sample JSONs (`030-` through `050-`, and optionally `020-smoke-fixture.json` once at least one custom diagram exists).
-- When removing any sample diagram JSON, also remove its entry from [README.md](README.md) (and remove the `020-smoke-fixture.json` link under `Valid Reference Fixture` below if `020-smoke-fixture.json` is deleted) so `npm run check:structure` passes.
+- When removing any sample diagram JSON, also remove its entry from [README.md](README.md) (and remove the `020-smoke-fixture.json` link under `Valid Reference Fixture` below if `020-smoke-fixture.json` is deleted) so `npm run check:structure` passes. Note that `npm run capture:docs` targets the bundled sample IDs (`030-` through `050-`) and only runs on repositories that keep them.
 
 ## Deterministic Authoring Workflow
 

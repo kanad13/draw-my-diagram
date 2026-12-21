@@ -26,8 +26,9 @@ You do not need to hand-edit JSON coordinates. Open this repository with your AI
 - **Start a clean workspace for your project:**
   - Create a new Git branch to keep `main` clean for upstream updates.
   - Bundled sample diagrams (`020-` through `050-`) live in `030-diagrams/` as working examples.
-  - Delete sample JSON files and their entries in `030-diagrams/README.md` if you want a blank slate.
-  - Skip manual HTML cleanup; every build overwrites the gitignored `dist/index.html` from `030-diagrams/`.
+  - Delete sample files after adding your first diagram, then remove their `030-diagrams/README.md` entries.
+  - Remove the `020-smoke-fixture.json` link in `030-diagrams/AGENTS.md` if you delete `020-smoke-fixture.json`.
+  - Every build overwrites `dist/index.html` from `030-diagrams/`, so manual HTML deletion is optional.
 - **Example prompts:**
   - Create a diagram: *"Add `060-incident-postmortem.json` showing alert detection, triage, root-cause writeup, an action-item schema, and a future timeline placeholder."*
   - Sync after a code change: *"Update `030-ticket-management` to add a P2 escalation warning on L2 Engineering and slow down the P1 animation."*

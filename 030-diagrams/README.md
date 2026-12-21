@@ -17,7 +17,7 @@ Read [AGENTS.md](AGENTS.md) and [010-schema.json](010-schema.json) before creati
 - [040-multi-cloud-deployment.json](040-multi-cloud-deployment.json) — Bundled sample: global Edge DNS failover, AWS primary region, GCP standby replica, mTLS/failover policies, and future Azure DR.
 - [050-incident-walkthrough.json](050-incident-walkthrough.json) — Bundled sample: slide-camera walkthrough pairing plain-text `textCard` slides with a hybrid timeline and root-cause sub-diagram.
 
-Remove the bundled sample files on a new Git branch (and delete their lines above) when starting a clean workspace for your own project. See [AGENTS.md](AGENTS.md#starting-a-clean-user-workspace) for details.
+Remove the bundled sample files (`020-` through `050-`) on a new Git branch once you add your first custom diagram, delete their lines above, and remove the `020-smoke-fixture.json` link in `030-diagrams/AGENTS.md` if you delete `020-`. See [AGENTS.md](AGENTS.md#starting-a-clean-user-workspace) for details.
 
 ## Navigation
 

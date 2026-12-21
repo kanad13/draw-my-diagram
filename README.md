@@ -48,8 +48,9 @@ You need Node.js 20+ and npm to install dependencies and build the viewer locall
   - Run `npm run dev` if you prefer live reload during local editing.
 - **Use for your own project:**
   - Create a new Git branch to keep `main` clean for upstream updates.
-  - Remove bundled sample diagrams (`030-` through `050-`) from `030-diagrams/` and `030-diagrams/README.md` for a blank slate.
-  - Rebuild anytime without deleting `dist/index.html`; every build overwrites that gitignored file from `030-diagrams/`.
+  - Delete bundled sample diagrams (`020-` through `050-`) after adding your first diagram for a blank slate.
+  - Remove their entries from `030-diagrams/README.md` (and the `020-` link in `030-diagrams/AGENTS.md`).
+  - Every build overwrites `dist/index.html` from `030-diagrams/`, so manual HTML deletion is optional.
   - Open the repository with your AI coding agent and describe your system.
   - Commit the updated diagram JSON to Git.
   - Share `dist/index.html` with teammates who only need a browser.
