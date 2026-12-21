@@ -1,10 +1,16 @@
 /**
  * Playwright verification runner for the built offline `dist/index.html` artifact.
  *
- * Loads `dist/index.html` directly over `file://`, aborts and fails on any
- * external HTTP/HTTPS request, checks single-file packaging, runs bounding-box
- * overlap and group-containment assertions before interactive click probes,
- * verifies component behavior, and saves PNG snapshots to `.verify-artifacts/`.
+ * Architectural Purpose:
+ *   Proves the single-file offline delivery contract in a real Chromium engine
+ *   over `file://` without relying on a local web server.
+ *
+ * Approach & Invariants:
+ *   Aborts and fails on any non-`file://` request, checks single-file packaging,
+ *   asserts sibling/appendix/group geometry and Slide View invariants (top-banner
+ *   visibility, active node/appendix non-overlap, Overview hiding, and `<= 0.5px`
+ *   button coordinate stability), exercises interactive controls, and writes
+ *   PNG snapshots to `.verify-artifacts/`.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -19,6 +25,12 @@ const DIST_HTML = path.join(DIST_DIR, 'index.html');
 const DIAGRAMS_DIR = path.join(ROOT, '030-diagrams');
 const ARTIFACTS_DIR = path.join(ROOT, '.verify-artifacts');
 
+/**
+ * Verifies that `dist/` contains exactly one self-contained `index.html` bundle.
+ *
+ * @throws {Error} When `dist/index.html` is missing, extra files exist, or active
+ *   external HTTP/HTTPS resource tags appear in the HTML.
+ */
 function assertSingleFileBundle() {
   if (!fs.existsSync(DIST_HTML)) {
     throw new Error('dist/index.html does not exist. Run npm run build first.');
@@ -37,6 +49,11 @@ function assertSingleFileBundle() {
   }
 }
 
+/**
+ * Resolves Playwright Chromium launch options, preferring an already-cached local binary.
+ *
+ * @returns Launch options object passed to `chromium.launch()`.
+ */
 function resolveChromiumLaunchOptions() {
   const defaultExec = chromium.executablePath();
   if (fs.existsSync(defaultExec)) {
@@ -69,6 +86,14 @@ function resolveChromiumLaunchOptions() {
   return { headless: true, channel: 'chrome' };
 }
 
+/**
+ * Checks whether two DOMRect-like boxes overlap beyond the given pixel tolerance.
+ *
+ * @param a - First bounding box (`left`, `right`, `top`, `bottom`).
+ * @param b - Second bounding box (`left`, `right`, `top`, `bottom`).
+ * @param tolerance - Allowed edge overlap in pixels (defaults to `1`).
+ * @returns `true` when boxes overlap by more than `tolerance` pixels.
+ */
 function rectsOverlap(a, b, tolerance = 1) {
   return (
     a.left < b.right - tolerance &&
@@ -78,6 +103,11 @@ function rectsOverlap(a, b, tolerance = 1) {
   );
 }
 
+/**
+ * Executes packaging, offline-network, geometry, Slide View, and theme checks.
+ *
+ * @returns Resolves when all checks pass; exits non-zero on failure.
+ */
 async function main() {
   assertSingleFileBundle();
   fs.mkdirSync(ARTIFACTS_DIR, { recursive: true });
@@ -224,7 +254,7 @@ async function main() {
           await page.locator('.react-flow__pane').click({ position: { x: 20, y: 20 } });
           await page.waitForTimeout(150);
 
-          // Step through every slide with Next and verify banner, button stability, and textCard non-overflow.
+          // Compare banner bounds only against active nodes (opacity >= 0.99) so dimmed 0.06 nodes stay exempt.
           const nextXs = [];
           const nextYs = [];
           const prevXs = [];
@@ -311,6 +341,7 @@ async function main() {
               await page.waitForTimeout(450);
             }
           }
+          // Allow 0.5px tolerance for subpixel layout rounding across Chromium DPR scales.
           if (nextXs.length > 1) {
             const dx = Math.max(...nextXs) - Math.min(...nextXs);
             const dy = Math.max(...nextYs) - Math.min(...nextYs);

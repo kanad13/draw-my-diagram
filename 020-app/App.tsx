@@ -1,12 +1,18 @@
 /**
  * Top-level DrawMyDiagram workspace hosting the switcher, canvas, and drawers.
  *
- * Converts schema-validated `DiagramDocument` records into React Flow nodes
- * and edges ordered topologically by `parentId` depth, wires dual-theme color
- * mode (`system` / `light` / `dark`), respects `prefers-reduced-motion`, adds
- * 1-hop hover highlighting in Overview mode, manages Slide View camera framing
- * with `opacity: 0.06` dimming, handles the layered `Escape` and shortcut map,
- * and hosts the collapsible MiniMap, DevTools, and `DetailDrawer`.
+ * Architectural Purpose:
+ *   Converts schema-validated `DiagramDocument` records into interactive React
+ *   Flow graphs, coordinates dual-theme tokens and motion preferences, and
+ *   mounts navigation controls, DevTools, and `DetailDrawer`.
+ *
+ * Approach & Invariants:
+ *   Orders nodes topologically by `parentId` depth before passing them to React
+ *   Flow, dims non-active elements to `0.06` in Slide View and `0.35` on 1-hop
+ *   Overview hover, caps Slide View `fitView` auto-zoom at `SLIDE_FIT_MAX_ZOOM`
+ *   so single-card slides and top appendices clear the top-center banner, and
+ *   enforces the deterministic `Escape` stack (`shortcuts` -> `DetailDrawer` ->
+ *   `DevTools` -> Slide View exit).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -67,12 +73,26 @@ const ARIA_LABEL_CONFIG = {
   'handle.ariaLabel': 'Connection handle',
 };
 
+/**
+ * Reads the operating system `prefers-reduced-motion: reduce` media query safely.
+ *
+ * @returns `true` when reduced motion is preferred and `matchMedia` is available.
+ */
 function getPrefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
     ? window.matchMedia(REDUCED_MOTION_QUERY).matches
     : false;
 }
 
+/**
+ * Expands a slide's `targetIds` to include all nested descendant node IDs.
+ *
+ * Ensures targeting a `labeledGroup` keeps its contained cards visible in Slide View.
+ *
+ * @param targetIds - Explicitly targeted node or group IDs from the active slide.
+ * @param nodes - All node specifications in the active diagram.
+ * @returns Set containing every target ID and its recursive descendants.
+ */
 function expandTargetIds(targetIds: string[], nodes: DiagramNodeSpec[]): Set<string> {
   const childrenByParent = new Map<string, string[]>();
   for (const node of nodes) {
@@ -94,6 +114,16 @@ function expandTargetIds(targetIds: string[], nodes: DiagramNodeSpec[]): Set<str
   return active;
 }
 
+/**
+ * Computes the 1-hop neighborhood of a hovered node for Overview highlighting.
+ *
+ * Includes ancestor `labeledGroup` containers so highlighted leaf cards keep
+ * legible boundary context while unrelated nodes dim.
+ *
+ * @param hoveredId - ID of the currently hovered non-group node.
+ * @param doc - Active diagram document containing nodes and edges.
+ * @returns Sets of active node IDs and active incident edge IDs.
+ */
 function computeHoverActiveIds(
   hoveredId: string,
   doc: DiagramDocument
@@ -124,8 +154,16 @@ function computeHoverActiveIds(
   return { nodes: activeNodes, edges: activeEdges };
 }
 
+/**
+ * Converts a schema-validated diagram document into React Flow nodes and edges.
+ *
+ * Sorts nodes by `parentId` depth (with groups before siblings) because React
+ * Flow requires every parent node to precede its descendants.
+ *
+ * @param doc - Active diagram document from the build-time registry.
+ * @returns Ordered `nodes` and styled `edges` ready for `<ReactFlow>`.
+ */
 function buildFlowGraph(doc: DiagramDocument): { nodes: AppNode[]; edges: AppEdge[] } {
-  // React Flow requires every ancestor to precede its descendants when parentId is set.
   const byId = new Map(doc.nodes.map((n) => [n.id, n]));
   const depthCache = new Map<string, number>();
   const getDepth = (id: string, visiting = new Set<string>()): number => {
@@ -206,6 +244,14 @@ function buildFlowGraph(doc: DiagramDocument): { nodes: AppNode[]; edges: AppEdg
   return { nodes, edges };
 }
 
+/**
+ * Renders the interactive canvas workspace for the selected diagram document.
+ *
+ * @param props - Workspace selection state and callback.
+ * @param props.selectedId - ID of the currently active diagram document.
+ * @param props.onSelectDiagram - Callback invoked when the user switches diagrams.
+ * @returns Full-viewport header, React Flow canvas, controls, and detail drawer.
+ */
 function DiagramWorkspace({
   selectedId,
   onSelectDiagram,
@@ -279,7 +325,6 @@ function DiagramWorkspace({
     [slides, fitView, animDuration]
   );
 
-  // Reset graph, detail drawer, hover state, and initial camera on document change.
   useEffect(() => {
     const nextHasSlides = (activeDoc?.slides?.length ?? 0) > 0;
     const nextMode: 'overview' | 'slides' =
@@ -325,7 +370,6 @@ function DiagramWorkspace({
     };
   }, [activeDoc, initial, setNodes, setEdges, fitView]);
 
-  // Compute Slide View active IDs and Overview 1-hop neighbor hover IDs.
   const activeNodeIds = useMemo(() => {
     if (!activeDoc || viewMode !== 'slides') return null;
     const slide = slides[activeSlideIndex];
@@ -816,6 +860,14 @@ function DiagramWorkspace({
   );
 }
 
+/**
+ * Root application component managing diagram selection inside `ReactFlowProvider`.
+ *
+ * Defaults to the first non-smoke-fixture diagram when available so users land
+ * on a realistic sample.
+ *
+ * @returns Provider-wrapped {@link DiagramWorkspace}.
+ */
 export function App() {
   const defaultId =
     REGISTERED_DIAGRAMS.find((entry) => entry.doc.id !== '020-smoke-fixture')?.doc.id ??

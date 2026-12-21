@@ -1,16 +1,23 @@
 /**
  * Dual-panel slide navigation chrome (`SlideControls`) for camera-based decks.
  *
- * Renders the active slide title and optional caption in a `top-center` banner
- * while presenting (`viewMode === 'slides'`), and anchors a fixed-width
- * `bottom-center` bar with `Prev`, a `1 / N` slide-jump picker, `Next`, and an
- * `Overview` / `Present Slides` toggle. Separating variable-length text from
- * the action row keeps button coordinates stable across slides and mode toggles.
+ * Architectural Purpose:
+ *   Separates variable-length slide prose from navigation controls inside
+ *   `DiagramWorkspace` so presenters can step through decks with repeated
+ *   clicks on stationary targets.
+ *
+ * Approach & Invariants:
+ *   Renders the active slide title and optional caption in a `top-center`
+ *   banner only while `viewMode === 'slides'`. Anchors a fixed-width
+ *   `bottom-center` bar with `Prev`, a tabular `1 / N` slide-jump picker,
+ *   `Next`, and a `min-w-[116px]` `Overview` / `Present Slides` toggle.
+ *   Never places variable-length titles inside the bottom action row.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Panel } from '@xyflow/react';
 import type { SlideSpec } from '../types';
 
+/** Props accepted by {@link SlideControls}. */
 export interface SlideControlsProps {
   slides: SlideSpec[];
   activeIndex: number;
@@ -28,8 +35,16 @@ export interface SlideControlsProps {
  * Keeps the bottom bar free of variable-length slide titles so repeated `Next`
  * and `Prev` clicks never chase a re-centered target.
  *
- * @param props Slide list, active index, view mode, and navigation callbacks.
- * @returns Top-center banner (in Slide View) and bottom-center control panel.
+ * @param props - Slide deck state and navigation callbacks.
+ * @param props.slides - Ordered slide definitions from the active diagram.
+ * @param props.activeIndex - Zero-based index of the active slide.
+ * @param props.viewMode - Active canvas mode (`'overview'` or `'slides'`).
+ * @param props.onPrev - Callback invoked to step to the previous slide.
+ * @param props.onNext - Callback invoked to step to the next slide.
+ * @param props.onToggleMode - Callback invoked to toggle Slide View and Overview.
+ * @param props.onFocusActive - Callback invoked to refocus the active slide camera.
+ * @param props.onSelectSlide - Callback invoked with the target index from the picker.
+ * @returns Top-center banner (in Slide View) and bottom-center control panel, or `null`.
  */
 export function SlideControls({
   slides,
@@ -59,6 +74,7 @@ export function SlideControls({
       }
     };
     window.addEventListener('mousedown', onPointerDown);
+    // Capture phase closes the picker before App.tsx's global Escape stack exits Slide View.
     window.addEventListener('keydown', onKeyDown, true);
     return () => {
       window.removeEventListener('mousedown', onPointerDown);
