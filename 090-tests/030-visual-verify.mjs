@@ -587,8 +587,9 @@ async function main() {
       }
     }
 
-    // Exercise 1-hop hover dimming in Overview mode on 020-smoke-fixture.
-    await switcher.selectOption('020-smoke-fixture');
+    // Exercise 1-hop hover dimming in Overview mode on 020-smoke-fixture when present.
+    const hoverDoc = docs.find((d) => d.id === '020-smoke-fixture') ?? docs[0];
+    await switcher.selectOption(hoverDoc.id);
     await page.waitForTimeout(350);
     await zoomSelect.selectOption('fit');
     await page.waitForTimeout(250);
@@ -637,7 +638,7 @@ async function main() {
       errors.push(`Expected dark canvas background rgb(15, 23, 42), got "${darkState.canvasBg}"`);
     }
     await page.screenshot({
-      path: path.join(ARTIFACTS_DIR, '020-smoke-fixture-dark.png'),
+      path: path.join(ARTIFACTS_DIR, `${hoverDoc.id}-dark.png`),
       fullPage: false,
     });
     if (slideDoc) {
@@ -674,7 +675,7 @@ async function main() {
     });
     await osPage.goto(pathToFileURL(DIST_HTML).toString(), { waitUntil: 'load' });
     await osPage.waitForSelector('.react-flow__viewport', { timeout: 10000 });
-    await osPage.locator('select[aria-label="Select diagram"]').selectOption('020-smoke-fixture');
+    await osPage.locator('select[aria-label="Select diagram"]').selectOption(hoverDoc.id);
     await osPage.waitForTimeout(250);
     const osResult = await osPage.evaluate(() => ({
       hasDarkClass: document.documentElement.classList.contains('dark'),

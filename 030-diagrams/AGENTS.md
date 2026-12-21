@@ -6,6 +6,15 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `030-diagrams/`.
 
 - Keep only diagram JSON files (`NNN-<kebab-name>.json`), [010-schema.json](010-schema.json), and this folder's `README.md`/`AGENTS.md` here. Never add `.tsx` components, icon files, or custom CSS per diagram.
 
+## Starting a Clean User Workspace
+
+- `020-smoke-fixture.json`, `030-ticket-management.json`, `040-multi-cloud-deployment.json`, and `050-incident-walkthrough.json` are **bundled sample diagrams**. `020-smoke-fixture.json` also serves as the compact reference fixture exercising every primitive.
+- `dist/index.html` is gitignored and rebuilt from scratch from `030-diagrams/*.json` on every `npm run build` or `npm run verify`. Deleting `dist/` manually is safe but not required.
+- When a user clones this repository to author their own project's diagrams, confirm whether they want to:
+  1. Create a new Git branch first so `main` stays clean for upstream updates.
+  2. Delete the bundled sample JSONs (`030-` through `050-`, and optionally `020-smoke-fixture.json` once at least one custom diagram exists).
+- When removing any sample diagram JSON, also remove its entry from [README.md](README.md) (and remove the `020-smoke-fixture.json` link under `Valid Reference Fixture` below if `020-smoke-fixture.json` is deleted) so `npm run check:structure` passes.
+
 ## Deterministic Authoring Workflow
 
 Follow these five steps in order for every new or edited diagram:

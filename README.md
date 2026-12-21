@@ -47,8 +47,10 @@ You need Node.js 20+ and npm to install dependencies and build the viewer locall
   - Double-click `dist/index.html` to open the bundled Ticket Management, Multi-Cloud, and Incident Walkthrough examples.
   - Run `npm run dev` if you prefer live reload during local editing.
 - **Use for your own project:**
-  - Open this repository with your AI coding agent.
-  - Ask the agent to model your service, workflow, or architecture in `030-diagrams/`.
+  - Create a new Git branch to keep `main` clean for upstream updates.
+  - Remove bundled sample diagrams (`030-` through `050-`) from `030-diagrams/` and `030-diagrams/README.md` for a blank slate.
+  - Rebuild anytime without deleting `dist/index.html`; every build overwrites that gitignored file from `030-diagrams/`.
+  - Open the repository with your AI coding agent and describe your system.
   - Commit the updated diagram JSON to Git.
   - Share `dist/index.html` with teammates who only need a browser.
 - **Example prompt to try:**
@@ -58,20 +60,30 @@ You need Node.js 20+ and npm to install dependencies and build the viewer locall
 
 DrawMyDiagram separates diagram authoring from rendering and layout so results stay consistent across AI sessions.
 
-```text
-1. Describe your system or change in chat
-        │
-        ▼
-2. AI edits 030-diagrams/<NNN>-name.json  (strict closed schema)
-        │
-        ▼
-3. npm run layout -- <id>                 (offline Node.js elkjs sizing & positions)
-        │
-        ▼
-4. npm run verify                         (structure + schema + unit + build + Playwright file:// PNG)
-        │
-        ▼
-5. Double-click dist/index.html           (all diagrams bundled offline with switcher dropdown)
+**Diagram: Plain-English prompts turn into one verified offline HTML file in five steps**
+
+```mermaid
+---
+title: "DrawMyDiagram Authoring and Build Pipeline"
+---
+flowchart LR
+  classDef default fill:#64748B1F,stroke:#64748B,stroke-width:1.5px;
+  classDef c1 fill:#2563EB24,stroke:#3B82F6,stroke-width:2px;
+  classDef c2 fill:#7C3AED24,stroke:#8B5CF6,stroke-width:1.5px;
+  classDef c3 fill:#05966924,stroke:#10B981,stroke-width:1.5px;
+  classDef c4 fill:#D9770624,stroke:#F59E0B,stroke-width:1.5px;
+  classDef c5 fill:#DC262624,stroke:#EF4444,stroke-width:2px;
+
+  Prompt["1. Describe System<br/>━━━<br/>Plain-English prompt"]:::c1
+  Json["2. Edit Diagram JSON<br/>━━━<br/>Closed schema"]:::c2
+  Layout["3. Offline Layout<br/>━━━<br/>npm run layout"]:::c3
+  Verify["4. Automated Checks<br/>━━━<br/>npm run verify"]:::c4
+  Html["5. Open Offline HTML<br/>━━━<br/>dist/index.html"]:::c5
+
+  Prompt -->|"AI edits"| Json
+  Json -->|"elkjs sizes"| Layout
+  Layout -->|"tests & builds"| Verify
+  Verify -->|"bundles"| Html
 ```
 
 - **Commands:**
