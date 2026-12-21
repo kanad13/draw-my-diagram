@@ -96,6 +96,12 @@ export const TONE_STYLES: Record<Tone, ToneStyle> = {
   },
 };
 
+/**
+ * Returns the light/dark style tokens for a semantic tone.
+ *
+ * @param tone - Optional semantic tone name; defaults to `'neutral'`.
+ * @returns Matching `ToneStyle` with Tailwind classes and CSS-variable SVG colors.
+ */
 export function getToneStyle(tone?: Tone): ToneStyle {
   return TONE_STYLES[tone ?? 'neutral'];
 }

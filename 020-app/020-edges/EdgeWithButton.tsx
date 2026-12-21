@@ -2,8 +2,9 @@
  * Smooth-step edge with an interactive midpoint button (`edgeWithButton`).
  *
  * Surfaces protocol, SLA, or failover policies directly on the connector path,
- * opens `DetailDrawer` on click, and dims the button portal with
- * `pointer-events: none` and `tabIndex={-1}` when `style.opacity < 1`.
+ * opens `DetailDrawer` on click, and disables pointer events and focus
+ * (`tabIndex={-1}`) only during Slide View dimming (`opacity <= 0.1`) so
+ * Overview hover softening (`0.35`) leaves policy buttons interactive.
  */
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath } from '@xyflow/react';
 import type { Edge, EdgeProps } from '@xyflow/react';

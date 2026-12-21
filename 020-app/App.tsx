@@ -449,6 +449,7 @@ function DiagramWorkspace({
         Boolean(activeEl?.isContentEditable);
 
       if (event.key === 'Escape') {
+        if (inFormControl) return;
         if (showShortcuts) {
           event.preventDefault();
           setShowShortcuts(false);

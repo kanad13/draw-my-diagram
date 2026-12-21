@@ -18,6 +18,12 @@ interface BaseNodeFrameProps {
   children: ReactNode;
 }
 
+/**
+ * Provides the standard rounded card frame with light/dark surface and selection ring.
+ *
+ * @param props - Tone, selection state, dashed placeholder flag, extra classes, and children.
+ * @returns Styled card wrapper element.
+ */
 export function BaseNodeFrame({
   tone = 'neutral',
   selected = false,
@@ -75,6 +81,12 @@ const STATUS_META: Record<
   },
 };
 
+/**
+ * Renders a color-coded status dot and uppercase label; hides when `'none'` or unset.
+ *
+ * @param props - Optional closed-enum `StatusKind` value.
+ * @returns Status indicator badge or `null`.
+ */
 export function StatusIndicator({ status }: { status?: StatusKind }) {
   if (!status || status === 'none') return null;
   const meta = STATUS_META[status];
@@ -107,6 +119,12 @@ const APPENDIX_POSITION_CLASS: Record<HandleSide, string> = {
   right: 'left-full top-1/2 ml-1.5 -translate-y-1/2',
 };
 
+/**
+ * Renders an external pill anchored outside a card edge with `data-dmd-appendix`.
+ *
+ * @param props - Optional appendix side/text spec and semantic tone.
+ * @returns Positioned appendix pill or `null`.
+ */
 export function NodeAppendix({
   appendix,
   tone = 'neutral',
@@ -132,6 +150,12 @@ export function NodeAppendix({
   );
 }
 
+/**
+ * Displays a concise hover note above a node using React Flow's `<NodeToolbar>`.
+ *
+ * @param props - Optional tooltip text and hover visibility flag.
+ * @returns `<NodeToolbar>` tooltip or `null`.
+ */
 export function NodeTooltip({
   text,
   visible,

@@ -3,7 +3,8 @@
  *
  * Renders live directional motion without external animation libraries,
  * honors the global `Pause Motion` toggle via `useInteraction()`, and hides
- * animated dots while dimming path and portal labels when `style.opacity < 1`.
+ * animated dots only during Slide View dimming (`opacity <= 0.1`) so Overview
+ * hover softening (`0.35`) keeps live dots running.
  */
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath } from '@xyflow/react';
 import type { EdgeProps } from '@xyflow/react';

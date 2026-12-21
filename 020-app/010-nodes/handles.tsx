@@ -26,6 +26,12 @@ function getOffsetStyle(side: HandleSide, index: number, total: number): CSSProp
   return { left: `${pct}%` };
 }
 
+/**
+ * Renders a minimal unlabeled connection port tinted by the node's semantic tone.
+ *
+ * @param props - Handle identifier, port direction, side, tone, and offset style.
+ * @returns React Flow `<Handle>` element.
+ */
 export function BaseHandle({
   id,
   type,
@@ -54,6 +60,12 @@ export function BaseHandle({
   );
 }
 
+/**
+ * Renders a connection handle paired with an inward-anchored monospace label pill.
+ *
+ * @param props - Handle spec, semantic tone, and side-percentage offset style.
+ * @returns Positioned handle and pill wrapper.
+ */
 export function LabeledHandle({
   spec,
   tone = 'neutral',
@@ -110,6 +122,12 @@ export function LabeledHandle({
   );
 }
 
+/**
+ * Renders a clickable connection port that opens `DetailDrawer` with `actionNote`.
+ *
+ * @param props - Handle spec, parent node title, semantic tone, and offset style.
+ * @returns Positioned handle and interactive pill button.
+ */
 export function ButtonHandle({
   spec,
   nodeTitle,
@@ -183,6 +201,15 @@ export function ButtonHandle({
   );
 }
 
+/**
+ * Distributes all handles evenly per card side, falling back to `in`/`out` defaults.
+ *
+ * @param handles - Optional authored handle definitions from diagram JSON.
+ * @param nodeTitle - Title used in `ButtonHandle` drawer headings.
+ * @param tone - Optional semantic tone for port styling.
+ * @param defaultDirection - Diagram direction (`'LR'` or `'TB'`) for default ports.
+ * @returns Rendered handle elements grouped across all four sides.
+ */
 export function renderNodeHandles(
   handles: HandleSpec[] | undefined,
   nodeTitle: string,

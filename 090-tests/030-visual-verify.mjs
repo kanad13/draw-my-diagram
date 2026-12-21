@@ -427,7 +427,7 @@ async function main() {
         }
       }
 
-      // Click first EdgeWithButton if present.
+      // Verify clickable edge buttons open DetailDrawer instead of being blocked by SVG layers.
       const edgeBtn = page.locator('[data-dmd-edge-button]').first();
       if ((await edgeBtn.count()) > 0) {
         await edgeBtn.click({ force: true });
@@ -435,7 +435,7 @@ async function main() {
         await page.locator('button[aria-label="Close detail drawer"]').click();
       }
 
-      // Click first ButtonHandle if present.
+      // Verify interactive port pills open DetailDrawer with their authored actionNote.
       const handleBtn = page.locator('[data-dmd-button-handle]').first();
       if ((await handleBtn.count()) > 0) {
         await handleBtn.click({ force: true });
@@ -559,6 +559,31 @@ async function main() {
       const toggleLabel = await page.locator('button[aria-label="Toggle slide overview"]').innerText();
       if (!toggleLabel.includes('Overview')) {
         errors.push('Escape inside NodeSearch exited Slide View unexpectedly');
+      }
+
+      // Layered Escape stack inside Slide View: DetailDrawer -> DevTools -> Slide View exit.
+      const activeTargetId = slideDoc.slides[slideDoc.slides.length - 1].targetIds[0];
+      await page.locator(`[data-dmd-node="${activeTargetId}"]`).click({ position: { x: 40, y: 30 } });
+      await page.locator('[data-dmd-detail-drawer="true"]').waitFor({ state: 'visible', timeout: 2000 });
+      await page.locator('button[aria-label="Toggle DevTools"]').click();
+      await page.locator('aside[aria-label="DevTools panel"]').waitFor({ state: 'visible', timeout: 2000 });
+      await page.keyboard.press('Escape');
+      if ((await page.locator('[data-dmd-detail-drawer="true"]').count()) !== 0) {
+        errors.push('First Escape in Slide View did not close DetailDrawer');
+      }
+      if ((await page.locator('aside[aria-label="DevTools panel"]').count()) === 0) {
+        errors.push('First Escape closed DevTools before its turn');
+      }
+      if (!(await page.locator('button[aria-label="Toggle slide overview"]').innerText()).includes('Overview')) {
+        errors.push('First Escape exited Slide View while DetailDrawer was open');
+      }
+      await page.keyboard.press('Escape');
+      if ((await page.locator('aside[aria-label="DevTools panel"]').count()) !== 0) {
+        errors.push('Second Escape in Slide View did not close DevTools');
+      }
+      await page.keyboard.press('Escape');
+      if (!(await page.locator('button[aria-label="Toggle slide overview"]').innerText()).includes('Present Slides')) {
+        errors.push('Third Escape did not exit Slide View to Overview');
       }
     }
 

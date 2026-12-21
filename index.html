@@ -15,8 +15,9 @@
         document.documentElement.dataset.theme = resolved;
       } catch (_err) {
         // Strict file:// origins can block localStorage; fall back to OS preference.
-        var fallbackDark =
-          window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var fallbackDark = Boolean(
+          window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        );
         document.documentElement.classList.toggle('dark', fallbackDark);
         document.documentElement.dataset.theme = fallbackDark ? 'dark' : 'light';
       }
