@@ -24,6 +24,7 @@ Every diagram compiles into one local HTML file you can open, inspect, and prese
   - Toggle the MiniMap to navigate wide diagrams.
   - Pause motion during reviews or screen shares.
 - **Built-in walkthrough presentations:**
+  - Say what you want in plain words. Your agent picks a diagram, a deck, a step-by-step reveal, or linked diagrams.
   - Add camera stops to any diagram to step through a story without maintaining a separate slide deck.
   - Open a detailed diagram from a card, then go back to the same slide and step.
   - Reveal cards one step at a time while the camera stays still.
@@ -55,8 +56,12 @@ You need Node.js 20+ and npm to install dependencies and build the viewer locall
   - Open the repository with your AI coding agent and describe your system.
   - Commit the updated diagram JSON to Git.
   - Share `dist/index.html` with teammates who only need a browser.
-- **Example prompt to try:**
-  - *"Create `030-diagrams/060-checkout-flow.json` showing API ingress, payment retry queue, orders table schema, and a placeholder for fraud scoring. Run layout and verify."*
+- **Example prompts to try:**
+  - Diagram: *"Draw our checkout flow: API ingress, payment retry queue, orders table, and fraud scoring that we plan to add."*
+  - Deck: *"Make slides that walk new hires through our checkout flow."*
+  - Revealing deck: *"Explain our checkout flow one piece at a time."*
+  - Linked diagrams: *"Start with a simple overview, and let people click into payments for detail."*
+  - See [Choose Your Outcome](010-docs/030-user-guide.md#2-choose-your-outcome) for what each request produces and which sample shows it.
 
 ## How It Works
 
@@ -96,7 +101,7 @@ flowchart LR
 | `npm run layout -- <id>` | Runs offline `elkjs` layout on one diagram (omit `-- <id>` for all diagrams). |
 | `npm run build` | Type-checks with TypeScript and compiles `dist/index.html`. |
 | `npm run capture:docs` | Refreshes the Retina screenshots in `010-docs/010-assets/` from `dist/index.html`. |
-| `npm run verify` | Runs structure, schema, unit regression, build, and Playwright `file://` visual checks. |
+| `npm run verify` | Runs structure, schema, unit regression, build, visual, and navigation checks. |
 
 - **Under the hood:**
   - The viewer runs on React, `@xyflow/react`, Tailwind CSS, Vite, and `vite-plugin-singlefile`.

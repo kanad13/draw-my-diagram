@@ -16,6 +16,10 @@
 - **Every directory and subdirectory** carries its own `README.md` (index) and `AGENTS.md` (local scope guard and rules).
 - Before editing inside any directory, read this root file **plus** every `AGENTS.md` along the path to the target file. Local `AGENTS.md` files refine—and never duplicate—parent rules.
 
+## Drawing Requests
+
+When a user asks for a diagram, slides, or a presentation, start with [Choose the Outcome](030-diagrams/AGENTS.md#choose-the-outcome). It maps everyday words to a diagram, a deck, a step-by-step reveal, or linked diagrams.
+
 ## Working Agreements
 
 - **Start of turn:** Read [010-docs/010-plan.md](010-docs/010-plan.md), [010-docs/020-decisions.md](010-docs/020-decisions.md) (checking every `Revisit when` trigger against current state), recent `git log`, and every `AGENTS.md` along the target path. Fix stale state before adding new content.
