@@ -19,6 +19,7 @@ Read [AGENTS.md](AGENTS.md) and [types.ts](types.ts) before changing any compone
 - [vite-env.d.ts](vite-env.d.ts) — Type declarations for `import.meta.glob` and the injected `__DMD_ABOUT__` credit.
 - [tones.ts](tones.ts) — Closed semantic light/dark color palette tokens shared across nodes and edges.
 - [theme.ts](theme.ts) — Safe `localStorage` theme preference storage and OS `prefers-color-scheme` hook.
+- [slideNavigation.ts](slideNavigation.ts) — Pure rules for slide moves, reveal steps, and target expansion.
 - [diagramRegistry.ts](diagramRegistry.ts) — Eager `import.meta.glob` loader for all diagram JSON files.
 - [interactionContext.tsx](interactionContext.tsx) — React context for detail selection, animation toggle, overview reset, and slide-aware node focus.
 - [main.tsx](main.tsx) — React root mount entry.

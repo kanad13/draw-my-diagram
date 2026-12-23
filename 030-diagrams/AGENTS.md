@@ -33,7 +33,8 @@ Follow these five steps in order for every new or edited diagram:
 - **Document `subtitle`:** Optional, ≤120 characters (shown next to the dropdown switcher).
 - **Document `direction`:** Required, `"LR"` (left-to-right pipelines, escalation tiers, failover flows) or `"TB"` (top-down hierarchies).
 - **Document `initialView`:** Optional, `"overview"` (default, fits the whole canvas) or `"slides"` (opens directly on Slide 1; requires `slides`).
-- **Document `slides`:** Optional non-empty array of `{ id, title, targetIds, caption? }` camera stops for step-by-step presentations. Every `targetId` must match a node ID in `nodes`; targeting a `labeledGroup` automatically includes all descendants. In Slide View, non-active nodes and edges dim to `opacity: 0.06` and ignore clicks.
+- **Document `slides`:** Optional non-empty array of `{ id, title, targetIds, caption?, steps? }` camera stops for step-by-step presentations. Every `targetId` must match a node ID in `nodes`; targeting a `labeledGroup` automatically includes all descendants. In Slide View, non-active nodes and edges dim to `opacity: 0.06` and ignore clicks.
+- **Slide `steps`:** Optional array of 2 or more `{ show, caption? }` entries that reveal the slide's nodes one step at a time. See [Reveal Steps](#reveal-steps).
 - **Node `id`, `parentId`, edge `id`:** Required lowercase kebab-case (`^[a-z0-9]+(-[a-z0-9]+)*$`). Node IDs and edge IDs must each be unique inside the diagram.
 
 ## Node Selection Matrix
@@ -92,6 +93,34 @@ Keep diagrams scannable by aiming for the **recommended target**; `010-schema.js
 | `edge.durationSec` | `1.6`–`4.0` | `0.6`–`10` |
 | `textCard.items` | 2–4 concise bullets | 1–6 items, each 1–120 chars |
 | `slide.title` / `slide.caption` | Short title / 1 sentence | `title` 1–64 chars; `caption` 1–180 chars |
+| `step.caption` | 1 sentence on what the new nodes add | 1–180 chars |
+
+## Reveal Steps
+
+Add `steps` to a slide to build its picture one part at a time:
+
+```json
+{
+  "id": "request-path",
+  "title": "Request Path",
+  "targetIds": ["web-app", "api", "orders-db"],
+  "steps": [
+    { "show": ["web-app"], "caption": "A customer submits an order." },
+    { "show": ["api"], "caption": "The API checks and prices the order." },
+    { "show": ["orders-db"], "caption": "The database stores the order." }
+  ]
+}
+```
+
+- **Opening state:** The slide opens on step 1. A target that no step lists shows from the start.
+- **List each node once:** Revealed nodes stay visible, so each step names only the nodes it adds.
+- **Targets first:** Every node in `show` must also be in the slide's `targetIds`, directly or through a targeted group.
+- **Lines follow cards:** An edge appears when both of its nodes are visible. Never list edge IDs.
+- **Groups:** Listing a `labeledGroup` reveals its cards too. To show an empty frame first, list the group in an early step and its cards in later steps.
+- **Captions:** A step caption replaces the slide caption during that step.
+- **Size:** Target about 6 nodes or fewer per slide, because the camera frames all targets from the first step.
+
+[050-incident-walkthrough.json](050-incident-walkthrough.json) uses `steps` on its second slide.
 
 ## Utility Guidance
 

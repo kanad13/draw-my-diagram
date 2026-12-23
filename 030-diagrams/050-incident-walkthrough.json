@@ -26,7 +26,26 @@
         "timeline-notes",
         "timeline-group"
       ],
-      "caption": "Slide 2: Hybrid view pairing key bullet takeaways with the three-event incident timeline."
+      "caption": "Three events explain the outage. Press the right arrow to reveal the next one.",
+      "steps": [
+        {
+          "show": [
+            "ev-deploy"
+          ]
+        },
+        {
+          "show": [
+            "ev-outage"
+          ],
+          "caption": "Seven minutes later, retries exhausted the database connection pool."
+        },
+        {
+          "show": [
+            "ev-recover"
+          ],
+          "caption": "The rollback drained the retry traffic and restored normal latency."
+        }
+      ]
     },
     {
       "id": "root-cause-diagram",
