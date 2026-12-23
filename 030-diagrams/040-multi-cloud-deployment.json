@@ -123,8 +123,8 @@
         "y": 24
       },
       "pinned": true,
-      "width": 1300,
-      "height": 308
+      "width": 1503,
+      "height": 340
     },
     {
       "id": "aws-api-gateway",
@@ -165,7 +165,7 @@
         "x": 40,
         "y": 108
       },
-      "width": 254,
+      "width": 296,
       "height": 116
     },
     {
@@ -204,10 +204,10 @@
         }
       ],
       "position": {
-        "x": 514,
+        "x": 556,
         "y": 108
       },
-      "width": 254,
+      "width": 314,
       "height": 116
     },
     {
@@ -256,10 +256,10 @@
         }
       ],
       "position": {
-        "x": 988,
-        "y": 64
+        "x": 1090,
+        "y": 96
       },
-      "width": 272,
+      "width": 373,
       "height": 204
     },
     {
@@ -276,8 +276,8 @@
         "y": 440
       },
       "pinned": true,
-      "width": 888,
-      "height": 280
+      "width": 1035,
+      "height": 312
     },
     {
       "id": "gcp-standby-api",
@@ -326,7 +326,7 @@
         "x": 40,
         "y": 65
       },
-      "width": 310,
+      "width": 362,
       "height": 116
     },
     {
@@ -370,10 +370,10 @@
         }
       ],
       "position": {
-        "x": 570,
+        "x": 622,
         "y": 64
       },
-      "width": 278,
+      "width": 373,
       "height": 176
     },
     {
@@ -394,7 +394,7 @@
         "Remains unprovisioned in production until cross-cloud KMS federation completes."
       ],
       "position": {
-        "x": 1960,
+        "x": 2163,
         "y": 240
       },
       "pinned": true,

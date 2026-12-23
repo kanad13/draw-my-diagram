@@ -243,9 +243,10 @@ function collectLayoutPositions(elkNode, outMap) {
 /**
  * Computes deterministic coordinates and sizes for a diagram document in memory.
  *
- * Preserves `position` on nodes marked `"pinned": true`, avoids mutating `width`
- * or `height` on pinned groups, expands unpinned groups around children and
- * appendix margins, and widens unpinned groups to fit their corner labels.
+ * Preserves `position` on nodes marked `"pinned": true`, expands groups around
+ * unpinned children and appendix margins, and widens unpinned groups to fit
+ * their corner labels. A pinned group never moves or shrinks; it grows only
+ * when an unpinned child no longer fits.
  *
  * @param {object} doc Parsed DrawMyDiagram document.
  * @returns {Promise<object>} New diagram document with updated node geometry.
@@ -310,7 +311,7 @@ export async function computeDiagramLayout(doc) {
     };
   });
 
-  // Expand unpinned groups bottom-up so nested groups absorb pinned or appendix-bearing descendants.
+  // Expand groups bottom-up so nested groups absorb pinned or appendix-bearing descendants.
   const byId = new Map(updatedNodes.map((n) => [n.id, n]));
   const getDepth = (node) => {
     let depth = 0;
@@ -336,19 +337,22 @@ export async function computeDiagramLayout(doc) {
 
     if (!node.parentId) continue;
     const parent = byId.get(node.parentId);
-    if (!parent || parent.pinned) continue;
+    // A pinned group with a pinned child is fully hand-placed. An unpinned child is re-sized above,
+    // so its pinned group must still grow, or the child would escape the group's border.
+    if (!parent || (parent.pinned && node.pinned)) continue;
     const margin = getAppendixMargin(node);
     const minX = node.position.x - margin.left;
     const minY = node.position.y - margin.top;
     if (minX < GROUP_PAD_SIDE) {
       const shiftX = Math.round(GROUP_PAD_SIDE - minX);
       if (!node.pinned) node.position.x += shiftX;
-      parent.width += shiftX;
+      // A pinned group keeps its earlier size between runs, so adding the shift would grow it every time.
+      if (!parent.pinned) parent.width += shiftX;
     }
     if (minY < GROUP_PAD_TOP) {
       const shiftY = Math.round(GROUP_PAD_TOP - minY);
       if (!node.pinned) node.position.y += shiftY;
-      parent.height += shiftY;
+      if (!parent.pinned) parent.height += shiftY;
     }
     const neededW = node.position.x + node.width + margin.right + GROUP_PAD_SIDE;
     const neededH = node.position.y + node.height + margin.bottom + GROUP_PAD_BOTTOM;
