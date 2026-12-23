@@ -23,8 +23,8 @@
         "x": 40,
         "y": 40
       },
-      "width": 936,
-      "height": 293
+      "width": 1026,
+      "height": 393
     },
     {
       "id": "intake",
@@ -71,10 +71,27 @@
       "parentId": "core-zone",
       "position": {
         "x": 40,
-        "y": 96
+        "y": 156
       },
       "width": 301,
       "height": 138
+    },
+    {
+      "id": "storage-tier",
+      "kind": "labeledGroup",
+      "title": "Storage Tier",
+      "subtitle": "Nested group",
+      "tag": "TIER",
+      "tone": "violet",
+      "labelPosition": "top-left",
+      "details": "Shows a group inside another group.",
+      "parentId": "core-zone",
+      "position": {
+        "x": 566,
+        "y": 64
+      },
+      "width": 415,
+      "height": 252
     },
     {
       "id": "record-store",
@@ -103,9 +120,9 @@
           "type": "text"
         }
       ],
-      "parentId": "core-zone",
+      "parentId": "storage-tier",
       "position": {
-        "x": 561,
+        "x": 40,
         "y": 64
       },
       "width": 335,
@@ -122,8 +139,8 @@
       "metric": "qps 420",
       "details": "Consumes work_item updates and forwards active jobs.",
       "position": {
-        "x": 1201,
-        "y": 120
+        "x": 1291,
+        "y": 184
       },
       "width": 240,
       "height": 116
@@ -138,8 +155,8 @@
       "tooltip": "Placeholder node for deferred routing capability.",
       "details": "Reserved slot for future automated rule-based routing.",
       "position": {
-        "x": 1661,
-        "y": 147
+        "x": 1751,
+        "y": 211
       },
       "width": 224,
       "height": 92
@@ -155,8 +172,8 @@
         "Keeps one of every node kind in this file."
       ],
       "position": {
-        "x": 321,
-        "y": 401
+        "x": 366,
+        "y": 505
       },
       "width": 380,
       "height": 142

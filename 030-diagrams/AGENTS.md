@@ -139,13 +139,14 @@ Add `steps` to a slide to build its picture one part at a time:
 - **Opening state:** The slide opens on step 1. A target that no step lists shows from the start.
 - **List each node once:** Revealed nodes stay visible, so each step names only the nodes it adds.
 - **Targets first:** Every node in `show` must also be in the slide's `targetIds`, directly or through a targeted group.
-- **Lines follow cards:** An edge appears when both of its nodes are visible. Never list edge IDs. A reply line therefore appears together with its request. If the reply must come later, tell the user, or give the reply its own card in a later step.
+- **Lines follow cards:** An edge appears when both of its nodes are visible. List only the edges that must wait.
+- **Late lines:** Add `showEdges` with edge IDs when a line must appear after its cards, such as a reply. A step can hold only `showEdges`: `{ "showEdges": ["reply"], "caption": "The bank approves the payment." }`.
 - **Groups:** Listing a `labeledGroup` reveals its cards too. Never list a card in an earlier step than its group. To show an empty frame first, list the group in an early step and its cards in later steps.
 - **Captions:** A step caption replaces the slide caption during that step.
 - **Size:** Target about 6 nodes or fewer per slide, because the camera frames all targets from the first step.
 - **Shape:** Keep a single row to 3 or 4 cards. A longer row shrinks the text, so pin the cards in two rows or split the slide.
 
-[050-incident-walkthrough.json](050-incident-walkthrough.json) uses `steps` on its second slide.
+[050-incident-walkthrough.json](050-incident-walkthrough.json) uses `steps` on its second slide. The last slide of [020-guided-tour.json](020-guided-tour.json) uses `showEdges`.
 
 ## Links Between Diagrams
 

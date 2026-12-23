@@ -362,7 +362,7 @@ function DiagramWorkspace({
     if (!activeDoc || viewMode !== 'slides') return null;
     const slide = slides[position.slide];
     if (!slide) return null;
-    return splitByReveal(slide, position.step, activeDoc.nodes);
+    return splitByReveal(slide, position.step, activeDoc.nodes, activeDoc.edges);
   }, [activeDoc, viewMode, slides, position]);
   const activeNodeIds = reveal?.shown ?? null;
 
@@ -400,8 +400,7 @@ function DiagramWorkspace({
     );
     setEdges((prev) =>
       prev.map((edge) => {
-        const upcoming =
-          reveal !== null && (reveal.upcoming.has(edge.source) || reveal.upcoming.has(edge.target));
+        const upcoming = reveal?.upcomingEdges.has(edge.id) ?? false;
         const slideDimmed =
           reveal !== null && (!reveal.shown.has(edge.source) || !reveal.shown.has(edge.target));
         const hoverDimmed =

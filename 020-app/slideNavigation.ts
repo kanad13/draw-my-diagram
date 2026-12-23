@@ -9,9 +9,10 @@
  *   A slide without `steps` has exactly one position, so older decks behave as
  *   they always did. A slide with `steps` opens on its first step. A target that
  *   no step lists shows from the start. A card inside a listed group follows
- *   that group unless a step lists the card itself.
+ *   that group unless a step lists the card itself. An edge shows with its cards
+ *   unless a later step lists it in `showEdges`.
  */
-import type { DiagramNodeSpec, SlideSpec } from './types';
+import type { DiagramEdgeSpec, DiagramNodeSpec, SlideSpec } from './types';
 
 /** Zero-based slide and reveal step. */
 export interface DeckPosition {
@@ -68,31 +69,37 @@ export function countSteps(slide: SlideSpec | undefined): number {
 export function findRevealStep(nodeId: string, slide: SlideSpec, nodes: DiagramNodeSpec[]): number {
   const parentOf = new Map(nodes.map((n) => [n.id, n.parentId]));
   for (let id: string | undefined = nodeId; id; id = parentOf.get(id)) {
-    const step = (slide.steps ?? []).findIndex((s) => s.show.includes(id!));
+    const step = (slide.steps ?? []).findIndex((s) => s.show?.includes(id!));
     if (step >= 0) return step;
   }
   return 0;
 }
 
 /**
- * Splits a slide's targets into cards shown now and cards still to come.
+ * Splits a slide into cards shown now, and cards and edges still to come.
  *
  * @param slide - Active slide.
  * @param step - Zero-based active step.
  * @param nodes - All node specifications in the diagram.
- * @returns Shown and not-yet-revealed node IDs.
+ * @param edges - All edge specifications in the diagram.
+ * @returns Shown and not-yet-revealed node IDs, and not-yet-revealed edge IDs.
  */
 export function splitByReveal(
   slide: SlideSpec,
   step: number,
-  nodes: DiagramNodeSpec[]
-): { shown: Set<string>; upcoming: Set<string> } {
+  nodes: DiagramNodeSpec[],
+  edges: DiagramEdgeSpec[]
+): { shown: Set<string>; upcoming: Set<string>; upcomingEdges: Set<string> } {
   const shown = new Set<string>();
   const upcoming = new Set<string>();
   for (const id of expandTargetIds(slide.targetIds, nodes)) {
     (findRevealStep(id, slide, nodes) <= step ? shown : upcoming).add(id);
   }
-  return { shown, upcoming };
+  const waiting = new Set((slide.steps ?? []).slice(step + 1).flatMap((s) => s.showEdges ?? []));
+  const upcomingEdges = new Set(
+    edges.filter((e) => waiting.has(e.id) || upcoming.has(e.source) || upcoming.has(e.target)).map((e) => e.id)
+  );
+  return { shown, upcoming, upcomingEdges };
 }
 
 /**
