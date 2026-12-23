@@ -90,12 +90,13 @@ Support step-by-step walkthroughs inside the single-file viewer on `main` as an 
 
 ### Selected approach
 
-Use local Playwright (Apache-2.0) in [090-tests/030-visual-verify.mjs](../090-tests/030-visual-verify.mjs) as the sole runtime verifier and PNG snapshot generator. Open `dist/index.html` over `file://`, abort and fail on any non-`file://` request, assert zero console errors, overlaps, truncations, or `textCard` overflow, exercise interactive controls and Slide View, and write snapshots to `.verify-artifacts/`. Exclude `html-to-image`, in-app export/share buttons, and browser-side PDF generation from `dist/index.html`. See [090-tests/README.md](../090-tests/README.md) for the complete check matrix.
+Use local Playwright (Apache-2.0) in [090-tests/030-visual-verify.mjs](../090-tests/030-visual-verify.mjs) as the sole runtime verifier and PNG snapshot generator. Open `dist/index.html` over `file://`, abort and fail on any non-`file://` request, assert zero console errors, overlaps, truncations, or `textCard` overflow, exercise interactive controls and Slide View, and write snapshots to `.verify-artifacts/`. Exclude `html-to-image`, in-app export/share buttons, and browser-side PDF generation from `dist/index.html`. Keep Playwright a development dependency that never enters `dist/index.html`. Install its matching Chromium with `npm run setup:browser`, launch it only through [040-scripts/030-browser.mjs](../040-scripts/030-browser.mjs), and warn when an older cached browser runs instead. Run the same `npm run verify` command in GitHub Actions on every push. See [090-tests/README.md](../090-tests/README.md) for the complete check matrix.
 
 ### Rejected approaches
 
 - `html-to-image`: Produces blank tainted-canvas outputs over `file://`, clips SVG overflow, and drops markers or animations.
 - `In-app export, share, or PDF buttons`: Adds UI surface and browser edge cases outside the local authoring workflow.
+- `Browser binaries committed to the repository`: Adds more than 100 MB that goes stale with every Playwright update.
 - `Dev-server-only testing`: Masks bundling and CORS bugs that appear only when opening `dist/index.html` via `file://`.
 
 ### Revisit when

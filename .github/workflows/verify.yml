@@ -1,0 +1,25 @@
+# Runs the documented verification command on a clean machine, so a pass never
+# depends on one contributor's cached browser or local files.
+name: verify
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Linux runners also need the system libraries that --with-deps installs.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run verify
