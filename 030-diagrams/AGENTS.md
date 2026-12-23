@@ -19,9 +19,27 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `030-diagrams/`.
   - Expect `npm run check:navigation` to skip the scenarios that need it and name them in its output.
   - Do not run `npm run capture:docs`. That script needs every bundled sample.
 
+## Choose the Outcome
+
+Decide what to build from the user's own words before you write any JSON. Users describe a goal and rarely name a feature.
+
+| The user says something like | Build | JSON to write |
+| :--- | :--- | :--- |
+| "draw", "map", "document", "reference", "how it fits together" | **Diagram** | No `slides` |
+| "a diagram I can also present", "for the wiki and the meeting" | **Diagram plus deck** | `slides`, and leave out `initialView` |
+| "present", "slides", "deck", "walk them through" | **Deck** | `slides` and `"initialView": "slides"` |
+| "one piece at a time", "build it up", "step by step", "don't show it all at once" | **Revealing deck** | A deck whose slides use [`steps`](#reveal-steps) |
+| "click for detail", "zoom into", "start simple, then go deeper" | **Linked diagrams** | One file per level, joined by [`opensDiagram`](#links-between-diagrams) |
+
+- **Default:** Without a hint, build a **Diagram** and offer a deck in your closing message. Edit this line to change the default for your repository.
+- **Decide, then say so:** State the choice and the reason in one line before you build. For example: "Building a revealing deck, because you said 'one piece at a time'."
+- **Ask only when it matters:** Ask one question when the words fit two outcomes that look clearly different. Otherwise decide, because the user can redirect you after your one-line statement.
+- **Combine outcomes:** A request can need several rows. "Present it step by step and let people click into payments" needs a revealing deck plus a linked diagram.
+- **Follow the strongest words:** An explicit request, such as "no slides", overrides every row.
+
 ## Deterministic Authoring Workflow
 
-Follow these five steps in order for every new or edited diagram:
+Choose the outcome above, then follow these five steps in order for every new or edited diagram:
 
 1. Create or edit `030-diagrams/<NNN>-<kebab-name>.json` (increments of ten; `id` must match the filename stem, pattern `^[0-9]{3}-[a-z0-9]+(-[a-z0-9]+)*$`).
 2. Add or update the diagram's one-line entry in [README.md](README.md).

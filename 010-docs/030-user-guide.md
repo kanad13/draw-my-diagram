@@ -19,7 +19,29 @@ Build the viewer once on a fresh clone, then open the single HTML file in any mo
 
 ![Ticket Management & Escalation diagram in DrawMyDiagram](010-assets/010-ticket-management.png)
 
-## 2. Create and Update Diagrams with an AI Agent
+## 2. Choose Your Outcome
+
+Tell your AI agent what you want in your own words. You never need to name a feature or a file format. The agent picks an outcome from your words and states the choice in one line before it builds.
+
+| Outcome | What to say | What you get | How to use it | Sample to try |
+| :--- | :--- | :--- | :--- | :--- |
+| **Diagram** | *"Draw how our order system fits together."* | One interactive canvas | Pan, zoom, search, and select cards | Multi-Cloud Active-Passive Deployment |
+| **Diagram plus deck** | *"Draw our order system. I also want to present it."* | A canvas that opens in full, with slides ready | Select **Present Slides** | Any deck sample, after you select **Overview** |
+| **Deck** | *"Make slides that walk the team through the outage."* | A presentation that opens on slide 1 | Press **Next** or `ArrowRight` | Incident Walkthrough Deck |
+| **Revealing deck** | *"Explain the outage one piece at a time."* | Slides that show cards step by step | Press **Next** to reveal, **Prev** to undo | Incident Walkthrough Deck, slide 2 |
+| **Linked diagrams** | *"Start simple, and let people click into payments for detail."* | A card that opens a second diagram | Select **Open**, then **Back to** | Ticket Management & Escalation, L3 SRE On-Call card |
+
+- **Combine outcomes:**
+  - Ask for several at once: *"Present checkout step by step, and let people click into payments."*
+- **Correct the choice:**
+  - Reply in plain words, such as *"no slides, just the diagram"*.
+- **Change the default:**
+  - Without a hint, the agent builds a diagram and offers a deck.
+  - Edit the **Default** line in [the authoring rules](../030-diagrams/AGENTS.md#choose-the-outcome) to change this for your repository.
+- **Learn by doing:**
+  - Open the viewer and follow the **Guided Tour**. It uses a reveal and a linked diagram.
+
+## 3. Create and Update Diagrams with an AI Agent
 
 You do not need to hand-edit JSON coordinates. Open this repository with your AI coding agent and describe the system or change in plain English.
 
@@ -29,9 +51,11 @@ You do not need to hand-edit JSON coordinates. Open this repository with your AI
   - Ask your agent to delete the samples after you add your first diagram. The [cleanup steps](../030-diagrams/AGENTS.md#starting-a-clean-user-workspace) cover the links to them.
   - Every build overwrites `dist/index.html` from `030-diagrams/`, so manual HTML deletion is optional.
 - **Example prompts:**
-  - Create a diagram: *"Add `060-incident-postmortem.json` showing alert detection, triage, root-cause writeup, an action-item schema, and a future timeline placeholder."*
+  - Create a diagram: *"Draw our incident process: alert detection, triage, root cause, an action-item table, and a timeline we plan to add later."*
   - Sync after a code change: *"Update `030-ticket-management` to add a P2 escalation warning on L2 Engineering and slow down the P1 animation."*
-  - Add a walkthrough deck: *"Add four `slides` stops to `040-multi-cloud-deployment` covering ingress, AWS primary, GCP standby, and future Azure DR."*
+  - Add a deck: *"Let me present the multi-cloud diagram in four slides: ingress, AWS primary, GCP standby, and future Azure DR."*
+  - Add a reveal: *"On the AWS slide, show one card at a time."*
+  - Add a link: *"Let people click the database card to see its replication setup."*
   - Lock a manual adjustment: *"Apply these coordinates from DevTools to `040-multi-cloud-deployment` and re-verify."*
 - **What happens behind the scenes:**
   - The agent edits `030-diagrams/<NNN>-<kebab-name>.json` using the rules in [../030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md) and [../030-diagrams/010-schema.json](../030-diagrams/010-schema.json).
@@ -40,7 +64,7 @@ You do not need to hand-edit JSON coordinates. Open this repository with your AI
   - The agent runs `npm run verify` to check structure, schema, unit tests, packaging, network isolation, and overlaps.
   - The agent opens the verification snapshot in `.verify-artifacts/` to check edge-label spacing and rebuilds `dist/index.html`.
 
-## 3. Present Walkthroughs with Slide View
+## 4. Present Walkthroughs with Slide View
 
 Slide View turns any diagram into a camera-guided presentation on the same canvas. You explain a system step by step without building a separate slide deck that goes stale.
 
@@ -65,7 +89,7 @@ Slide View turns any diagram into a camera-guided presentation on the same canva
 
 ![Incident Walkthrough Deck in Slide View](010-assets/050-slide-walkthrough.png)
 
-## 4. Explore and Inspect Diagrams
+## 5. Explore and Inspect Diagrams
 
 Cards stay compact so diagrams stay scannable. Supporting prose, runbooks, owners, and policy rules live one hover or click away.
 
@@ -126,7 +150,7 @@ Cards stay compact so diagrams stay scannable. Supporting prose, runbooks, owner
   - Follow the links to the creator's website and the source repository.
   - Click **Show licenses** to read the license text of every package inside the file.
 
-## 5. Adjust and Pin Layouts with DevTools
+## 6. Adjust and Pin Layouts with DevTools
 
 Drag any box to test a layout adjustment in the browser. Browser drags do not save to disk automatically because `dist/index.html` runs offline with no backend.
 
@@ -138,7 +162,7 @@ Drag any box to test a layout adjustment in the browser. Browser drags do not sa
 
 ![NodeSearch filtering and DevTools panel with Copy Positions](010-assets/040-devtools-and-search.png)
 
-## 6. Visual Building Blocks
+## 7. Visual Building Blocks
 
 DrawMyDiagram uses clean typography, borders, and six semantic tones—with zero icon packs—so every diagram reads uniformly across sessions.
 
@@ -152,7 +176,7 @@ DrawMyDiagram uses clean typography, borders, and six semantic tones—with zero
 | **Handles (Base, Labeled, Button)** | Connection ports on card sides. Labeled ports name branches (`ok` / `breach`); button ports open interactive notes when clicked. |
 | **Edges (Standard, Animated, Button, Node Data)** | Lines connecting cards. Standard lines show static links; animated lines mark live flow; button lines expose policy details; node-data lines surface endpoint metrics. |
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 Check these fixes when a diagram looks off or a browser restricts `file://` behavior.
 
