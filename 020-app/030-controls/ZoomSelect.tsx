@@ -10,6 +10,9 @@ import { useInteraction } from '../interactionContext';
 
 const PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
+/**
+ * Renders the zoom presets. Must sit inside a React Flow provider.
+ */
 export function ZoomSelect() {
   const { zoom } = useViewport();
   const { zoomTo, fitView } = useReactFlow();

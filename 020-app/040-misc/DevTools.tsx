@@ -9,6 +9,11 @@ import { useState } from 'react';
 import { useNodes, useViewport } from '@xyflow/react';
 import type { AppNode } from '../010-nodes/BaseCardNode';
 
+/**
+ * Renders the inspector panel. Must sit inside a React Flow provider.
+ *
+ * @param props.onClose - Hides the panel.
+ */
 export function DevTools({ onClose }: { onClose: () => void }) {
   const viewport = useViewport();
   const nodes = useNodes<AppNode>();

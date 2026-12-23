@@ -8,6 +8,9 @@
 import { useReactFlow, useViewport } from '@xyflow/react';
 import { useInteraction } from '../interactionContext';
 
+/**
+ * Renders the zoom slider and step buttons. Must sit inside a React Flow provider.
+ */
 export function ZoomSlider() {
   const { zoom } = useViewport();
   const { zoomTo } = useReactFlow();

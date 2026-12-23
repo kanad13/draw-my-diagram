@@ -25,6 +25,12 @@ function getSidePadPx(handles: AppNode['data']['handles'], side: 'left' | 'right
   return Math.max(56, Math.round(maxLen * 6.6 + 28));
 }
 
+/**
+ * Renders one card of plain-text bullets.
+ *
+ * @param props.data - Node specification whose `items` become bullets.
+ * @param props.selected - Whether the reader selected this card.
+ */
 export function TextCardNode({ data, selected }: NodeProps<AppNode>) {
   const [hovered, setHovered] = useState(false);
   const toneStyle = getToneStyle(data.tone);

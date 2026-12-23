@@ -11,6 +11,11 @@ import { useReactFlow } from '@xyflow/react';
 import type { DiagramNodeSpec } from '../types';
 import { buildNodeDetail, useInteraction } from '../interactionContext';
 
+/**
+ * Renders the search box and its list of matches.
+ *
+ * @param props.nodes - Nodes of the active diagram; other diagrams are not searched.
+ */
 export function NodeSearch({ nodes }: { nodes: DiagramNodeSpec[] }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);

@@ -18,6 +18,12 @@ const LABEL_POS_CLASSES: Record<LabelPosition, string> = {
   'bottom-right': 'right-2.5 bottom-2',
 };
 
+/**
+ * Renders the frame and corner label behind a set of cards.
+ *
+ * @param props.data - Node specification of the group; React Flow draws the children itself.
+ * @param props.selected - Whether the reader selected this group.
+ */
 export function LabeledGroupNode({ data, selected }: NodeProps<AppNode>) {
   const toneStyle = getToneStyle(data.tone);
   const labelPos = data.labelPosition ?? 'top-left';
