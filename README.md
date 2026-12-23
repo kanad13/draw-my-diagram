@@ -149,6 +149,6 @@ Directories `050-` through `080-` remain reserved for future expansion.
 
 ## Creator and License
 
-[Kunal Pathak](https://www.kunal-pathak.com) created DrawMyDiagram. The code uses the [MIT license](LICENSE), so you can use, change, and share it if you keep the copyright notice.
+[Kunal Pathak](https://www.kunal-pathak.com) created DrawMyDiagram and publishes the source at [github.com/kanad13/draw-my-diagram](https://github.com/kanad13/draw-my-diagram). The code uses the [MIT license](LICENSE), so you can use, change, and share it if you keep the copyright notice.
 
 Each built HTML file and diagram JSON file credits the tool. That credit does not claim authorship of your diagrams. Click **i** in the bottom-left bar to see the credit, source link, version, and license texts.

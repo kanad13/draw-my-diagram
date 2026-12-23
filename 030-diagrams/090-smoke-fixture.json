@@ -143,6 +143,23 @@
       },
       "width": 224,
       "height": 92
+    },
+    {
+      "id": "fixture-notes",
+      "kind": "textCard",
+      "title": "Fixture Notes",
+      "tag": "TEXT",
+      "tone": "neutral",
+      "items": [
+        "Covers the text card kind.",
+        "Keeps one of every node kind in this file."
+      ],
+      "position": {
+        "x": 321,
+        "y": 401
+      },
+      "width": 380,
+      "height": 142
     }
   ],
   "edges": [

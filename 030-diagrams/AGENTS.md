@@ -8,7 +8,7 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `030-diagrams/`.
 
 ## Starting a Clean User Workspace
 
-- Every diagram file here is a **bundled sample**. [README.md](README.md) lists them. The viewer opens the file with the lowest number first. `090-smoke-fixture.json` also serves as the compact reference that uses every primitive.
+- [README.md](README.md) marks each **bundled sample** that ships with this repository. Index your own diagrams there without that label. The viewer opens the file with the lowest number first. `090-smoke-fixture.json` also serves as the compact reference that uses every primitive.
 - `dist/index.html` is gitignored and rebuilt from scratch from `030-diagrams/*.json` on every `npm run build` or `npm run verify`. Deleting `dist/` manually is safe but not required.
 - When a user clones this repository to author their own project's diagrams, confirm whether they want to:
   1. Create a new Git branch first so `main` stays clean for upstream updates.
@@ -31,6 +31,7 @@ Decide what to build from the user's own words before you write any JSON. Users 
 | "one piece at a time", "build it up", "step by step", "don't show it all at once" | **Revealing deck** | A deck whose slides use [`steps`](#reveal-steps) |
 | "click for detail", "zoom into", "start simple, then go deeper" | **Linked diagrams** | One file per level, joined by [`opensDiagram`](#links-between-diagrams) |
 
+- **Do not add extras:** Use `steps` or `opensDiagram` only when the user's words ask for them. An ordinary deck shows each slide complete.
 - **Default:** Without a hint, build a **Diagram** and offer a deck in your closing message. Edit this line to change the default for your repository.
 - **Decide, then say so:** State the choice and the reason in one line before you build. For example: "Building a revealing deck, because you said 'one piece at a time'."
 - **Ask only when it matters:** Ask one question when the words fit two outcomes that look clearly different. Otherwise decide, because the user can redirect you after your one-line statement.
@@ -139,9 +140,10 @@ Add `steps` to a slide to build its picture one part at a time:
 - **List each node once:** Revealed nodes stay visible, so each step names only the nodes it adds.
 - **Targets first:** Every node in `show` must also be in the slide's `targetIds`, directly or through a targeted group.
 - **Lines follow cards:** An edge appears when both of its nodes are visible. Never list edge IDs.
-- **Groups:** Listing a `labeledGroup` reveals its cards too. To show an empty frame first, list the group in an early step and its cards in later steps.
+- **Groups:** Listing a `labeledGroup` reveals its cards too. Never list a card in an earlier step than its group. To show an empty frame first, list the group in an early step and its cards in later steps.
 - **Captions:** A step caption replaces the slide caption during that step.
 - **Size:** Target about 6 nodes or fewer per slide, because the camera frames all targets from the first step.
+- **Shape:** Keep a single row to 3 or 4 cards. A longer row shrinks the text, so pin the cards in two rows or split the slide.
 
 [050-incident-walkthrough.json](050-incident-walkthrough.json) uses `steps` on its second slide.
 
@@ -201,8 +203,46 @@ Each entry in `handles` is an object:
 
 ### Handle ID Matching (Strict)
 
-- Every `sourceHandle` on an edge must match a `source` handle `id` on the source node (or `<field.name>-out` for a `databaseSchema` field with `handle: "source"` or `"both"`, or `"out"` if `handles` is omitted).
-- Every `targetHandle` on an edge must match a `target` handle `id` on the target node (or `<field.name>-in` for a `databaseSchema` field with `handle: "target"` or `"both"`, or `"in"` if `handles` is omitted).
+- Every `sourceHandle` on an edge must match a `source` handle `id` on the source node (or `<field.name>-out` for a `databaseSchema` field with `handle: "source"` or `"both"`, or the default `"out"` described above).
+- Every `targetHandle` on an edge must match a `target` handle `id` on the target node (or `<field.name>-in` for a `databaseSchema` field with `handle: "target"` or `"both"`, or the default `"in"` described above).
+
+### Replies and Return Paths
+
+An `LR` line that runs back to an earlier card starts on the right and crosses other lines. Give each reply its own ports on the bottom of both cards:
+
+```json
+{
+  "nodes": [
+    {
+      "id": "shop",
+      "kind": "baseCard",
+      "title": "Shop",
+      "handles": [
+        { "id": "out", "type": "source", "position": "right" },
+        { "id": "reply-in", "type": "target", "position": "bottom" }
+      ]
+    },
+    {
+      "id": "bank",
+      "kind": "baseCard",
+      "title": "Bank",
+      "handles": [
+        { "id": "in", "type": "target", "position": "left" },
+        { "id": "reply-out", "type": "source", "position": "bottom" }
+      ]
+    }
+  ],
+  "edges": [
+    { "id": "ask", "source": "shop", "sourceHandle": "out", "target": "bank", "targetHandle": "in", "label": "charge card" },
+    { "id": "reply", "source": "bank", "sourceHandle": "reply-out", "target": "shop", "targetHandle": "reply-in", "label": "approved", "dashed": true }
+  ]
+}
+```
+
+- **Order nodes as people read them:** The layout keeps the first node in `nodes` first when a reply forms a loop.
+- **List every port you use:** `handles` replaces the default `in` and `out` ports.
+- **Use `"left"` and `"right"` in `TB` diagrams** for replies instead of `"bottom"`.
+- **One line per pair of ports:** The schema check rejects a second edge between the same two ports, because one line would hide the other.
 
 ## Edge Selection Matrix
 

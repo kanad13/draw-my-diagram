@@ -155,8 +155,8 @@ export function NodeAppendix({
 /**
  * Renders the button that opens a node's linked diagram.
  *
- * Sits on the bottom-right border, clear of the centered bottom appendix and
- * handle labels, so it needs no extra space in the offline layout.
+ * Sits mostly below the bottom-right border, clear of the subtitle
+ * and of the centered bottom appendix and handle labels, so it needs no extra space in the offline layout.
  *
  * @param props - Optional linked diagram ID and semantic tone.
  * @returns Link button, or `null` when the node has no bundled target.
@@ -177,7 +177,7 @@ export function NodeDiagramLink({ diagramId, tone = 'neutral' }: { diagramId?: s
         onOpenDiagram?.(diagramId);
       }}
       className={[
-        'nodrag nopan absolute -bottom-2.5 right-3 z-10 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-xs transition-colors',
+        'nodrag nopan absolute -bottom-3.5 right-3 z-10 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-xs transition-colors',
         'hover:bg-slate-900 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:bg-slate-100 dark:hover:text-slate-900',
         toneStyle.border,
         toneStyle.bg,

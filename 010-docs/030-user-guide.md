@@ -177,7 +177,8 @@ Drag any box to test a layout adjustment in the browser. Browser drags do not sa
   - Click **DevTools** in the top bar to open the viewport and node-coordinates table.
   - Click **Copy Positions** inside `DevTools` to generate JSON with `"pinned": true`.
   - Copy from the automatic selectable text box if your browser blocks clipboard access on `file://`.
-  - Paste that JSON into your diagram file to lock those positions across future layout runs.
+  - Paste that JSON to your agent and ask it to apply the positions. To edit by hand, copy `position` and `pinned` into the node with the same `id`.
+  - Later layout runs keep every pinned position.
 
 ![NodeSearch filtering and DevTools panel with Copy Positions](010-assets/040-devtools-and-search.png)
 

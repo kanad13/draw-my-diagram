@@ -431,7 +431,7 @@ async function main() {
           const rb = geom.boxMap[b.id];
           if (!ra || !rb) continue;
           if (rectsOverlap(ra, rb)) {
-            diagramErrors.push(`${doc.id}: sibling overlap between "${a.id}" and "${b.id}"`);
+            diagramErrors.push(`${doc.id}: sibling overlap between "${a.id}" and "${b.id}"; move one farther away if it is pinned, then run npm run layout`);
           }
         }
       }
