@@ -1,0 +1,598 @@
+{
+  "id": "020-photosynthesis",
+  "madeWith": {
+    "tool": "DrawMyDiagram",
+    "creator": "Kunal Pathak",
+    "website": "https://www.kunal-pathak.com",
+    "repository": "https://github.com/kanad13/draw-my-diagram"
+  },
+  "title": "Photosynthesis",
+  "subtitle": "How a leaf turns light, water, and air into sugar",
+  "direction": "LR",
+  "slides": [
+    {
+      "id": "capture-light",
+      "title": "Stage 1: Capture Light",
+      "targetIds": [
+        "sunlight",
+        "water",
+        "light-reactions",
+        "oxygen"
+      ],
+      "caption": "Light splits water, releases oxygen, and charges two energy carriers: ATP and NADPH."
+    },
+    {
+      "id": "build-sugar",
+      "title": "Stage 2: Build Sugar",
+      "targetIds": [
+        "atp-synthase",
+        "photosystem-i",
+        "carbon-dioxide",
+        "calvin-cycle",
+        "sugar"
+      ],
+      "caption": "The Calvin cycle spends ATP and NADPH to turn carbon dioxide into sugar."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "sunlight",
+      "kind": "baseCard",
+      "title": "Sunlight",
+      "subtitle": "Absorbed by green chlorophyll",
+      "tag": "INPUT",
+      "tone": "amber",
+      "details": "Chlorophyll absorbs mostly red and blue light and reflects more green light, so leaves look green.",
+      "handles": [
+        {
+          "id": "to-psii",
+          "type": "source",
+          "position": "left"
+        },
+        {
+          "id": "to-psi",
+          "type": "source",
+          "position": "right"
+        }
+      ],
+      "position": {
+        "x": 890,
+        "y": 40
+      },
+      "pinned": true,
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "water",
+      "kind": "baseCard",
+      "title": "Water",
+      "subtitle": "Roots supply it from the soil",
+      "tag": "INPUT",
+      "tone": "blue",
+      "details": "Water travels from the roots to the leaves through thin tubes called xylem.",
+      "handles": [
+        {
+          "id": "out",
+          "type": "source",
+          "position": "right"
+        }
+      ],
+      "position": {
+        "x": 40,
+        "y": 312
+      },
+      "pinned": true,
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "oxygen",
+      "kind": "baseCard",
+      "title": "Oxygen",
+      "subtitle": "Leaves through pores in the leaf",
+      "tag": "OUTPUT",
+      "tone": "emerald",
+      "details": "Oxygen is a byproduct of splitting water. It does not come from carbon dioxide.",
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "right"
+        }
+      ],
+      "position": {
+        "x": 40,
+        "y": 520
+      },
+      "pinned": true,
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "light-reactions",
+      "kind": "labeledGroup",
+      "title": "Light Reactions",
+      "tag": "THYLAKOID",
+      "tone": "amber",
+      "details": "These steps run in the thylakoid membranes, which are stacked discs inside the chloroplast. They need light.",
+      "labelPosition": "bottom-left",
+      "position": {
+        "x": 440,
+        "y": 232
+      },
+      "width": 1220,
+      "height": 440,
+      "pinned": true
+    },
+    {
+      "id": "photosystem-ii",
+      "kind": "baseCard",
+      "title": "Photosystem II",
+      "subtitle": "Splits water with light energy",
+      "tag": "STEP 1",
+      "tone": "amber",
+      "details": "Light excites electrons in chlorophyll. Splitting water replaces those electrons and releases oxygen and hydrogen ions (protons).",
+      "handles": [
+        {
+          "id": "light-in",
+          "type": "target",
+          "position": "top"
+        },
+        {
+          "id": "water-in",
+          "type": "target",
+          "position": "left"
+        },
+        {
+          "id": "electrons",
+          "type": "source",
+          "position": "right"
+        },
+        {
+          "id": "oxygen-out",
+          "type": "source",
+          "position": "bottom"
+        }
+      ],
+      "position": {
+        "x": 40,
+        "y": 80
+      },
+      "pinned": true,
+      "parentId": "light-reactions",
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "electron-transport",
+      "kind": "baseCard",
+      "title": "Electron Transport",
+      "subtitle": "Pumps protons across the membrane",
+      "tag": "STEP 2",
+      "tone": "amber",
+      "details": "Electrons pass along a chain of proteins. The energy that they lose pumps protons into the thylakoid.",
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left"
+        },
+        {
+          "id": "out",
+          "type": "source",
+          "position": "right"
+        },
+        {
+          "id": "protons",
+          "type": "source",
+          "position": "bottom"
+        }
+      ],
+      "position": {
+        "x": 470,
+        "y": 80
+      },
+      "pinned": true,
+      "parentId": "light-reactions",
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "photosystem-i",
+      "kind": "baseCard",
+      "title": "Photosystem I",
+      "subtitle": "Recharges electrons with light",
+      "tag": "STEP 3",
+      "tone": "amber",
+      "details": "A second absorption of light raises the electrons again. An enzyme then uses them to turn NADP⁺ into NADPH.",
+      "handles": [
+        {
+          "id": "light-in",
+          "type": "target",
+          "position": "top"
+        },
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left"
+        },
+        {
+          "id": "nadph",
+          "type": "source",
+          "position": "bottom"
+        }
+      ],
+      "position": {
+        "x": 900,
+        "y": 80
+      },
+      "pinned": true,
+      "parentId": "light-reactions",
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "atp-synthase",
+      "kind": "baseCard",
+      "title": "ATP Synthase",
+      "subtitle": "Makes ATP as protons flow back",
+      "tag": "STEP 4",
+      "tone": "amber",
+      "details": "Protons flow back through this enzyme like water through a turbine. The flow drives the production of ATP, an energy carrier.",
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "top"
+        },
+        {
+          "id": "atp",
+          "type": "source",
+          "position": "bottom"
+        }
+      ],
+      "position": {
+        "x": 470,
+        "y": 290
+      },
+      "pinned": true,
+      "parentId": "light-reactions",
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "carbon-dioxide",
+      "kind": "baseCard",
+      "title": "Carbon Dioxide",
+      "subtitle": "Enters through pores in the leaf",
+      "tag": "INPUT",
+      "tone": "neutral",
+      "details": "Carbon dioxide enters through pores called stomata. It supplies the carbon in the sugar.",
+      "handles": [
+        {
+          "id": "out",
+          "type": "source",
+          "position": "right"
+        }
+      ],
+      "position": {
+        "x": 40,
+        "y": 850
+      },
+      "pinned": true,
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "calvin-cycle",
+      "kind": "labeledGroup",
+      "title": "Calvin Cycle",
+      "tag": "STROMA",
+      "tone": "emerald",
+      "details": "These steps run in the stroma, the fluid around the thylakoids. They do not use light directly, but they need the ATP and NADPH that light produces.",
+      "labelPosition": "top-left",
+      "position": {
+        "x": 440,
+        "y": 770
+      },
+      "width": 1040,
+      "height": 440,
+      "pinned": true
+    },
+    {
+      "id": "fixation",
+      "kind": "baseCard",
+      "title": "Fix Carbon",
+      "subtitle": "RuBisCO joins CO₂ to RuBP",
+      "tag": "STEP 5",
+      "tone": "emerald",
+      "details": "The enzyme RuBisCO attaches carbon dioxide to RuBP, a molecule with five carbon atoms. The product splits into two molecules of 3-PGA.",
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left"
+        },
+        {
+          "id": "out",
+          "type": "source",
+          "position": "right"
+        },
+        {
+          "id": "rubp-in",
+          "type": "target",
+          "position": "bottom"
+        }
+      ],
+      "position": {
+        "x": 40,
+        "y": 80
+      },
+      "pinned": true,
+      "parentId": "calvin-cycle",
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "reduction",
+      "kind": "baseCard",
+      "title": "Make G3P",
+      "subtitle": "Spends ATP and NADPH",
+      "tag": "STEP 6",
+      "tone": "emerald",
+      "details": "ATP and NADPH turn 3-PGA into G3P, a sugar with three carbon atoms. The used carriers, ADP and NADP⁺, return to the light reactions.",
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left"
+        },
+        {
+          "id": "atp-in",
+          "type": "target",
+          "position": "top"
+        },
+        {
+          "id": "nadph-in",
+          "type": "target",
+          "position": "top"
+        },
+        {
+          "id": "out",
+          "type": "source",
+          "position": "right"
+        },
+        {
+          "id": "recycle",
+          "type": "source",
+          "position": "bottom"
+        }
+      ],
+      "position": {
+        "x": 690,
+        "y": 80
+      },
+      "pinned": true,
+      "parentId": "calvin-cycle",
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "regeneration",
+      "kind": "baseCard",
+      "title": "Rebuild RuBP",
+      "subtitle": "Prepares the next turn",
+      "tag": "STEP 7",
+      "tone": "emerald",
+      "details": "Most G3P stays in the cycle. More ATP turns it back into RuBP, so the cycle can accept carbon dioxide again.",
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "right"
+        },
+        {
+          "id": "out",
+          "type": "source",
+          "position": "left"
+        }
+      ],
+      "position": {
+        "x": 365,
+        "y": 290
+      },
+      "pinned": true,
+      "parentId": "calvin-cycle",
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "sugar",
+      "kind": "baseCard",
+      "title": "Sugar",
+      "subtitle": "G3P becomes glucose and starch",
+      "tag": "OUTPUT",
+      "tone": "emerald",
+      "details": [
+        "Three turns of the cycle fix enough carbon to export one G3P.",
+        "The plant builds glucose, sucrose, starch, and cellulose from G3P."
+      ],
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left"
+        }
+      ],
+      "position": {
+        "x": 1660,
+        "y": 850
+      },
+      "pinned": true,
+      "width": 240,
+      "height": 94
+    }
+  ],
+  "edges": [
+    {
+      "id": "light-psii",
+      "source": "sunlight",
+      "sourceHandle": "to-psii",
+      "target": "photosystem-ii",
+      "targetHandle": "light-in",
+      "kind": "animatedSvg",
+      "label": "light",
+      "tone": "amber",
+      "details": "Light starts the flow of electrons.",
+      "durationSec": 1.8
+    },
+    {
+      "id": "light-psi",
+      "source": "sunlight",
+      "sourceHandle": "to-psi",
+      "target": "photosystem-i",
+      "targetHandle": "light-in",
+      "kind": "animatedSvg",
+      "label": "light",
+      "tone": "amber",
+      "details": "Photosystem I absorbs light of its own.",
+      "durationSec": 1.8
+    },
+    {
+      "id": "water-in",
+      "source": "water",
+      "sourceHandle": "out",
+      "target": "photosystem-ii",
+      "targetHandle": "water-in",
+      "kind": "standard",
+      "label": "H₂O",
+      "tone": "blue",
+      "details": "Water supplies electrons and protons."
+    },
+    {
+      "id": "oxygen-out",
+      "source": "photosystem-ii",
+      "sourceHandle": "oxygen-out",
+      "target": "oxygen",
+      "targetHandle": "in",
+      "kind": "standard",
+      "label": "O₂",
+      "tone": "emerald",
+      "details": "Splitting two water molecules releases one oxygen molecule."
+    },
+    {
+      "id": "electrons-1",
+      "source": "photosystem-ii",
+      "sourceHandle": "electrons",
+      "target": "electron-transport",
+      "targetHandle": "in",
+      "kind": "animatedSvg",
+      "label": "electrons",
+      "tone": "amber",
+      "details": "Excited electrons leave photosystem II.",
+      "durationSec": 2
+    },
+    {
+      "id": "electrons-2",
+      "source": "electron-transport",
+      "sourceHandle": "out",
+      "target": "photosystem-i",
+      "targetHandle": "in",
+      "kind": "animatedSvg",
+      "label": "electrons",
+      "tone": "amber",
+      "details": "Electrons arrive with less energy than they had at the start.",
+      "durationSec": 2
+    },
+    {
+      "id": "proton-flow",
+      "source": "electron-transport",
+      "sourceHandle": "protons",
+      "target": "atp-synthase",
+      "targetHandle": "in",
+      "kind": "standard",
+      "label": "protons",
+      "tone": "amber",
+      "details": "The higher concentration of protons inside the thylakoid stores energy."
+    },
+    {
+      "id": "atp",
+      "source": "atp-synthase",
+      "sourceHandle": "atp",
+      "target": "reduction",
+      "targetHandle": "atp-in",
+      "kind": "standard",
+      "label": "ATP",
+      "tone": "violet",
+      "details": "ATP carries energy to the Calvin cycle."
+    },
+    {
+      "id": "nadph",
+      "source": "photosystem-i",
+      "sourceHandle": "nadph",
+      "target": "reduction",
+      "targetHandle": "nadph-in",
+      "kind": "standard",
+      "label": "NADPH",
+      "tone": "violet",
+      "details": "NADPH carries electrons with high energy to the Calvin cycle."
+    },
+    {
+      "id": "co2-in",
+      "source": "carbon-dioxide",
+      "sourceHandle": "out",
+      "target": "fixation",
+      "targetHandle": "in",
+      "kind": "standard",
+      "label": "CO₂",
+      "tone": "neutral",
+      "details": "Each turn of the cycle fixes one molecule of carbon dioxide."
+    },
+    {
+      "id": "pga",
+      "source": "fixation",
+      "sourceHandle": "out",
+      "target": "reduction",
+      "targetHandle": "in",
+      "kind": "standard",
+      "label": "3-PGA",
+      "tone": "emerald",
+      "details": "Each fixed carbon dioxide gives two molecules of 3-PGA."
+    },
+    {
+      "id": "g3p-recycle",
+      "source": "reduction",
+      "sourceHandle": "recycle",
+      "target": "regeneration",
+      "targetHandle": "in",
+      "kind": "standard",
+      "label": "most G3P",
+      "tone": "emerald",
+      "details": "Five of every six G3P molecules stay in the cycle."
+    },
+    {
+      "id": "rubp",
+      "source": "regeneration",
+      "sourceHandle": "out",
+      "target": "fixation",
+      "targetHandle": "rubp-in",
+      "kind": "standard",
+      "label": "RuBP",
+      "tone": "emerald",
+      "details": "RuBP closes the cycle."
+    },
+    {
+      "id": "sugar-out",
+      "source": "reduction",
+      "sourceHandle": "out",
+      "target": "sugar",
+      "targetHandle": "in",
+      "kind": "animatedSvg",
+      "label": "spare G3P",
+      "tone": "emerald",
+      "details": "One of every six G3P molecules leaves the cycle.",
+      "durationSec": 2.4
+    }
+  ]
+}

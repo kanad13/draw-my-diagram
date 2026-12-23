@@ -22,6 +22,7 @@
     "setup:browser": "playwright install chromium",
     "layout": "node 040-scripts/010-layout.mjs",
     "capture:docs": "node 040-scripts/020-capture-doc-assets.mjs",
+    "build:demo": "node 040-scripts/070-build-demo.mjs",
     "export:pdf": "npm run build && node 040-scripts/050-export-pdf.mjs",
     "build": "tsc --noEmit && vite build",
     "check:structure": "node 090-tests/010-structure-check.mjs",

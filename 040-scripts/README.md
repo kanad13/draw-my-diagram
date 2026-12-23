@@ -17,6 +17,7 @@ Read [AGENTS.md](AGENTS.md) before you change a script. The root [README.md](../
 - [040-credits.mjs](040-credits.mjs): Reads the creator credit from `package.json`.
 - [050-export-pdf.mjs](050-export-pdf.mjs): Prints one diagram or deck to `exports/<id>.pdf`.
 - [060-project-files.mjs](060-project-files.mjs): Shared paths, diagram list, and the check for an outdated build.
+- [070-build-demo.mjs](070-build-demo.mjs): Checks the diagrams in `050-demo/` and builds them into `exports/demo.html`.
 
 ## Navigation
 

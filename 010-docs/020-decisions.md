@@ -229,3 +229,21 @@ This file holds the fixed project context and the active architectural decision 
 ### Revisit when
 
 - Reviews spend time on formatting, or several people edit the same files regularly.
+
+---
+
+## ADR-100 - Separate demo page built from a temporary copy
+
+### Selected approach
+
+- Keep demo diagrams in [050-demo/](../050-demo/README.md), so `dist/index.html` never contains them.
+- Build `exports/demo.html` with [070-build-demo.mjs](../040-scripts/070-build-demo.mjs). The script copies the repository to a temporary folder, replaces the diagrams there, and runs the normal layout, checks, and build.
+
+### Rejected approaches
+
+- `Demo files in 030-diagrams/`: Adds them to the main page.
+- `Second mode in the viewer and the build`: Adds settings to every script and check for two sample files.
+
+### Revisit when
+
+- Users need several pages with different sets of diagrams.

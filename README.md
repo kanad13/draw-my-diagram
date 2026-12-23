@@ -85,6 +85,7 @@ flowchart LR
 | `npm run setup:browser` | Downloads the Chromium browser that the PDF export and the checks use. Run it once. |
 | `npm run verify` | Runs [every check](090-tests/README.md), including a new build. |
 | `npm run export:pdf -- <id>` | Builds the viewer and writes `exports/<id>.pdf`. |
+| `npm run build:demo` | Checks the diagrams in `050-demo/` and writes them to a separate page, `exports/demo.html`. |
 | `npm run capture:docs` | Takes the screenshots in the docs again. It needs a fresh build and every bundled sample. |
 
 The viewer uses React, React Flow (`@xyflow/react`), and Tailwind CSS. Vite bundles it into one file. `elkjs`, a graph layout library, runs only on your machine and never in the browser. Playwright, a browser automation tool, opens the built file and checks it.
@@ -113,9 +114,10 @@ The viewer uses React, React Flow (`@xyflow/react`), and Tailwind CSS. Vite bund
 | [020-app/](020-app/README.md) | The viewer |
 | [030-diagrams/](030-diagrams/README.md) | Diagram files, their schema, and the authoring rules |
 | [040-scripts/](040-scripts/README.md) | Layout, PDF export, and screenshot scripts |
+| [050-demo/](050-demo/README.md) | Water cycle and photosynthesis diagrams on a separate demo page |
 | [090-tests/](090-tests/README.md) | Every automated check |
 
-Folder numbers `050-` to `080-` are free for later use.
+Folder numbers `060-` to `080-` are free for later use.
 
 ## Creator and License
 

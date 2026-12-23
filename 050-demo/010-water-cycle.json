@@ -1,0 +1,472 @@
+{
+  "id": "010-water-cycle",
+  "madeWith": {
+    "tool": "DrawMyDiagram",
+    "creator": "Kunal Pathak",
+    "website": "https://www.kunal-pathak.com",
+    "repository": "https://github.com/kanad13/draw-my-diagram"
+  },
+  "title": "The Water Cycle",
+  "subtitle": "How the same water moves between sea, sky, and land",
+  "direction": "LR",
+  "slides": [
+    {
+      "id": "rise",
+      "title": "Water Rises",
+      "targetIds": [
+        "sun",
+        "ocean",
+        "vapor"
+      ],
+      "caption": "The sun heats the sea, and water rises into the air as an invisible gas."
+    },
+    {
+      "id": "fall",
+      "title": "Clouds Form and Rain Falls",
+      "targetIds": [
+        "atmosphere",
+        "plants",
+        "snow"
+      ],
+      "caption": "Vapor cools into clouds. Rain and snow bring the water down, and plants send some of it back up."
+    },
+    {
+      "id": "return",
+      "title": "Water Returns to the Sea",
+      "targetIds": [
+        "land",
+        "ocean"
+      ],
+      "caption": "Water runs over the land or soaks through it, and rivers carry it back to the sea."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "sun",
+      "kind": "baseCard",
+      "title": "Sun",
+      "subtitle": "Heat drives the whole cycle",
+      "tag": "ENERGY",
+      "tone": "amber",
+      "details": "The sun supplies the energy that turns liquid water into vapor. Gravity then pulls rain, rivers, and groundwater down again.",
+      "handles": [
+        {
+          "id": "heat",
+          "type": "source",
+          "position": "right"
+        }
+      ],
+      "position": {
+        "x": 40,
+        "y": 470
+      },
+      "pinned": true,
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "ocean",
+      "kind": "baseCard",
+      "title": "Ocean",
+      "subtitle": "Holds 96% of all water on Earth",
+      "tag": "STORE",
+      "tone": "blue",
+      "details": [
+        "The ocean is the largest store of water on Earth.",
+        "Evaporation from oceans, lakes, and rivers supplies nearly 90% of the moisture in the air. Salt stays behind in the sea."
+      ],
+      "handles": [
+        {
+          "id": "heat-in",
+          "type": "target",
+          "position": "left"
+        },
+        {
+          "id": "rise",
+          "type": "source",
+          "position": "top"
+        },
+        {
+          "id": "river-in",
+          "type": "target",
+          "position": "bottom"
+        }
+      ],
+      "position": {
+        "x": 480,
+        "y": 470
+      },
+      "pinned": true,
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "atmosphere",
+      "kind": "labeledGroup",
+      "title": "Atmosphere",
+      "tag": "SKY",
+      "tone": "violet",
+      "details": "Water stays in the air as vapor, tiny droplets, and ice crystals. Wind carries it from the sea to the land.",
+      "labelPosition": "top-left",
+      "position": {
+        "x": 440,
+        "y": 40
+      },
+      "width": 1300,
+      "height": 220,
+      "pinned": true
+    },
+    {
+      "id": "vapor",
+      "kind": "baseCard",
+      "title": "Water Vapor",
+      "subtitle": "Invisible gas mixed into the air",
+      "tag": "GAS",
+      "tone": "violet",
+      "details": [
+        "Water vapor is a gas that nobody can see.",
+        "Plants release most of the vapor that does not come from evaporation."
+      ],
+      "handles": [
+        {
+          "id": "sea-in",
+          "type": "target",
+          "position": "bottom"
+        },
+        {
+          "id": "plant-in",
+          "type": "target",
+          "position": "right"
+        },
+        {
+          "id": "cool",
+          "type": "source",
+          "position": "top"
+        }
+      ],
+      "position": {
+        "x": 40,
+        "y": 64
+      },
+      "pinned": true,
+      "parentId": "atmosphere",
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "clouds",
+      "kind": "baseCard",
+      "title": "Clouds",
+      "subtitle": "Tiny droplets and ice crystals",
+      "tag": "LIQUID + ICE",
+      "tone": "violet",
+      "details": [
+        "Air cools as it rises. The vapor then condenses into droplets on specks of dust, salt, or smoke.",
+        "Droplets join until they are heavy enough to fall. Rain also falls straight back into the ocean, which this diagram leaves out."
+      ],
+      "handles": [
+        {
+          "id": "vapor-in",
+          "type": "target",
+          "position": "left"
+        },
+        {
+          "id": "rain",
+          "type": "source",
+          "position": "bottom"
+        },
+        {
+          "id": "snowfall",
+          "type": "source",
+          "position": "right"
+        }
+      ],
+      "position": {
+        "x": 800,
+        "y": 64
+      },
+      "pinned": true,
+      "parentId": "atmosphere",
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "land",
+      "kind": "labeledGroup",
+      "title": "Land",
+      "tag": "GROUND",
+      "tone": "emerald",
+      "details": "Water can stay on land for days in a river, or for thousands of years in ice and deep groundwater.",
+      "labelPosition": "top-right",
+      "position": {
+        "x": 920,
+        "y": 380
+      },
+      "width": 1200,
+      "height": 470,
+      "pinned": true
+    },
+    {
+      "id": "plants",
+      "kind": "baseCard",
+      "title": "Soil and Plants",
+      "subtitle": "Roots drink water from the soil",
+      "tag": "STORE",
+      "tone": "emerald",
+      "details": "Roots take up water from the soil. Leaves release it as vapor through tiny pores. This release is called transpiration.",
+      "handles": [
+        {
+          "id": "rain-in",
+          "type": "target",
+          "position": "top"
+        },
+        {
+          "id": "breathe",
+          "type": "source",
+          "position": "left"
+        },
+        {
+          "id": "runoff",
+          "type": "source",
+          "position": "right"
+        },
+        {
+          "id": "soak",
+          "type": "source",
+          "position": "bottom"
+        }
+      ],
+      "position": {
+        "x": 320,
+        "y": 80
+      },
+      "pinned": true,
+      "parentId": "land",
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "snow",
+      "kind": "baseCard",
+      "title": "Snow and Ice",
+      "subtitle": "Stores water until it melts",
+      "tag": "STORE",
+      "tone": "blue",
+      "details": "Snow holds winter water and releases it in warm months. Glaciers and ice sheets can hold it for thousands of years.",
+      "handles": [
+        {
+          "id": "snow-in",
+          "type": "target",
+          "position": "top"
+        },
+        {
+          "id": "melt",
+          "type": "source",
+          "position": "bottom"
+        }
+      ],
+      "position": {
+        "x": 900,
+        "y": 80
+      },
+      "pinned": true,
+      "parentId": "land",
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "groundwater",
+      "kind": "baseCard",
+      "title": "Groundwater",
+      "subtitle": "Fills gaps in soil and rock",
+      "tag": "STORE",
+      "tone": "emerald",
+      "details": "Water that soaks deep enough fills the gaps in rock and sand. It moves slowly and feeds rivers from below. Some of it seeps directly into the ocean.",
+      "handles": [
+        {
+          "id": "soak-in",
+          "type": "target",
+          "position": "top"
+        },
+        {
+          "id": "seep",
+          "type": "source",
+          "position": "right"
+        }
+      ],
+      "position": {
+        "x": 320,
+        "y": 310
+      },
+      "pinned": true,
+      "parentId": "land",
+      "width": 240,
+      "height": 94
+    },
+    {
+      "id": "rivers",
+      "kind": "baseCard",
+      "title": "Rivers and Lakes",
+      "subtitle": "Collect water and carry it downhill",
+      "tag": "STORE",
+      "tone": "blue",
+      "details": "Rivers collect rain, melted snow, and groundwater. Some of that water evaporates on the way.",
+      "handles": [
+        {
+          "id": "runoff-in",
+          "type": "target",
+          "position": "top"
+        },
+        {
+          "id": "melt-in",
+          "type": "target",
+          "position": "right"
+        },
+        {
+          "id": "seep-in",
+          "type": "target",
+          "position": "left"
+        },
+        {
+          "id": "flow",
+          "type": "source",
+          "position": "bottom"
+        }
+      ],
+      "position": {
+        "x": 740,
+        "y": 310
+      },
+      "pinned": true,
+      "parentId": "land",
+      "width": 240,
+      "height": 94
+    }
+  ],
+  "edges": [
+    {
+      "id": "heat",
+      "source": "sun",
+      "sourceHandle": "heat",
+      "target": "ocean",
+      "targetHandle": "heat-in",
+      "kind": "standard",
+      "label": "heats",
+      "tone": "amber",
+      "details": "Sunlight warms the surface of the sea."
+    },
+    {
+      "id": "evaporation",
+      "source": "ocean",
+      "sourceHandle": "rise",
+      "target": "vapor",
+      "targetHandle": "sea-in",
+      "kind": "animatedSvg",
+      "label": "evaporation",
+      "tone": "blue",
+      "details": "Liquid water at the surface becomes vapor.",
+      "durationSec": 2.4
+    },
+    {
+      "id": "condensation",
+      "source": "vapor",
+      "sourceHandle": "cool",
+      "target": "clouds",
+      "targetHandle": "vapor-in",
+      "kind": "standard",
+      "label": "condensation",
+      "tone": "violet",
+      "details": "Vapor cools and turns back into liquid droplets or ice."
+    },
+    {
+      "id": "rain",
+      "source": "clouds",
+      "sourceHandle": "rain",
+      "target": "plants",
+      "targetHandle": "rain-in",
+      "kind": "animatedSvg",
+      "label": "rain",
+      "tone": "blue",
+      "details": "Rain wets the soil and feeds plants.",
+      "durationSec": 1.8
+    },
+    {
+      "id": "snowfall",
+      "source": "clouds",
+      "sourceHandle": "snowfall",
+      "target": "snow",
+      "targetHandle": "snow-in",
+      "kind": "standard",
+      "label": "snow",
+      "tone": "blue",
+      "details": "In cold air, water falls as snow."
+    },
+    {
+      "id": "transpiration",
+      "source": "plants",
+      "sourceHandle": "breathe",
+      "target": "vapor",
+      "targetHandle": "plant-in",
+      "kind": "standard",
+      "label": "transpiration",
+      "tone": "emerald",
+      "details": "Leaves release water vapor through tiny pores."
+    },
+    {
+      "id": "runoff",
+      "source": "plants",
+      "sourceHandle": "runoff",
+      "target": "rivers",
+      "targetHandle": "runoff-in",
+      "kind": "standard",
+      "label": "runoff",
+      "tone": "blue",
+      "details": "Water that the soil cannot absorb flows over the surface."
+    },
+    {
+      "id": "infiltration",
+      "source": "plants",
+      "sourceHandle": "soak",
+      "target": "groundwater",
+      "targetHandle": "soak-in",
+      "kind": "standard",
+      "label": "soaks in",
+      "tone": "emerald",
+      "details": "Water sinks through the soil. This step is called infiltration."
+    },
+    {
+      "id": "melt",
+      "source": "snow",
+      "sourceHandle": "melt",
+      "target": "rivers",
+      "targetHandle": "melt-in",
+      "kind": "standard",
+      "label": "melts",
+      "tone": "blue",
+      "details": "Warm weather turns snow and ice into streams."
+    },
+    {
+      "id": "seepage",
+      "source": "groundwater",
+      "sourceHandle": "seep",
+      "target": "rivers",
+      "targetHandle": "seep-in",
+      "kind": "standard",
+      "label": "seeps out",
+      "tone": "emerald",
+      "details": "Groundwater reaches rivers through their beds and banks, even in dry weather."
+    },
+    {
+      "id": "river-flow",
+      "source": "rivers",
+      "sourceHandle": "flow",
+      "target": "ocean",
+      "targetHandle": "river-in",
+      "kind": "animatedSvg",
+      "label": "flows to the sea",
+      "tone": "blue",
+      "details": "Rivers return the water to the ocean, and the cycle starts again.",
+      "durationSec": 3.6
+    }
+  ]
+}
