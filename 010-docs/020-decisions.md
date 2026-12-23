@@ -3,7 +3,7 @@
 ## Project Context
 
 - **Locality:** Diagram data stays on the local machine. The delivered HTML makes zero external network requests.
-- **Licensing:** Every runtime and development dependency uses a free, open-source license (MIT, Apache-2.0, ISC, or EPL-2.0). Commercial-restricted tools stay excluded.
+- **Licensing:** DrawMyDiagram uses the [MIT license](../LICENSE). Every package inside `dist/index.html` uses MIT, ISC, or BSD-3-Clause. Build and test tools also use free licenses, such as Apache-2.0, EPL-2.0, and MPL-2.0. Commercial-restricted tools stay excluded.
 - **Delivery:** One self-contained offline file (`dist/index.html`) bundles all diagrams behind a switcher dropdown and opens over `file://` with no web server.
 - **Authoring:** AI agents (including smaller, narrower models) author diagram JSON files from plain-language prompts using the closed repository contract and automated checks.
 
@@ -121,3 +121,21 @@ Drive light and dark appearance from one `.dark` class on `<html>` using Tailwin
 ### Revisit when
 
 - CSS custom properties fail to resolve reliably inside SVG markers in a target browser, or users request additional named palettes beyond light and dark.
+
+---
+
+## ADR-070 - Creator credit and license notices inside every output
+
+### Selected approach
+
+Store the creator name, website, repository, version, and license in [package.json](../package.json), and read them through [040-scripts/040-credits.mjs](../040-scripts/040-credits.mjs). The build writes the credit into an HTML comment, `<meta>` tags, and the `AboutPanel` info popup. It also embeds the license text of every bundled package and fails when a package has none. `npm run layout` writes the same credit into the `madeWith` field of each diagram JSON file. The field names the tool's creator, never the author of a diagram. Links in the info popup open only on click, so the viewer still loads nothing from the network.
+
+### Rejected approaches
+
+- `Author metadata typed by agents`: Varies between sessions and can claim that the tool's creator wrote another person's diagram.
+- `Required madeWith field`: Breaks older diagram files and forces a credit that the MIT license does not require in data files.
+- `License comments kept by the minifier`: Keep only short headers and omit the full MIT, ISC, and BSD texts.
+
+### Revisit when
+
+- The creator, repository address, or license changes, or a bundled package uses a license outside MIT, ISC, and BSD-3-Clause.

@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ELK from 'elkjs/lib/elk.bundled.js';
+import { stampCredit } from './040-credits.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -445,7 +446,7 @@ export async function computeDiagramLayout(doc) {
 
 async function layoutDiagramFile(filePath) {
   const doc = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-  const nextDoc = await computeDiagramLayout(doc);
+  const nextDoc = stampCredit(await computeDiagramLayout(doc));
   fs.writeFileSync(filePath, `${JSON.stringify(nextDoc, null, 2)}\n`, 'utf8');
   console.log(`laid out ${path.basename(filePath)} (${nextDoc.nodes.length} nodes)`);
 }

@@ -89,8 +89,17 @@ export interface DiagramEdgeSpec {
   details?: string | string[];
 }
 
+/** Credit for the tool, not for the diagram's author. */
+export interface MadeWithSpec {
+  tool: string;
+  creator: string;
+  website: string;
+  repository: string;
+}
+
 export interface DiagramDocument {
   id: string;
+  madeWith?: MadeWithSpec;
   title: string;
   subtitle?: string;
   direction: 'LR' | 'TB';

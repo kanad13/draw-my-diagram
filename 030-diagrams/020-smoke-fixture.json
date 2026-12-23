@@ -1,5 +1,11 @@
 {
   "id": "020-smoke-fixture",
+  "madeWith": {
+    "tool": "DrawMyDiagram",
+    "creator": "Kunal Pathak",
+    "website": "https://www.kunal-pathak.com",
+    "repository": "https://github.com/kanad13/draw-my-diagram"
+  },
   "title": "Component Smoke Fixture",
   "subtitle": "Exercises every node utility, handle, custom node, and edge kind",
   "direction": "LR",

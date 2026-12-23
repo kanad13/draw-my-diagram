@@ -14,9 +14,9 @@ Read [AGENTS.md](AGENTS.md) and [types.ts](types.ts) before changing any compone
 - [010-nodes/README.md](010-nodes/README.md) — Node utilities, handles, and custom node components.
 - [020-edges/README.md](020-edges/README.md) — Custom edge components including animated SVG edges.
 - [030-controls/README.md](030-controls/README.md) — Node search, zoom slider, zoom select, and slide navigation controls.
-- [040-misc/README.md](040-misc/README.md) — DevTools panel and click-to-inspect detail drawer.
+- [040-misc/README.md](040-misc/README.md) — DevTools panel, click-to-inspect detail drawer, and creator info popup.
 - [types.ts](types.ts) — TypeScript types aligned with `030-diagrams/010-schema.json`.
-- [vite-env.d.ts](vite-env.d.ts) — Vite client type declarations for `import.meta.glob`.
+- [vite-env.d.ts](vite-env.d.ts) — Type declarations for `import.meta.glob` and the injected `__DMD_ABOUT__` credit.
 - [tones.ts](tones.ts) — Closed semantic light/dark color palette tokens shared across nodes and edges.
 - [theme.ts](theme.ts) — Safe `localStorage` theme preference storage and OS `prefers-color-scheme` hook.
 - [diagramRegistry.ts](diagramRegistry.ts) — Eager `import.meta.glob` loader for all diagram JSON files.
@@ -44,7 +44,7 @@ Data flows strictly one way: `030-diagrams/*.json` → `diagramRegistry.ts` (eag
 ### Add a New Control or Panel
 
 1. Build the component in [030-controls/README.md](030-controls/README.md) or [040-misc/README.md](040-misc/README.md) using React Flow hooks (`useReactFlow`, `useViewport`, `useNodes`).
-2. Mount it inside [App.tsx](App.tsx) and add an automated check in [../090-tests/030-visual-verify.mjs](../090-tests/030-visual-verify.mjs).
+2. Mount it inside [App.tsx](App.tsx) and add an automated check in [../090-tests/050-navigation-verify.mjs](../090-tests/050-navigation-verify.mjs).
 
 ## Navigation
 

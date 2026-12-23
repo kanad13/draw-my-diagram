@@ -1,5 +1,11 @@
 {
   "id": "040-multi-cloud-deployment",
+  "madeWith": {
+    "tool": "DrawMyDiagram",
+    "creator": "Kunal Pathak",
+    "website": "https://www.kunal-pathak.com",
+    "repository": "https://github.com/kanad13/draw-my-diagram"
+  },
   "title": "Multi-Cloud Active-Passive Deployment",
   "subtitle": "Global DNS failover, AWS primary region, GCP standby replica, and future Azure DR",
   "direction": "LR",
