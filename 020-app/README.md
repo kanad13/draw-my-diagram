@@ -20,13 +20,16 @@ Read [AGENTS.md](AGENTS.md) and [types.ts](types.ts) before changing any compone
 - [tones.ts](tones.ts) — Closed semantic light/dark color palette tokens shared across nodes and edges.
 - [theme.ts](theme.ts) — Safe `localStorage` theme preference storage and OS `prefers-color-scheme` hook.
 - [slideNavigation.ts](slideNavigation.ts) — Pure rules for slide moves, reveal steps, and target expansion.
+- [viewerLocation.ts](viewerLocation.ts) — Page addresses and browser history for diagrams, slides, and steps.
 - [diagramRegistry.ts](diagramRegistry.ts) — Eager `import.meta.glob` loader for all diagram JSON files.
-- [interactionContext.tsx](interactionContext.tsx) — React context for detail selection, animation toggle, overview reset, and slide-aware node focus.
+- [interactionContext.tsx](interactionContext.tsx) — React context for detail selection, animation toggle, diagram links, overview reset, and slide-aware node focus.
 - [main.tsx](main.tsx) — React root mount entry.
 - [App.tsx](App.tsx) — Top bar, theme switcher, diagram switcher, React Flow canvas, controls, shortcuts, and drawers.
 - [styles.css](styles.css) — Tailwind CSS v4 import, `@custom-variant dark`, `--dmd-*` CSS custom properties, React Flow overrides, and reduced-motion rules.
 
 ## Architecture and How to Extend
+
+`App` holds the requested location, and `DiagramWorkspace` shows it. Moves inside a diagram update the page address, and Back sends the earlier location to `App`.
 
 Data flows strictly one way: `030-diagrams/*.json` → `diagramRegistry.ts` (eager build-time inline) → `App.tsx` (`buildFlowGraph` sorts ancestors before descendants) → React Flow `nodeTypes` / `edgeTypes` / controls / drawers.
 

@@ -10,7 +10,7 @@ import type { NodeProps } from '@xyflow/react';
 import type { AppNode } from './BaseCardNode';
 import { getToneStyle } from '../tones';
 import { renderNodeHandles } from './handles';
-import { BaseNodeFrame, NodeAppendix, NodeTooltip, StatusIndicator } from './nodeUtilities';
+import { BaseNodeFrame, NodeAppendix, NodeDiagramLink, NodeTooltip, StatusIndicator } from './nodeUtilities';
 
 function getSidePadPx(handles: AppNode['data']['handles'], side: 'left' | 'right'): number {
   let maxLen = 0;
@@ -40,7 +40,7 @@ export function TextCardNode({ data, selected }: NodeProps<AppNode>) {
 
   return (
     <div
-      className="h-full w-full"
+      className="relative h-full w-full"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       data-dmd-node={data.id}
@@ -101,6 +101,7 @@ export function TextCardNode({ data, selected }: NodeProps<AppNode>) {
         </div>
         {renderNodeHandles(data.handles, data.title, data.tone, data.diagramDirection)}
       </BaseNodeFrame>
+      <NodeDiagramLink diagramId={data.opensDiagram} tone={data.tone} />
     </div>
   );
 }

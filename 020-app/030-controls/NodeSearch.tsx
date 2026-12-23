@@ -9,7 +9,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import type { DiagramNodeSpec } from '../types';
-import { useInteraction } from '../interactionContext';
+import { buildNodeDetail, useInteraction } from '../interactionContext';
 
 export function NodeSearch({ nodes }: { nodes: DiagramNodeSpec[] }) {
   const [query, setQuery] = useState('');
@@ -44,16 +44,7 @@ export function NodeSearch({ nodes }: { nodes: DiagramNodeSpec[] }) {
       maxZoom: 1.25,
       duration: animationsEnabled ? 250 : 0,
     });
-    onSelectDetail({
-      title: node.title,
-      category: node.kind,
-      subtitle: node.subtitle,
-      tone: node.tone,
-      status: node.status,
-      tag: node.tag,
-      metric: node.metric,
-      details: node.details,
-    });
+    onSelectDetail(buildNodeDetail(node));
   };
 
   return (

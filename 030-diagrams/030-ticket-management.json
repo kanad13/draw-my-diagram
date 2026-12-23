@@ -409,7 +409,8 @@
         "y": 64
       },
       "width": 327,
-      "height": 116
+      "height": 116,
+      "opensDiagram": "050-incident-walkthrough"
     },
     {
       "id": "resolution-verify",

@@ -26,3 +26,13 @@ export const REGISTERED_DIAGRAMS: RegisteredDiagram[] = Object.entries(rawModule
     filename: filePath.split('/').pop() ?? filePath,
     doc,
   }));
+
+/**
+ * Finds the title of a bundled diagram for links that name it by ID.
+ *
+ * @param diagramId - Document ID.
+ * @returns Title, or `null` when the diagram is not bundled.
+ */
+export function getDiagramTitle(diagramId: string): string | null {
+  return REGISTERED_DIAGRAMS.find((entry) => entry.doc.id === diagramId)?.doc.title ?? null;
+}

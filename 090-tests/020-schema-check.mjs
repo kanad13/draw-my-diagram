@@ -4,7 +4,8 @@
  * Mirrors every structural constraint declared in `030-diagrams/010-schema.json`
  * plus cross-reference invariants that pure JSON Schema cannot express (unique
  * IDs, handle matching, group cycles, group depth <= 2, raw JSON child bounds,
- * `textCard` items, `initialView`/`slides` target references, reveal `steps`, and
+ * `textCard` items, `initialView`/`slides` target references, reveal `steps`,
+ * `opensDiagram` links, and
  * `edgeWithNodeData` endpoint metadata prerequisites).
  */
 import fs from 'node:fs';
@@ -231,6 +232,13 @@ export function validateDiagramObject(doc, fileName, seenDocIds = new Set()) {
       errors.push(`${ctx}: metric must be <= 24 chars`);
     }
     checkDetails(node.details, ctx);
+    if (node.opensDiagram !== undefined) {
+      if (typeof node.opensDiagram !== 'string' || !DOC_ID_RE.test(node.opensDiagram)) {
+        errors.push(`${ctx}: opensDiagram must be a diagram ID such as "030-ticket-management"`);
+      } else if (node.opensDiagram === doc.id) {
+        errors.push(`${ctx}: opensDiagram must name another diagram, not its own`);
+      }
+    }
 
     if (node.appendix !== undefined) {
       if (!node.appendix || typeof node.appendix !== 'object') {
@@ -509,6 +517,24 @@ export function validateDiagramObject(doc, fileName, seenDocIds = new Set()) {
   return errors;
 }
 
+/**
+ * Checks that every node link names a diagram that ships in the same viewer.
+ *
+ * @param {object[]} docs All parsed diagrams.
+ * @returns {string[]} One message per broken link.
+ */
+export function validateDiagramLinks(docs) {
+  const ids = new Set(docs.map((doc) => doc.id));
+  return docs.flatMap((doc) =>
+    (Array.isArray(doc.nodes) ? doc.nodes : [])
+      .filter((node) => node?.opensDiagram !== undefined && !ids.has(node.opensDiagram))
+      .map(
+        (node) =>
+          `${doc.id}.json node "${node.id}": opensDiagram "${node.opensDiagram}" has no file in 030-diagrams/; create it or remove the link`
+      )
+  );
+}
+
 function main() {
   const files = fs
     .readdirSync(DIAGRAMS_DIR)
@@ -521,6 +547,7 @@ function main() {
   }
 
   const seenDocIds = new Set();
+  const docs = [];
   for (const file of files) {
     let doc;
     try {
@@ -530,7 +557,9 @@ function main() {
       continue;
     }
     errors.push(...validateDiagramObject(doc, file, seenDocIds));
+    docs.push(doc);
   }
+  errors.push(...validateDiagramLinks(docs));
 
   if (errors.length > 0) {
     console.error('Schema check failed:');

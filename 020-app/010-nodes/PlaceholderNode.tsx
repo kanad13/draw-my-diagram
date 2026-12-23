@@ -8,14 +8,14 @@ import { useState } from 'react';
 import type { NodeProps } from '@xyflow/react';
 import type { AppNode } from './BaseCardNode';
 import { renderNodeHandles } from './handles';
-import { BaseNodeFrame, NodeAppendix, NodeTooltip } from './nodeUtilities';
+import { BaseNodeFrame, NodeAppendix, NodeDiagramLink, NodeTooltip } from './nodeUtilities';
 
 export function PlaceholderNode({ data, selected }: NodeProps<AppNode>) {
   const [hovered, setHovered] = useState(false);
 
   return (
     <div
-      className="h-full w-full"
+      className="relative h-full w-full"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       data-dmd-node={data.id}
@@ -35,6 +35,7 @@ export function PlaceholderNode({ data, selected }: NodeProps<AppNode>) {
         </div>
         {renderNodeHandles(data.handles, data.title, data.tone ?? 'neutral', data.diagramDirection)}
       </BaseNodeFrame>
+      <NodeDiagramLink diagramId={data.opensDiagram} tone={data.tone} />
     </div>
   );
 }

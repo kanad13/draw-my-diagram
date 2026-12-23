@@ -7,6 +7,7 @@
  */
 import type { NodeProps } from '@xyflow/react';
 import type { AppNode } from './BaseCardNode';
+import { NodeDiagramLink } from './nodeUtilities';
 import { getToneStyle } from '../tones';
 import type { LabelPosition } from '../types';
 
@@ -67,6 +68,7 @@ export function LabeledGroupNode({ data, selected }: NodeProps<AppNode>) {
           </span>
         ) : null}
       </div>
+      <NodeDiagramLink diagramId={data.opensDiagram} tone={data.tone} />
     </div>
   );
 }

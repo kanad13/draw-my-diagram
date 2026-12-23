@@ -122,6 +122,22 @@ Add `steps` to a slide to build its picture one part at a time:
 
 [050-incident-walkthrough.json](050-incident-walkthrough.json) uses `steps` on its second slide.
 
+## Links Between Diagrams
+
+Set `opensDiagram` on a node to open another diagram file when a reader wants more detail:
+
+```json
+{ "id": "payments", "kind": "baseCard", "title": "Payments", "opensDiagram": "040-payments-detail" }
+```
+
+- **Target:** Use the `id` of another file in this folder. Create that file in the same change, because the schema check rejects a missing target.
+- **Every node kind** accepts `opensDiagram`, including `labeledGroup`.
+- **No return link needed:** The viewer shows a `Back to` button and restores the reader's slide and step.
+- **Overview first:** Keep the parent diagram readable on its own. Move extra detail into the linked file instead of repeating it.
+- **When to use `details` instead:** Put a few sentences about one node in `details`. Use `opensDiagram` when the detail needs its own nodes and lines.
+
+[030-ticket-management.json](030-ticket-management.json) links its `l3-sre-oncall` card to [050-incident-walkthrough.json](050-incident-walkthrough.json).
+
 ## Utility Guidance
 
 - **`status`:** Closed enum `none`, `idle`, `active`, `loading`, `success`, `warning`, `error`. Omit or set `"none"` on neutral conceptual boxes. Keep pulsing states (`active`, `warning`, `error`) to roughly 40% of nodes or fewer so motion stays calm.

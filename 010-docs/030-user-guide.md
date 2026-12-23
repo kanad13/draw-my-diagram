@@ -82,6 +82,14 @@ Cards stay compact so diagrams stay scannable. Supporting prose, runbooks, owner
   - Type a title, tag, subtitle, or node ID into **Search nodes... (/)** in the top bar (shortcut `/` or `Cmd/Ctrl+K`).
   - Pick a search match to center that card and open its details in the right drawer.
   - Press `Escape` while searching to close and blur the search box without leaving Slide View.
+- **Open a linked diagram:**
+  - A card with an **Open** button links to a more detailed diagram.
+  - Select **Open** on the card, or **Open diagram** in the detail drawer.
+  - Select **Back to** in the top-left corner, or press your browser's Back button, to return to the same slide and step.
+  - Try the **L3 SRE On-Call** card in the **Ticket Management & Escalation** sample.
+- **Share or bookmark a position:**
+  - The page address records the diagram, view, slide, and step.
+  - Copy the address to reopen the same position. Another person needs their own copy of the file or a hosted version.
 - **Read attached details:**
   - Hover a card to read its one-line tooltip above the box.
   - Click a card to open the right-side detail drawer.
