@@ -11,7 +11,7 @@ import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
 import type { AppNode } from './BaseCardNode';
 import { getToneStyle } from '../tones';
-import { BaseNodeFrame, NodeAppendix, NodeTooltip, StatusIndicator } from './nodeUtilities';
+import { BaseNodeFrame, NodeAppendix, NodeDiagramLink, NodeTooltip, StatusIndicator } from './nodeUtilities';
 import { renderNodeHandles } from './handles';
 
 export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
@@ -21,7 +21,7 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
 
   return (
     <div
-      className="h-full w-full"
+      className="relative h-full w-full"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       data-dmd-node={data.id}
@@ -103,6 +103,7 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
           ? renderNodeHandles(data.handles, data.title, data.tone, data.diagramDirection)
           : null}
       </BaseNodeFrame>
+      <NodeDiagramLink diagramId={data.opensDiagram} tone={data.tone} />
     </div>
   );
 }

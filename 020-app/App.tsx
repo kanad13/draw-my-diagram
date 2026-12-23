@@ -28,7 +28,7 @@ import {
   useReactFlow,
 } from '@xyflow/react';
 import type { DiagramDocument, DetailPayload } from './types';
-import { REGISTERED_DIAGRAMS } from './diagramRegistry';
+import { REGISTERED_DIAGRAMS, getDiagramTitle } from './diagramRegistry';
 import { nodeTypes } from './010-nodes';
 import type { AppNode } from './010-nodes/BaseCardNode';
 import { edgeTypes } from './020-edges';
@@ -37,10 +37,12 @@ import { NodeSearch, SlideControls, ZoomSelect, ZoomSlider } from './030-control
 import { DevTools } from './040-misc/DevTools';
 import { AboutPanel } from './040-misc/AboutPanel';
 import { DetailDrawer } from './040-misc/DetailDrawer';
-import { InteractionContext } from './interactionContext';
+import { InteractionContext, buildNodeDetail } from './interactionContext';
 import { countSteps, expandTargetIds, findRevealStep, movePosition, splitByReveal } from './slideNavigation';
 import type { DeckPosition } from './slideNavigation';
 import { getToneStyle } from './tones';
+import { getDefaultLocation, parseLocation, readReturnTo, writeLocation } from './viewerLocation';
+import type { ViewMode, ViewerLocation } from './viewerLocation';
 import { useTheme } from './theme';
 import type { ThemePreference } from './theme';
 
@@ -218,22 +220,25 @@ function buildFlowGraph(doc: DiagramDocument): { nodes: AppNode[]; edges: AppEdg
 }
 
 /**
- * Renders the interactive canvas workspace for the selected diagram document.
+ * Renders the interactive canvas workspace for the requested location.
  *
- * @param props - Workspace selection state and callback.
- * @param props.selectedId - ID of the currently active diagram document.
- * @param props.onSelectDiagram - Callback invoked when the user switches diagrams.
+ * @param props - Requested location and navigation callbacks.
+ * @param props.request - Location to show; a new object always moves the viewer there.
+ * @param props.returnTo - Diagram that linked here, or `null`.
+ * @param props.onOpenDiagram - Callback that opens a diagram, with `true` when a link opened it.
  * @returns Full-viewport header, React Flow canvas, controls, and detail drawer.
  */
 function DiagramWorkspace({
-  selectedId,
-  onSelectDiagram,
+  request,
+  returnTo,
+  onOpenDiagram,
 }: {
-  selectedId: string;
-  onSelectDiagram: (id: string) => void;
+  request: ViewerLocation;
+  returnTo: string | null;
+  onOpenDiagram: (id: string, viaLink?: boolean) => void;
 }) {
   const activeEntry =
-    REGISTERED_DIAGRAMS.find((entry) => entry.doc.id === selectedId) ?? REGISTERED_DIAGRAMS[0];
+    REGISTERED_DIAGRAMS.find((entry) => entry.doc.id === request.diagramId) ?? REGISTERED_DIAGRAMS[0];
   const activeDoc = activeEntry?.doc;
   const { preference, resolvedTheme, cyclePreference } = useTheme();
 
@@ -256,10 +261,8 @@ function DiagramWorkspace({
   const [detail, setDetail] = useState<DetailPayload | null>(null);
   const slides = activeDoc?.slides ?? [];
   const hasSlides = slides.length > 0;
-  const [viewMode, setViewMode] = useState<'overview' | 'slides'>(
-    activeDoc?.initialView === 'slides' && hasSlides ? 'slides' : 'overview'
-  );
-  const [position, setPosition] = useState<DeckPosition>({ slide: 0, step: 0 });
+  const [viewMode, setViewMode] = useState<ViewMode>(request.viewMode);
+  const [position, setPosition] = useState<DeckPosition>(request.position);
   const activeSlideIndex = position.slide;
   const { fitView } = useReactFlow();
 
@@ -301,24 +304,23 @@ function DiagramWorkspace({
   );
 
   useEffect(() => {
-    const nextHasSlides = (activeDoc?.slides?.length ?? 0) > 0;
-    const nextMode: 'overview' | 'slides' =
-      activeDoc?.initialView === 'slides' && nextHasSlides ? 'slides' : 'overview';
+    const nextSlide =
+      request.viewMode === 'slides' ? activeDoc?.slides?.[request.position.slide] : undefined;
 
     setNodes(initial.nodes);
     setEdges(initial.edges);
     setDetail(null);
     setHoveredNodeId(null);
-    setPosition({ slide: 0, step: 0 });
-    setViewMode(nextMode);
+    setPosition(request.position);
+    setViewMode(request.viewMode);
 
-    // Double-rAF + short fallback lets React Flow measure newly switched nodes before focusing Slide 1.
+    // Double-rAF + short fallback lets React Flow measure newly switched nodes before focusing the slide.
     let innerFrame = 0;
     const outerFrame = requestAnimationFrame(() => {
       innerFrame = requestAnimationFrame(() => {
-        if (nextMode === 'slides' && activeDoc?.slides?.[0]) {
+        if (nextSlide) {
           fitView({
-            nodes: activeDoc.slides[0].targetIds.map((id) => ({ id })),
+            nodes: nextSlide.targetIds.map((id) => ({ id })),
             padding: 0.24,
             maxZoom: SLIDE_FIT_MAX_ZOOM,
             duration: 0,
@@ -329,9 +331,9 @@ function DiagramWorkspace({
       });
     });
     const timer = window.setTimeout(() => {
-      if (nextMode === 'slides' && activeDoc?.slides?.[0]) {
+      if (nextSlide) {
         fitView({
-          nodes: activeDoc.slides[0].targetIds.map((id) => ({ id })),
+          nodes: nextSlide.targetIds.map((id) => ({ id })),
           padding: 0.24,
           maxZoom: SLIDE_FIT_MAX_ZOOM,
           duration: 0,
@@ -343,7 +345,12 @@ function DiagramWorkspace({
       cancelAnimationFrame(innerFrame);
       window.clearTimeout(timer);
     };
-  }, [activeDoc, initial, setNodes, setEdges, fitView]);
+  }, [activeDoc, initial, request, setNodes, setEdges, fitView]);
+
+  // Moves inside a diagram update the address in place, so Back leaves the diagram in one press.
+  useEffect(() => {
+    if (activeDoc) writeLocation('replace', { diagramId: activeDoc.id, viewMode, position });
+  }, [activeDoc, viewMode, position]);
 
   const reveal = useMemo(() => {
     if (!activeDoc || viewMode !== 'slides') return null;
@@ -577,16 +584,7 @@ function DiagramWorkspace({
   const onNodeClick = useCallback(
     (_: unknown, node: AppNode) => {
       if (activeNodeIds !== null && !activeNodeIds.has(node.id)) return;
-      setDetail({
-        title: node.data.title,
-        category: node.data.kind,
-        subtitle: node.data.subtitle,
-        tone: node.data.tone,
-        status: node.data.status,
-        tag: node.data.tag,
-        metric: node.data.metric,
-        details: node.data.details,
-      });
+      setDetail(buildNodeDetail(node.data));
     },
     [activeNodeIds]
   );
@@ -598,8 +596,9 @@ function DiagramWorkspace({
       selectedDetailTitle: detail?.title ?? null,
       onRequestOverview: handleRequestOverview,
       onFocusNode: handleFocusNode,
+      onOpenDiagram: (id: string) => onOpenDiagram(id, true),
     }),
-    [animationsEnabled, detail, handleRequestOverview, handleFocusNode]
+    [animationsEnabled, detail, handleRequestOverview, handleFocusNode, onOpenDiagram]
   );
 
   const activeSlide = hasSlides ? slides[activeSlideIndex] : null;
@@ -614,13 +613,7 @@ function DiagramWorkspace({
           .join('. ')
       : '';
 
-  if (!activeDoc) {
-    return (
-      <div className="flex h-full items-center justify-center p-8 text-sm text-slate-600 dark:text-slate-300">
-        No diagram JSON files found in <code>030-diagrams/</code>.
-      </div>
-    );
-  }
+  if (!activeDoc) return null;
 
   return (
     <InteractionContext.Provider value={contextValue}>
@@ -643,7 +636,7 @@ function DiagramWorkspace({
             <select
               aria-label="Select diagram"
               value={activeDoc.id}
-              onChange={(e) => onSelectDiagram(e.target.value)}
+              onChange={(e) => onOpenDiagram(e.target.value)}
               className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-800 focus-visible:border-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
             >
               {REGISTERED_DIAGRAMS.map(({ doc }) => (
@@ -744,6 +737,18 @@ function DiagramWorkspace({
                   }}
                   className="!border !border-slate-200 !bg-white/90 dark:!border-slate-700 dark:!bg-slate-900/90"
                 />
+              ) : null}
+              {returnTo && getDiagramTitle(returnTo) ? (
+                <Panel position="top-left">
+                  <button
+                    type="button"
+                    data-dmd-back="true"
+                    onClick={() => window.history.back()}
+                    className="max-w-60 truncate rounded-md border border-slate-300 bg-white/95 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-800/95 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    &lsaquo; Back to {getDiagramTitle(returnTo)}
+                  </button>
+                </Panel>
               ) : null}
               <Panel
                 position="bottom-left"
@@ -870,23 +875,63 @@ function DiagramWorkspace({
 }
 
 /**
- * Root application component managing diagram selection inside `ReactFlowProvider`.
+ * Chooses the location for the current address, or the default diagram.
  *
- * Defaults to the first non-smoke-fixture diagram when available so users land
- * on a realistic sample.
+ * Skips the smoke fixture so readers land on a realistic sample.
+ *
+ * @returns Requested location, or `null` when no diagram is bundled.
+ */
+function readRequest(): ViewerLocation | null {
+  const docs = REGISTERED_DIAGRAMS.map((entry) => entry.doc);
+  const fallback = docs.find((doc) => doc.id !== '020-smoke-fixture') ?? docs[0];
+  if (!fallback) return null;
+  return parseLocation(window.location.hash, docs) ?? getDefaultLocation(fallback);
+}
+
+/**
+ * Root application component connecting browser history to the workspace.
  *
  * @returns Provider-wrapped {@link DiagramWorkspace}.
  */
 export function App() {
-  const defaultId =
-    REGISTERED_DIAGRAMS.find((entry) => entry.doc.id !== '020-smoke-fixture')?.doc.id ??
-    REGISTERED_DIAGRAMS[0]?.doc.id ??
-    '';
-  const [selectedId, setSelectedId] = useState(defaultId);
+  const [request, setRequest] = useState(readRequest);
+  const [returnTo, setReturnTo] = useState(readReturnTo);
+
+  // Covers Back, Forward, and an address that the reader edits by hand.
+  useEffect(() => {
+    const onPopState = () => {
+      setRequest(readRequest());
+      setReturnTo(readReturnTo());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const currentId = request?.diagramId ?? null;
+  const openDiagram = useCallback(
+    (id: string, viaLink = false) => {
+      const entry = REGISTERED_DIAGRAMS.find(({ doc }) => doc.id === id);
+      if (!entry) return;
+      const next = getDefaultLocation(entry.doc);
+      const nextReturnTo = viaLink ? currentId : null;
+      writeLocation('push', next, nextReturnTo);
+      setRequest(next);
+      setReturnTo(nextReturnTo);
+    },
+    [currentId]
+  );
+
+  if (!request) {
+    return (
+      <div className="flex h-full items-center justify-center p-8 text-sm text-slate-600 dark:text-slate-300">
+        No diagram JSON files found in <code>030-diagrams/</code>.
+      </div>
+    );
+  }
 
   return (
     <ReactFlowProvider>
-      <DiagramWorkspace selectedId={selectedId} onSelectDiagram={setSelectedId} />
+      <DiagramWorkspace request={request} returnTo={returnTo} onOpenDiagram={openDiagram} />
     </ReactFlowProvider>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * Browser checks for reveal steps, the info popup, and the credit in the built `dist/index.html`.
+ * Browser checks for reveal steps, drill-down, the info popup, and the credit in the built `dist/index.html`.
  *
  * Architectural Purpose:
  *   Covers interactive features that `030-visual-verify.mjs` does not, so that
@@ -22,11 +22,15 @@ const VIEWER_URL = pathToFileURL(DIST_HTML).toString();
 // Four pages keep the run short without starving camera timing on small CI machines.
 const PARALLEL_PAGES = 4;
 
+const DECK = '#/050-incident-walkthrough';
 // Three cards that the incident deck reveals one at a time, and the lines between them.
 const TIMELINE = ['ev-deploy', 'ev-outage', 'ev-recover'];
 const TIMELINE_EDGES = ['e-ev-1-2', 'e-ev-2-3'];
 
 const button = (page, label) => page.locator(`button[aria-label="${label}"]`);
+const back = (page) => page.locator('[data-dmd-back="true"]');
+const selected = (page) => page.locator('select[aria-label="Select diagram"]').inputValue();
+const address = (page) => page.evaluate(() => window.location.hash);
 const about = (page) => page.locator('[data-dmd-about="true"]');
 const shortcuts = (page) => page.locator('[data-dmd-shortcuts-popover="true"]');
 
@@ -177,6 +181,60 @@ const SCENARIOS = {
     for (const pkg of ['react', 'react-dom', 'scheduler', '@xyflow/react', '@xyflow/system', 'zustand', 'd3-ease', 'tailwindcss']) {
       assert.match(notices, new RegExp(`(^|\\n|>)${pkg} \\d+\\.\\d+`), `license notices miss ${pkg}`);
     }
+  },
+
+  'drill-down returns to the same slide and step': async (page) => {
+    await openDiagram(page, '030-ticket-management');
+    assert.equal(await back(page).count(), 0);
+    await move(page, () => page.locator('[data-dmd-diagram-link="050-incident-walkthrough"]').click());
+    assert.equal(await selected(page), '050-incident-walkthrough');
+    assert.match(await back(page).innerText(), /Back to Ticket Management/);
+    assert.equal(await page.locator('[data-dmd-detail-drawer="true"]').count(), 0);
+    // Moves inside the opened deck must not add history entries, or Back would need several presses.
+    await next(page);
+    await next(page);
+    await move(page, () => back(page).click());
+    assert.equal(await selected(page), '030-ticket-management');
+    assert.equal(await back(page).count(), 0);
+    await move(page, () => page.goForward());
+    assert.deepEqual([await address(page), (await readDeck(page)).step], [`${DECK}/slide/2/step/2`, 'Step 2 of 3']);
+
+    // Enter through the drawer, from a deck position, and return with the browser's Back button.
+    await page.goto(`${VIEWER_URL}${DECK}/slide/2/step/3`);
+    await settle(page);
+    const before = await readDeck(page);
+    await openDiagram(page, '030-ticket-management');
+    await page.locator('[data-dmd-node="l3-sre-oncall"]').click({ position: { x: 60, y: 40 } });
+    await move(page, () => page.getByRole('button', { name: 'Open diagram: Incident Walkthrough Deck' }).last().click());
+    assert.equal(await back(page).count(), 1);
+    await move(page, () => page.goBack());
+    await move(page, () => page.goBack());
+    assert.deepEqual(await readDeck(page), before);
+  },
+
+  'addresses reopen a position and survive bad input': async (page) => {
+    const cases = {
+      [`${DECK}/slide/2/step/3`]: [`${DECK}/slide/2/step/3`, 'Step 3 of 3'],
+      [`${DECK}/slide/99/step/99`]: [`${DECK}/slide/4`, ''],
+      [`${DECK}/slide/0`]: [`${DECK}/slide/1`, ''],
+      [`${DECK}/overview`]: [`${DECK}/overview`, ''],
+      [DECK]: [`${DECK}/slide/1`, ''],
+      '#/030-ticket-management/slide/2': ['#/030-ticket-management/overview', ''],
+      '#/999-missing/slide/2': ['#/030-ticket-management/overview', ''],
+      '#nonsense': ['#/030-ticket-management/overview', ''],
+    };
+    for (const [input, [expected, step]] of Object.entries(cases)) {
+      await page.goto('about:blank');
+      await page.goto(`${VIEWER_URL}${input}`);
+      await page.locator('.react-flow__node').first().waitFor();
+      await settle(page);
+      assert.deepEqual([await address(page), (await readDeck(page)).step], [expected, step], `opened ${input}`);
+    }
+    await page.goto(`${VIEWER_URL}${DECK}/slide/3`);
+    await move(page, () => page.reload());
+    assert.equal((await readDeck(page)).counter, '3 / 4', 'reload lost the slide');
+    await move(page, () => page.evaluate((hash) => { window.location.hash = hash; }, `${DECK}/slide/2/step/2`));
+    assert.equal((await readDeck(page)).step, 'Step 2 of 3', 'a hand-edited address was ignored');
   },
 
   'info popup shows safe links and licenses, and closes by layer': async (page) => {

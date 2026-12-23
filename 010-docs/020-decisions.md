@@ -141,3 +141,22 @@ Store the creator name, website, repository, version, and license in [package.js
 ### Revisit when
 
 - The creator, repository address, or license changes, or a bundled package uses a license outside MIT, ISC, and BSD-3-Clause.
+
+---
+
+## ADR-080 - Linked diagrams with page addresses for drill-down
+
+### Selected approach
+
+Let any node open another diagram through the optional `opensDiagram` field. The card shows an `Open` button, and the detail drawer offers the same link. Record the diagram, view, slide, and reveal step in the `#` part of the page address, such as `#/050-incident-walkthrough/slide/2/step/3`. Opening a diagram adds a browser history entry, and moves inside a diagram replace the current entry. The browser's Back button therefore returns to the exact slide and step. The viewer also shows a `Back to` button after a reader follows a link. An unknown diagram opens the default one, and out-of-range numbers use the nearest valid position. The schema check rejects links to missing files.
+
+### Rejected approaches
+
+- `Popup that shows the linked diagram`: Needs a second React Flow canvas, a second set of controls, and its own keyboard rules.
+- `Magnified card in place`: Has no room for new nodes and lines, which are the reason to drill down.
+- `Custom history list inside the viewer`: Breaks the browser's own Back button and loses the position on reload.
+- `Links to a slide inside another diagram`: Ties one file to the slide order of another file. Linked decks open on their own first position.
+
+### Revisit when
+
+- Readers need to compare the parent and linked diagram side by side.

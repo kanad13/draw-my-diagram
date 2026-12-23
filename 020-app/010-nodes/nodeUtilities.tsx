@@ -1,13 +1,15 @@
 /**
  * Reusable typography-first React Flow node utility primitives.
  *
- * Provides `BaseNodeFrame`, `StatusIndicator`, `NodeAppendix`, and
- * `NodeTooltip` using pure CSS and `<NodeToolbar>` so custom nodes share
+ * Provides `BaseNodeFrame`, `StatusIndicator`, `NodeAppendix`,
+ * `NodeDiagramLink`, and `NodeTooltip` using pure CSS and `<NodeToolbar>` so custom nodes share
  * uniform visual affordances with zero icon packs.
  */
 import type { ReactNode } from 'react';
 import { NodeToolbar, Position } from '@xyflow/react';
 import type { AppendixSpec, HandleSide, StatusKind, Tone } from '../types';
+import { getDiagramTitle } from '../diagramRegistry';
+import { useInteraction } from '../interactionContext';
 import { getToneStyle } from '../tones';
 
 interface BaseNodeFrameProps {
@@ -147,6 +149,43 @@ export function NodeAppendix({
     >
       {appendix.text}
     </div>
+  );
+}
+
+/**
+ * Renders the button that opens a node's linked diagram.
+ *
+ * Sits on the bottom-right border, clear of the centered bottom appendix and
+ * handle labels, so it needs no extra space in the offline layout.
+ *
+ * @param props - Optional linked diagram ID and semantic tone.
+ * @returns Link button, or `null` when the node has no bundled target.
+ */
+export function NodeDiagramLink({ diagramId, tone = 'neutral' }: { diagramId?: string; tone?: Tone }) {
+  const { onOpenDiagram } = useInteraction();
+  const title = diagramId ? getDiagramTitle(diagramId) : null;
+  if (!diagramId || !title) return null;
+  const toneStyle = getToneStyle(tone);
+  return (
+    <button
+      type="button"
+      aria-label={`Open diagram: ${title}`}
+      title={`Open diagram: ${title}`}
+      data-dmd-diagram-link={diagramId}
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpenDiagram?.(diagramId);
+      }}
+      className={[
+        'nodrag nopan absolute -bottom-2.5 right-3 z-10 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-xs transition-colors',
+        'hover:bg-slate-900 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:bg-slate-100 dark:hover:text-slate-900',
+        toneStyle.border,
+        toneStyle.bg,
+        toneStyle.badgeText,
+      ].join(' ')}
+    >
+      Open &rsaquo;
+    </button>
   );
 }
 

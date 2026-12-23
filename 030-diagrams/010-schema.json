@@ -209,7 +209,12 @@
             "y": { "type": "number", "minimum": 0 }
           }
         },
-        "pinned": { "type": "boolean" }
+        "pinned": { "type": "boolean" },
+        "opensDiagram": {
+          "description": "ID of another diagram file that shows this node in more detail.",
+          "type": "string",
+          "pattern": "^[0-9]{3}-[a-z0-9]+(-[a-z0-9]+)*$"
+        }
       },
       "allOf": [
         {

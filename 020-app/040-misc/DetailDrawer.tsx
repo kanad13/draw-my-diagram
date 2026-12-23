@@ -2,9 +2,12 @@
  * Slide-in right drawer displaying metadata for clicked nodes, handles, or edges.
  *
  * Keeps card faces uncluttered by moving runbooks, SLAs, owners, and policy
- * notes into this on-demand inspection pane.
+ * notes into this on-demand inspection pane. Offers the linked diagram when the
+ * selected node names one.
  */
 import type { DetailPayload } from '../types';
+import { getDiagramTitle } from '../diagramRegistry';
+import { useInteraction } from '../interactionContext';
 import { getToneStyle } from '../tones';
 import { StatusIndicator } from '../010-nodes/nodeUtilities';
 
@@ -15,7 +18,10 @@ export function DetailDrawer({
   payload: DetailPayload | null;
   onClose: () => void;
 }) {
+  const { onOpenDiagram } = useInteraction();
   if (!payload) return null;
+  const linkedId = payload.opensDiagram;
+  const linkedTitle = linkedId ? getDiagramTitle(linkedId) : null;
   const toneStyle = getToneStyle(payload.tone);
 
   return (
@@ -68,6 +74,16 @@ export function DetailDrawer({
             ) : null}
           </div>
         )}
+
+        {linkedId && linkedTitle ? (
+          <button
+            type="button"
+            onClick={() => onOpenDiagram?.(linkedId)}
+            className="w-full rounded-md border border-slate-900 bg-slate-900 px-3 py-1.5 text-left text-xs font-medium text-white hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-300"
+          >
+            Open diagram: {linkedTitle}
+          </button>
+        ) : null}
 
         <div>
           <h3 className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">

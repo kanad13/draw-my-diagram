@@ -10,7 +10,7 @@ import type { Node, NodeProps } from '@xyflow/react';
 import type { DiagramNodeSpec } from '../types';
 import { getToneStyle } from '../tones';
 import { renderNodeHandles } from './handles';
-import { BaseNodeFrame, NodeAppendix, NodeTooltip, StatusIndicator } from './nodeUtilities';
+import { BaseNodeFrame, NodeAppendix, NodeDiagramLink, NodeTooltip, StatusIndicator } from './nodeUtilities';
 
 export type FlowNodeData = DiagramNodeSpec & {
   diagramDirection: 'LR' | 'TB';
@@ -46,7 +46,7 @@ export function BaseCardNode({ data, selected }: NodeProps<AppNode>) {
 
   return (
     <div
-      className="h-full w-full"
+      className="relative h-full w-full"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       data-dmd-node={data.id}
@@ -99,6 +99,7 @@ export function BaseCardNode({ data, selected }: NodeProps<AppNode>) {
         </div>
         {renderNodeHandles(data.handles, data.title, data.tone, data.diagramDirection)}
       </BaseNodeFrame>
+      <NodeDiagramLink diagramId={data.opensDiagram} tone={data.tone} />
     </div>
   );
 }

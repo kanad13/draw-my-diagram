@@ -18,7 +18,7 @@ import {
 } from '../040-scripts/010-layout.mjs';
 import { MADE_WITH, TOOL_LICENSE, stampCredit } from '../040-scripts/040-credits.mjs';
 import { runStructureCheck } from './010-structure-check.mjs';
-import { validateDiagramObject } from './020-schema-check.mjs';
+import { validateDiagramLinks, validateDiagramObject } from './020-schema-check.mjs';
 
 function makeValidDoc(overrides = {}) {
   return {
@@ -634,6 +634,26 @@ describe('reveal steps', () => {
       assert.ok(errors.some((e) => e.includes(message)), `got: ${errors.join(' | ')}`);
     });
   }
+});
+
+describe('links between diagrams', () => {
+  const linked = (opensDiagram, id = '099-sample') => {
+    const doc = makeValidDoc({ id });
+    doc.nodes[0].opensDiagram = opensDiagram;
+    return doc;
+  };
+
+  it('accepts links in both directions between bundled diagrams', () => {
+    const docs = [linked('098-detail'), linked('099-sample', '098-detail')];
+    for (const doc of docs) assert.deepEqual(validateDiagramObject(doc, `${doc.id}.json`), []);
+    assert.deepEqual(validateDiagramLinks(docs), []);
+  });
+
+  it('rejects a missing target, a self link, and a title used as an ID', () => {
+    assert.match(validateDiagramLinks([linked('098-detail')])[0], /has no file in 030-diagrams/);
+    assert.ok(validateDiagramObject(linked('099-sample'), '099-sample.json').some((e) => e.includes('not its own')));
+    assert.ok(validateDiagramObject(linked('Ticket Management'), '099-sample.json').some((e) => e.includes('must be a diagram ID')));
+  });
 });
 
 describe('creator credit and license', () => {

@@ -76,6 +76,7 @@ export interface DiagramNodeSpec {
   height?: number;
   position?: { x: number; y: number };
   pinned?: boolean;
+  opensDiagram?: string;
 }
 
 export type EdgeKind = 'standard' | 'edgeWithButton' | 'edgeWithNodeData' | 'animatedSvg';
@@ -124,4 +125,5 @@ export interface DetailPayload {
   tag?: string;
   metric?: string;
   details?: string | string[];
+  opensDiagram?: string;
 }
