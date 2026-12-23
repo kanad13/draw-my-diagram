@@ -72,9 +72,10 @@ function getValidHandlesForNode(node) {
  * @param {object} slide Slide with a valid `targetIds` array.
  * @param {string} sctx Slide label used in error messages.
  * @param {Map<string, object>} nodeMap Diagram nodes by ID.
+ * @param {object[]} edges Diagram edges that `showEdges` may name.
  * @param {string[]} errors List that receives each problem.
  */
-function checkSteps(slide, sctx, nodeMap, errors) {
+function checkSteps(slide, sctx, nodeMap, edges, errors) {
   if (slide.steps === undefined) return;
   if (!Array.isArray(slide.steps) || slide.steps.length < 2) {
     errors.push(`${sctx}: steps needs at least 2 entries, because the slide opens on the first one`);
@@ -89,6 +90,7 @@ function checkSteps(slide, sctx, nodeMap, errors) {
     return false;
   };
   const stepOf = new Map();
+  const edgeStepOf = new Map();
   slide.steps.forEach((step, index) => {
     const ctx = `${sctx} step ${index + 1}`;
     if (!step || typeof step !== 'object' || Array.isArray(step)) {
@@ -101,17 +103,45 @@ function checkSteps(slide, sctx, nodeMap, errors) {
     if (step.caption !== undefined && (typeof step.caption !== 'string' || step.caption.trim().length === 0 || step.caption.length > 180)) {
       errors.push(`${ctx}: caption must be a non-empty string <= 180 chars`);
     }
-    if (!Array.isArray(step.show) || step.show.length === 0) {
-      errors.push(`${ctx}: show must be a non-empty array of node IDs`);
-      return;
+    if (step.show === undefined && step.showEdges === undefined) {
+      errors.push(`${ctx}: needs show (node IDs), showEdges (edge IDs), or both`);
     }
-    for (const id of step.show) {
+    for (const key of ['show', 'showEdges']) {
+      if (step[key] !== undefined && (!Array.isArray(step[key]) || step[key].length === 0)) {
+        errors.push(`${ctx}: ${key} must be a non-empty array of ${key === 'show' ? 'node' : 'edge'} IDs`);
+      }
+    }
+    for (const id of Array.isArray(step.showEdges) ? step.showEdges : []) {
+      const edge = edges.find((e) => e?.id === id);
+      if (!edge) errors.push(`${ctx}: edge "${id}" does not exist in edges`);
+      else if (!isTargeted(edge.source) || !isTargeted(edge.target)) errors.push(`${ctx}: edge "${id}" needs both of its nodes in this slide's targetIds`);
+      else if (edgeStepOf.has(id)) errors.push(`${ctx}: edge "${id}" already appears in step ${edgeStepOf.get(id) + 1}; list each edge once`);
+      else edgeStepOf.set(id, index);
+    }
+    for (const id of Array.isArray(step.show) ? step.show : []) {
       if (!nodeMap.has(id)) errors.push(`${ctx}: "${id}" does not exist in nodes`);
       else if (!isTargeted(id)) errors.push(`${ctx}: "${id}" is not in this slide's targetIds; add it there too`);
       else if (stepOf.has(id)) errors.push(`${ctx}: "${id}" already appears in step ${stepOf.get(id) + 1}; list each node once, because revealed nodes stay visible`);
       else stepOf.set(id, index);
     }
   });
+  // Mirrors findRevealStep in 020-app/slideNavigation.ts: a card without its own step follows its group.
+  const revealStepOf = (nodeId) => {
+    const seen = new Set();
+    for (let cur = nodeId; cur && !seen.has(cur); cur = nodeMap.get(cur)?.parentId) {
+      if (stepOf.has(cur)) return stepOf.get(cur);
+      seen.add(cur);
+    }
+    return 0;
+  };
+  for (const [id, step] of edgeStepOf) {
+    const edge = edges.find((e) => e.id === id);
+    for (const nodeId of [edge.source, edge.target]) {
+      if (revealStepOf(nodeId) > step) {
+        errors.push(`${sctx}: step ${step + 1} shows edge "${id}" before its node "${nodeId}" in step ${revealStepOf(nodeId) + 1}`);
+      }
+    }
+  }
   for (const [id, step] of stepOf) {
     const seen = new Set([id]);
     for (let parent = nodeMap.get(id)?.parentId; parent && !seen.has(parent); parent = nodeMap.get(parent)?.parentId) {
@@ -525,7 +555,7 @@ export function validateDiagramObject(doc, fileName, seenDocIds = new Set()) {
               seenTargets.add(targetId);
             }
           }
-          checkSteps(slide, sctx, nodeMap, errors);
+          checkSteps(slide, sctx, nodeMap, Array.isArray(doc.edges) ? doc.edges : [], errors);
         }
       }
     }

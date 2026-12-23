@@ -646,6 +646,7 @@ describe('reveal steps', () => {
   const invalid = {
     'a single step': [[{ show: ['tier'] }], 'at least 2 entries'],
     'an empty step': [[{ show: ['tier'] }, { show: [] }], 'non-empty array'],
+    'a step that adds nothing': [[{ show: ['tier'] }, { caption: 'Nothing new.' }], 'needs show'],
     'an unknown node': [[{ show: ['tier'] }, { show: ['ghost'] }], 'does not exist'],
     'a node outside the slide': [[{ show: ['tier'] }, { show: ['other'] }], "not in this slide's targetIds"],
     'a repeated node': [[{ show: ['tier'] }, { show: ['tier'] }], 'already appears in step 1'],
@@ -656,6 +657,40 @@ describe('reveal steps', () => {
   for (const [name, [steps, message]] of Object.entries(invalid)) {
     it(`rejects ${name}`, () => {
       const errors = check(steps);
+      assert.ok(errors.some((e) => e.includes(message)), `got: ${errors.join(' | ')}`);
+    });
+  }
+});
+
+describe('edges that wait for a reveal step', () => {
+  const card = (id, x) => ({ id, kind: 'baseCard', title: id, position: { x, y: 40 }, width: 240, height: 100 });
+  const check = (steps, targetIds = ['shop', 'bank']) =>
+    validateDiagramObject(
+      makeValidDoc({
+        nodes: [card('shop', 40), card('bank', 440), card('other', 840)],
+        edges: [
+          { id: 'ask', source: 'shop', target: 'bank' },
+          { id: 'reply', source: 'bank', target: 'shop' },
+        ],
+        slides: [{ id: 's-one', title: 'One', targetIds, steps }],
+      }),
+      '099-sample.json'
+    );
+
+  it('accepts a step that adds only a reply', () => {
+    assert.deepEqual(check([{ show: ['shop'] }, { show: ['bank'] }, { showEdges: ['reply'], caption: 'The bank answers.' }]), []);
+  });
+
+  const invalid = {
+    'an unknown edge': [[{ show: ['shop'] }, { showEdges: ['ghost'] }], 'edge "ghost" does not exist'],
+    'a repeated edge': [[{ show: ['shop'] }, { showEdges: ['reply'] }, { showEdges: ['reply'] }], 'already appears in step 2'],
+    'an empty edge list': [[{ show: ['shop'] }, { showEdges: [] }], 'showEdges must be a non-empty array'],
+    'an edge before its card': [[{ show: ['shop'], showEdges: ['reply'] }, { show: ['bank'] }], 'before its node "bank" in step 2'],
+    'an edge that leaves the slide': [[{ show: ['shop'] }, { showEdges: ['reply'] }], 'needs both of its nodes', ['shop']],
+  };
+  for (const [name, [steps, message, targetIds]] of Object.entries(invalid)) {
+    it(`rejects ${name}`, () => {
+      const errors = check(steps, targetIds);
       assert.ok(errors.some((e) => e.includes(message)), `got: ${errors.join(' | ')}`);
     });
   }

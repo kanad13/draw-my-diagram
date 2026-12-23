@@ -68,6 +68,7 @@ You do not need to hand-edit JSON coordinates. Open this repository with your AI
   - Sync after a code change: *"Update `030-ticket-management` to add a P2 escalation warning on L2 Engineering and slow down the P1 animation."*
   - Add a deck: *"Let me present the multi-cloud diagram in four slides: ingress, AWS primary, GCP standby, and future Azure DR."*
   - Add a reveal: *"On the AWS slide, show one card at a time."*
+  - Delay a reply: *"Show the bank's answer only after the request."*
   - Add a link: *"Let people click the database card to see its replication setup."*
   - Lock a manual adjustment: *"Apply these coordinates from DevTools to `040-multi-cloud-deployment` and re-verify."*
 - **What happens behind the scenes:**
@@ -193,7 +194,7 @@ Drag any box to test a layout adjustment in the browser. Browser drags do not sa
 
 ## 7. Visual Building Blocks
 
-DrawMyDiagram uses clean typography, borders, and six semantic tones—with zero icon packs—so every diagram reads uniformly across sessions. The **Ticket Management** and **Multi-Cloud** samples show most blocks. The **Component Smoke Fixture**, last in the dropdown, shows one of every card, port, and line kind.
+DrawMyDiagram uses clean typography, borders, and six semantic tones—with zero icon packs—so every diagram reads uniformly across sessions. The **Ticket Management** and **Multi-Cloud** samples show most blocks. The **Component Smoke Fixture**, last in the dropdown, shows one of every card, port, and line kind, plus a group inside another group.
 
 | Building Block | Role in a Diagram |
 | :--- | :--- |

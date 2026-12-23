@@ -138,7 +138,7 @@
         },
         "caption": { "type": "string", "minLength": 1, "maxLength": 180 },
         "steps": {
-          "description": "Reveals targeted nodes one step at a time. The slide opens on the first step; unlisted targets show from the start.",
+          "description": "Reveals targeted nodes, and any edges listed in showEdges, one step at a time. The slide opens on the first step; unlisted targets show from the start.",
           "type": "array",
           "minItems": 2,
           "items": { "$ref": "#/$defs/slideStep" }
@@ -148,8 +148,15 @@
     "slideStep": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["show"],
+      "anyOf": [{ "required": ["show"] }, { "required": ["showEdges"] }],
       "properties": {
+        "showEdges": {
+          "description": "Edges that wait for this step. An unlisted edge shows as soon as both of its nodes show.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+        },
         "show": {
           "type": "array",
           "minItems": 1,

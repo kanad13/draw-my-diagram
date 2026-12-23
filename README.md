@@ -33,7 +33,7 @@ Every diagram compiles into one local HTML file you can open, inspect, and prese
   - Dim inactive nodes and edges to 6% opacity so viewers focus on the active slide.
   - Step through slides with `Prev`, `Next`, the slide-jump picker, or keyboard arrows.
 - **Private, local, one-file delivery:**
-  - Build output is a single offline `dist/index.html` file (about 604 KB with all bundled diagrams).
+  - Build output is a single offline `dist/index.html` file (about 605 KB with all bundled diagrams).
   - Double-click the file to open every diagram behind one switcher dropdown with zero web server.
   - Export any deck or diagram to a PDF with selectable text through one command.
   - Zero diagram data leaves your machine.

@@ -97,6 +97,12 @@
             "share"
           ],
           "caption": "You get one file that opens in any modern browser."
+        },
+        {
+          "showEdges": [
+            "e-share-describe"
+          ],
+          "caption": "Ask for changes at any time. The agent updates the same file."
         }
       ]
     }
@@ -286,7 +292,19 @@
       },
       "pinned": true,
       "width": 240,
-      "height": 94
+      "height": 94,
+      "handles": [
+        {
+          "id": "out",
+          "type": "source",
+          "position": "right"
+        },
+        {
+          "id": "changes-in",
+          "type": "target",
+          "position": "bottom"
+        }
+      ]
     },
     {
       "id": "generate",
@@ -318,7 +336,19 @@
       },
       "pinned": true,
       "width": 240,
-      "height": 94
+      "height": 94,
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left"
+        },
+        {
+          "id": "changes-out",
+          "type": "source",
+          "position": "bottom"
+        }
+      ]
     }
   ],
   "edges": [
@@ -353,6 +383,17 @@
       "label": "one file",
       "tone": "violet",
       "durationSec": 2
+    },
+    {
+      "id": "e-share-describe",
+      "source": "share",
+      "target": "describe",
+      "sourceHandle": "changes-out",
+      "targetHandle": "changes-in",
+      "kind": "standard",
+      "label": "ask for changes",
+      "tone": "neutral",
+      "dashed": true
     }
   ]
 }

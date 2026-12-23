@@ -88,6 +88,7 @@ const readDeck = (page) =>
 /** Bundled samples that each scenario drives. */
 const NEEDS = {
   'reveal steps move forward and back without moving the camera': ['050-incident-walkthrough'],
+  'a reply line waits for its own step': ['020-guided-tour'],
   'upcoming cards and their lines are unreachable': ['050-incident-walkthrough'],
   'overview, search, and the slide picker respect reveal steps': ['050-incident-walkthrough'],
   'drill-down returns to the same slide and step': ['030-ticket-management', '050-incident-walkthrough'],
@@ -135,6 +136,24 @@ const SCENARIOS = {
     assert.deepEqual([back.counter, back.step], ['2 / 4', 'Step 3 of 3'], 'Prev must undo Next');
     await move(page, () => page.keyboard.press('ArrowLeft'));
     assert.deepEqual((await readDeck(page)).cards, second.cards);
+  },
+
+  'a reply line waits for its own step': async (page) => {
+    const readStep = async (step) => {
+      await page.goto(`${VIEWER_URL}#/020-guided-tour/slide/5/step/${step}`);
+      await settle(page);
+      return readDeck(page);
+    };
+    const before = await readStep(3);
+    assert.equal(before.cards.share, 'shown');
+    assert.ok(before.edges.includes('e-generate-share') && !before.edges.includes('e-share-describe'));
+    await next(page);
+    const after = await readDeck(page);
+    assert.equal(after.step, 'Step 4 of 4');
+    assert.ok(after.edges.includes('e-share-describe'), 'the reply line never appeared');
+    assert.deepEqual([after.cards, after.camera], [before.cards, before.camera], 'a line-only step changed the cards');
+    await move(page, () => button(page, 'Toggle slide overview').click());
+    assert.ok((await readDeck(page)).edges.includes('e-share-describe'), 'Overview must show every line');
   },
 
   'upcoming cards and their lines are unreachable': async (page) => {

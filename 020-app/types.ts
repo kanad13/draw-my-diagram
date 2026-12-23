@@ -43,7 +43,10 @@ export type LabelPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-r
 export type InitialView = 'overview' | 'slides';
 
 export interface SlideStepSpec {
-  show: string[];
+  /** Nodes this step adds. */
+  show?: string[];
+  /** Edges that wait for this step, such as a reply between cards that already show. */
+  showEdges?: string[];
   caption?: string;
 }
 
