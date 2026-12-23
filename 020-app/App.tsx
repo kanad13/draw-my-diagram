@@ -8,11 +8,12 @@
  *
  * Approach & Invariants:
  *   Orders nodes topologically by `parentId` depth before passing them to React
- *   Flow, hides cards that a later reveal step shows, dims other non-active elements to `0.06` in Slide View and `0.35` on 1-hop
- *   Overview hover, caps Slide View `fitView` auto-zoom at `SLIDE_FIT_MAX_ZOOM`
- *   so single-card slides and top appendices clear the top-center banner, and
- *   enforces the deterministic `Escape` stack (`shortcuts` or `about` popup -> `DetailDrawer` ->
- *   `DevTools` -> Slide View exit).
+ *   Flow. Hides cards that a later reveal step shows, and dims other non-active
+ *   elements to `0.06` in Slide View and `0.35` on 1-hop Overview hover. Follows
+ *   browser history, so Back returns to the earlier diagram, slide, and step. Caps Slide View `fitView` auto-zoom at `SLIDE_FIT_MAX_ZOOM`
+ *   so single-card slides and top appendices clear the top-center banner. Enforces
+ *   the deterministic `Escape` stack (`shortcuts` or `about` popup ->
+ *   `DetailDrawer` -> `DevTools` -> Slide View exit).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {

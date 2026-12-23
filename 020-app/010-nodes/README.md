@@ -11,7 +11,7 @@ Read [index.ts](index.ts) for registered `nodeTypes`, then [nodeUtilities.tsx](n
 ## Contents
 
 - [AGENTS.md](AGENTS.md) — Scope guard and rules for node components.
-- [nodeUtilities.tsx](nodeUtilities.tsx) — `BaseNodeFrame`, `StatusIndicator`, `NodeAppendix`, and `NodeTooltip`.
+- [nodeUtilities.tsx](nodeUtilities.tsx) — `BaseNodeFrame`, `StatusIndicator`, `NodeAppendix`, `NodeDiagramLink`, and `NodeTooltip`.
 - [handles.tsx](handles.tsx) — `BaseHandle`, `LabeledHandle`, and `ButtonHandle`.
 - [BaseCardNode.tsx](BaseCardNode.tsx) — Standard process or service card node.
 - [DatabaseSchemaNode.tsx](DatabaseSchemaNode.tsx) — Structured table/entity node with typed rows and per-field handles.

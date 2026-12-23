@@ -38,10 +38,11 @@ Evaluate each tool against the job you need done rather than chasing a single wi
 
 | Need | DrawMyDiagram | draw.io | Excalidraw | Mermaid / D2 | tldraw |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Free & open source for work** | Yes (MIT / Apache / EPL) | Yes (Apache-2.0) | Yes (MIT) | Yes (MIT / MPL-2.0) | No (paid / watermark) |
+| **Free & open source for work** | Yes (MIT) | Yes (Apache-2.0) | Yes (MIT) | Yes (MIT / MPL-2.0) | No (paid / watermark) |
 | **AI agent maintains the diagram** | Primary workflow (verified JSON) | Possible via XML (fragile) | Good via JSON draft | Very good via DSL | Very good via SDK |
 | **Offline single HTML (`file://`)** | Native output | Exports HTML/SVG | Exports SVG/PNG | Exports static/animated SVG | Needs web app / license |
 | **Built-in walkthrough / slide view** | Built in (camera overlay) | Multi-page tabs | Frames (manual) | Step animations (D2) | Custom code |
+| **Step-by-step reveal and linked diagrams** | Built in | Partial (layers, page links) | Manual | Step animations and links (D2) | Custom code |
 | **Live search, drawer, animated edges** | Built in | Partial (layers / flowAnimation) | Static natively | Tooltips / SVG motion (D2) | Via custom code |
 | **OS Light/Dark & reduced motion** | Built in | Theme toggle | Light/Dark | Theme vars | Light/Dark |
 | **Instant manual drag-and-drop polish** | Copy Positions → pin | Strongest | Strongest | Auto-layout only | Strongest |

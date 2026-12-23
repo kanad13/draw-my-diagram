@@ -13,11 +13,14 @@ Build the viewer once on a fresh clone, then open the single HTML file in any mo
   - Run `npm run dev` if you want a local dev server with live reload while editing.
 - **Switch between diagrams:**
   - Use the top-left **Select diagram** dropdown to switch between bundled diagrams.
+  - The viewer opens the diagram with the lowest file number first. In a fresh clone, that is the **Guided Tour**.
   - Standard diagrams open in Overview mode fitted to your browser window.
   - Diagrams configured as slide decks open directly on Slide 1 with inactive elements dimmed.
   - Rebuild after any diagram change by running `npm run verify`.
 
 ![Ticket Management & Escalation diagram in DrawMyDiagram](010-assets/010-ticket-management.png)
+
+![First slide of the Guided Tour](010-assets/070-guided-tour.png)
 
 ## 2. Choose Your Outcome
 
@@ -84,6 +87,9 @@ Slide View turns any diagram into a camera-guided presentation on the same canva
   - The camera stays still until the slide changes.
   - The MiniMap shows every card at all times, so presenters can see what comes next.
   - Try slide 2 of the **Incident Walkthrough Deck** sample.
+
+![Incident timeline at step 2 of 3, with the third card still hidden](010-assets/080-reveal-steps.png)
+
 - **How Slide View focuses attention:**
   - The camera zooms to frame each slide's target cards or groups, including all child nodes inside a targeted group.
   - Pair plain-text bullet cards with live sub-diagrams on the same slide.
@@ -118,6 +124,9 @@ Cards stay compact so diagrams stay scannable. Supporting prose, runbooks, owner
   - Select **Open** on the card, or **Open diagram** in the detail drawer.
   - Select **Back to** in the top-left corner, or press your browser's Back button, to return to the same slide and step.
   - Try the **L3 SRE On-Call** card in the **Ticket Management & Escalation** sample.
+
+![Linked diagram with the Back to button in the top-left corner](010-assets/090-linked-diagram.png)
+
 - **Share or bookmark a position:**
   - The page address records the diagram, view, slide, and step.
   - Copy the address to reopen the same position. Another person needs their own copy of the file or a hosted version.
@@ -157,6 +166,8 @@ Cards stay compact so diagrams stay scannable. Supporting prose, runbooks, owner
   - Click **i** in the bottom-left bar to open the info popup.
   - Follow the links to the creator's website and the source repository.
   - Click **Show licenses** to read the license text of every package inside the file.
+
+![Info popup with creator, source, version, and licenses](010-assets/100-info-popup.png)
 
 ## 6. Adjust and Pin Layouts with DevTools
 
