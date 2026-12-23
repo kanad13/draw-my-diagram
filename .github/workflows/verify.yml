@@ -3,7 +3,9 @@
 name: verify
 
 on:
+  # Branch work is covered by its pull request, so a plain push runs only on main.
   push:
+    branches: [main]
   pull_request:
 
 permissions:
