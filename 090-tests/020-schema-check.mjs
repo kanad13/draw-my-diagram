@@ -329,6 +329,10 @@ export function validateDiagramObject(doc, fileName, seenDocIds = new Set()) {
       }
     }
 
+    for (const key of Object.keys(node.position ?? {})) {
+      if (key !== 'x' && key !== 'y') errors.push(`${ctx}: unexpected position property "${key}"`);
+    }
+    if (node.pinned !== undefined && typeof node.pinned !== 'boolean') errors.push(`${ctx}: pinned must be true or false`);
     if (!node.position || typeof node.position.x !== 'number' || typeof node.position.y !== 'number' || node.position.x < 0 || node.position.y < 0) {
       errors.push(`${ctx}: missing valid non-negative position (run npm run layout)`);
     }
@@ -401,6 +405,7 @@ export function validateDiagramObject(doc, fileName, seenDocIds = new Set()) {
   }
 
   const edgeIds = new Set();
+  const edgeByRoute = new Map();
   for (const edge of doc.edges) {
     const ctx = `${fileName} edge "${edge?.id}"`;
     if (!edge || typeof edge !== 'object') {
@@ -450,14 +455,26 @@ export function validateDiagramObject(doc, fileName, seenDocIds = new Set()) {
       }
     }
     checkDetails(edge.details, ctx);
+    if (edge.dashed !== undefined && typeof edge.dashed !== 'boolean') errors.push(`${ctx}: dashed must be true or false`);
 
-    if (src && edge.sourceHandle) {
+    if (src && tgt) {
+      // Two edges between the same ports draw on top of each other, so readers see only one.
+      const [firstSource] = getValidHandlesForNode(src).sourceHandles;
+      const [firstTarget] = getValidHandlesForNode(tgt).targetHandles;
+      const route = [edge.source, edge.sourceHandle ?? firstSource, edge.target, edge.targetHandle ?? firstTarget].join(' ');
+      if (edgeByRoute.has(route)) {
+        errors.push(`${ctx}: hides edge "${edgeByRoute.get(route)}", which joins the same ports; merge them or give one its own handles`);
+      } else {
+        edgeByRoute.set(route, edge.id);
+      }
+    }
+    if (src && edge.sourceHandle !== undefined) {
       const { sourceHandles } = getValidHandlesForNode(src);
       if (!sourceHandles.has(edge.sourceHandle)) {
         errors.push(`${ctx}: sourceHandle "${edge.sourceHandle}" not declared on node "${src.id}" (valid: ${[...sourceHandles].join(', ') || 'none'})`);
       }
     }
-    if (tgt && edge.targetHandle) {
+    if (tgt && edge.targetHandle !== undefined) {
       const { targetHandles } = getValidHandlesForNode(tgt);
       if (!targetHandles.has(edge.targetHandle)) {
         errors.push(`${ctx}: targetHandle "${edge.targetHandle}" not declared on node "${tgt.id}" (valid: ${[...targetHandles].join(', ') || 'none'})`);

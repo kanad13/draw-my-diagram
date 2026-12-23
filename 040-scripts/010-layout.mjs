@@ -241,6 +241,32 @@ function collectLayoutPositions(elkNode, outMap) {
 }
 
 /**
+ * Finds edges that close a loop, such as a reply to an earlier card.
+ *
+ * Left alone, `elkjs` may break the loop at any edge and place the last card
+ * first. Walking from the first node in file order keeps the authored order.
+ *
+ * @param {object} doc Parsed DrawMyDiagram document.
+ * @returns {Set<string>} IDs of edges that point back to a card on the current path.
+ */
+export function findLoopEdges(doc) {
+  const outgoing = new Map(doc.nodes.map((node) => [node.id, []]));
+  for (const edge of doc.edges) outgoing.get(edge.source)?.push(edge);
+  const loopEdges = new Set();
+  const state = new Map();
+  const visit = (id) => {
+    state.set(id, 'open');
+    for (const edge of outgoing.get(id) ?? []) {
+      if (state.get(edge.target) === 'open') loopEdges.add(edge.id);
+      else if (!state.has(edge.target)) visit(edge.target);
+    }
+    state.set(id, 'done');
+  };
+  for (const node of doc.nodes) if (!state.has(node.id)) visit(node.id);
+  return loopEdges;
+}
+
+/**
  * Computes deterministic coordinates and sizes for a diagram document in memory.
  *
  * Preserves `position` on nodes marked `"pinned": true`, expands groups around
@@ -265,6 +291,7 @@ export async function computeDiagramLayout(doc) {
   }
 
   const elkDirection = doc.direction === 'TB' ? 'DOWN' : 'RIGHT';
+  const loopEdges = findLoopEdges(doc);
   const graph = {
     id: 'root',
     layoutOptions: {
@@ -284,8 +311,9 @@ export async function computeDiagramLayout(doc) {
       .filter((e) => nodeMap.has(e.source) && nodeMap.has(e.target))
       .map((e) => ({
         id: e.id,
-        sources: [e.source],
-        targets: [e.target],
+        // Placement only: a reversed reply keeps both cards in order, and the viewer still draws it backward.
+        sources: [loopEdges.has(e.id) ? e.target : e.source],
+        targets: [loopEdges.has(e.id) ? e.source : e.target],
       })),
   };
 

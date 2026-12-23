@@ -273,6 +273,31 @@ describe('offline layout sizing and invariants (040-scripts/010-layout.mjs)', ()
     assert.deepEqual(c1.position, { x: 25, y: 70 });
   });
 
+  it('keeps file order from left to right when a reply forms a loop', async () => {
+    const card = (id, handles) => ({ id, kind: 'baseCard', title: id, handles });
+    const doc = {
+      id: '099-reply',
+      title: 'Reply',
+      direction: 'LR',
+      nodes: [
+        card('shop', [
+          { id: 'out', type: 'source', position: 'right' },
+          { id: 'reply-in', type: 'target', position: 'bottom' },
+        ]),
+        card('bank', [
+          { id: 'in', type: 'target', position: 'left' },
+          { id: 'reply-out', type: 'source', position: 'bottom' },
+        ]),
+      ],
+      edges: [
+        { id: 'ask', source: 'shop', sourceHandle: 'out', target: 'bank', targetHandle: 'in' },
+        { id: 'reply', source: 'bank', sourceHandle: 'reply-out', target: 'shop', targetHandle: 'reply-in' },
+      ],
+    };
+    const [shop, bank] = (await computeDiagramLayout(doc)).nodes;
+    assert.ok(shop.position.x + shop.width < bank.position.x);
+  });
+
   it('grows a pinned group around a re-sized unpinned child without moving the group', async () => {
     const doc = makeValidDoc({
       nodes: [
@@ -634,6 +659,41 @@ describe('reveal steps', () => {
       assert.ok(errors.some((e) => e.includes(message)), `got: ${errors.join(' | ')}`);
     });
   }
+});
+
+describe('edges and field types', () => {
+  const two = (edges, nodeExtra = {}) => {
+    const base = { kind: 'baseCard', width: 240, height: 100 };
+    return validateDiagramObject(
+      makeValidDoc({
+        nodes: [
+          { ...base, id: 'a', title: 'A', position: { x: 40, y: 40 }, ...nodeExtra },
+          { ...base, id: 'b', title: 'B', position: { x: 440, y: 40 } },
+        ],
+        edges,
+      }),
+      '099-sample.json'
+    );
+  };
+  const edge = (id, extra = {}) => ({ id, source: 'a', target: 'b', ...extra });
+
+  it('rejects an edge that hides another one, even when only one names its handles', () => {
+    assert.deepEqual(two([edge('one')]), []);
+    const errors = two([edge('one'), edge('two', { sourceHandle: 'out', targetHandle: 'in' })]);
+    assert.ok(errors.some((e) => e.includes('hides edge "one"')), errors.join(' | '));
+  });
+
+  it('accepts a reply in the opposite direction', () => {
+    assert.deepEqual(two([edge('ask'), { id: 'reply', source: 'b', target: 'a' }]), []);
+  });
+
+  it('rejects empty handle names, wrong types, and extra position keys', () => {
+    assert.ok(two([edge('one', { sourceHandle: '' })]).some((e) => e.includes('sourceHandle ""')));
+    assert.ok(two([edge('one', { targetHandle: '' })]).some((e) => e.includes('targetHandle ""')));
+    assert.ok(two([edge('one', { dashed: 'yes' })]).some((e) => e.includes('dashed must be')));
+    assert.ok(two([], { pinned: 'yes' }).some((e) => e.includes('pinned must be')));
+    assert.ok(two([], { position: { x: 40, y: 40, z: 1 } }).some((e) => e.includes('position property "z"')));
+  });
 });
 
 describe('links between diagrams', () => {
