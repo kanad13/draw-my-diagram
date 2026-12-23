@@ -8,12 +8,16 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `030-diagrams/`.
 
 ## Starting a Clean User Workspace
 
-- `020-smoke-fixture.json`, `030-ticket-management.json`, `040-multi-cloud-deployment.json`, and `050-incident-walkthrough.json` are **bundled sample diagrams**. `020-smoke-fixture.json` also serves as the compact reference fixture exercising every primitive.
+- Every diagram file here is a **bundled sample**. [README.md](README.md) lists them. The viewer opens the file with the lowest number first. `090-smoke-fixture.json` also serves as the compact reference that uses every primitive.
 - `dist/index.html` is gitignored and rebuilt from scratch from `030-diagrams/*.json` on every `npm run build` or `npm run verify`. Deleting `dist/` manually is safe but not required.
 - When a user clones this repository to author their own project's diagrams, confirm whether they want to:
   1. Create a new Git branch first so `main` stays clean for upstream updates.
-  2. Delete the bundled sample JSONs (`030-` through `050-`, and optionally `020-smoke-fixture.json` once at least one custom diagram exists).
-- When removing any sample diagram JSON, also remove its entry from [README.md](README.md) (and remove the `020-smoke-fixture.json` link under `Valid Reference Fixture` below if `020-smoke-fixture.json` is deleted) so `npm run check:structure` passes. Note that `npm run capture:docs` targets the bundled sample IDs (`030-` through `050-`) and only runs on repositories that keep them.
+  2. Delete the bundled samples, once at least one custom diagram exists.
+- When you delete a sample:
+  - Remove its entry from [README.md](README.md) and every link to it in this file, so `npm run check:structure` passes.
+  - Remove any `opensDiagram` that names it from the remaining files.
+  - Expect `npm run check:navigation` to skip the scenarios that need it and name them in its output.
+  - Do not run `npm run capture:docs`. That script needs every bundled sample.
 
 ## Deterministic Authoring Workflow
 
@@ -202,7 +206,7 @@ All edges accept optional `tone` (closed tone enum), `dashed` (`boolean`), `labe
 
 ## Valid Reference Fixture
 
-See [020-smoke-fixture.json](020-smoke-fixture.json) for a compact working example exercising every node kind, utility, handle kind, and edge kind.
+See [090-smoke-fixture.json](090-smoke-fixture.json) for a compact working example exercising every node kind, utility, handle kind, and edge kind.
 
 ## Articulation
 

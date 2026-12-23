@@ -263,6 +263,13 @@ function DiagramWorkspace({
   const hasSlides = slides.length > 0;
   const [viewMode, setViewMode] = useState<ViewMode>(request.viewMode);
   const [position, setPosition] = useState<DeckPosition>(request.position);
+  // Adopting a new request during render keeps the old slide out of the new diagram's address.
+  const [shownRequest, setShownRequest] = useState(request);
+  if (request !== shownRequest) {
+    setShownRequest(request);
+    setViewMode(request.viewMode);
+    setPosition(request.position);
+  }
   const activeSlideIndex = position.slide;
   const { fitView } = useReactFlow();
 
@@ -311,8 +318,6 @@ function DiagramWorkspace({
     setEdges(initial.edges);
     setDetail(null);
     setHoveredNodeId(null);
-    setPosition(request.position);
-    setViewMode(request.viewMode);
 
     // Double-rAF + short fallback lets React Flow measure newly switched nodes before focusing the slide.
     let innerFrame = 0;
@@ -875,15 +880,13 @@ function DiagramWorkspace({
 }
 
 /**
- * Chooses the location for the current address, or the default diagram.
- *
- * Skips the smoke fixture so readers land on a realistic sample.
+ * Chooses the location for the current address, or the first diagram by number.
  *
  * @returns Requested location, or `null` when no diagram is bundled.
  */
 function readRequest(): ViewerLocation | null {
   const docs = REGISTERED_DIAGRAMS.map((entry) => entry.doc);
-  const fallback = docs.find((doc) => doc.id !== '020-smoke-fixture') ?? docs[0];
+  const fallback = docs[0];
   if (!fallback) return null;
   return parseLocation(window.location.hash, docs) ?? getDefaultLocation(fallback);
 }
