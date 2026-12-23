@@ -8,7 +8,7 @@
  *
  * Approach & Invariants:
  *   Renders the active slide title, optional caption, and reveal step in a `top-center`
- *   banner only while `viewMode === 'slides'`. Anchors a fixed-width
+ *   banner only while `viewMode === 'slides'`. Anchors a
  *   `bottom-center` bar with `Prev`, a tabular `1 / N` slide-jump picker,
  *   `Next`, and a `min-w-[116px]` `Overview` / `Present Slides` toggle.
  *   Never places variable-length titles inside the bottom action row.
@@ -165,7 +165,7 @@ export function SlideControls({
             </div>
           ) : null}
 
-          {/* Fixed widths on the counter and toggle keep Prev/Next stationary across slides and mode switches. */}
+          {/* Minimum widths on the counter and toggle keep Prev/Next stationary across slides and mode switches. */}
           <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-2 py-1.5 shadow-sm dark:border-slate-700 dark:bg-slate-800/95">
             <button
               type="button"

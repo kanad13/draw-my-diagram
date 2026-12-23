@@ -799,6 +799,10 @@ function DiagramWorkspace({
                         <dd className="font-mono text-slate-500 dark:text-slate-400">Home / End</dd>
                       </div>
                       <div className="flex justify-between gap-2">
+                        <dt>Show shortcuts</dt>
+                        <dd className="font-mono text-slate-500 dark:text-slate-400">?</dd>
+                      </div>
+                      <div className="flex justify-between gap-2">
                         <dt>Close layer / exit</dt>
                         <dd className="font-mono text-slate-500 dark:text-slate-400">Esc</dd>
                       </div>

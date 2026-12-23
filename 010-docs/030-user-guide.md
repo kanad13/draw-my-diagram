@@ -2,12 +2,20 @@
 
 DrawMyDiagram helps you keep architecture diagrams and walkthrough decks current as your systems change. Your AI coding agent edits strict JSON files, automated checks verify the layout, and the viewer compiles into one offline `dist/index.html` file.
 
+- **Find your topic:**
+  - [Install and open the viewer](#1-install-and-open-the-viewer)
+  - [Choose a diagram, deck, reveal, or linked diagrams](#2-choose-your-outcome)
+  - [Zoom, search, share a position, and use shortcuts](#5-explore-and-inspect-diagrams)
+  - [Move cards and keep their positions](#6-adjust-and-pin-layouts-with-devtools)
+  - [See every building block and a sample of each](#7-visual-building-blocks)
+  - [Fix a problem](#8-troubleshooting)
+
 ## 1. Install and Open the Viewer
 
 Build the viewer once on a fresh clone, then open the single HTML file in any modern browser.
 
 - **Build from a fresh clone:**
-  - Install dependencies with `npm install` (requires Node.js 20+ and npm).
+  - Install dependencies with `npm install` (requires [Node.js](https://nodejs.org) 20 or newer, which includes `npm`).
   - Compile the offline viewer with `npm run build`.
   - Double-click `dist/index.html` in Finder or File Explorer to open the viewer with no server.
   - Run `npm run dev` if you want a local dev server with live reload while editing.
@@ -100,6 +108,7 @@ Slide View turns any diagram into a camera-guided presentation on the same canva
 - **Export a deck to PDF:**
   - Ask your agent: *"Export the incident deck as a PDF."*
   - Or run `npm run export:pdf -- 050-incident-walkthrough` yourself, then open `exports/050-incident-walkthrough.pdf`.
+  - Run `npm run setup:browser` once first. It downloads the browser that writes the PDF.
   - Each slide becomes one page with every step revealed. A diagram without slides becomes one page.
   - You can select and search the text.
 
@@ -131,10 +140,10 @@ Cards stay compact so diagrams stay scannable. Supporting prose, runbooks, owner
   - The page address records the diagram, view, slide, and step.
   - Copy the address to reopen the same position. Another person needs their own copy of the file or a hosted version.
 - **Read attached details:**
-  - Hover a card to read its one-line tooltip above the box.
+  - Hover a card to read its one-line tooltip above the box. The **Guided Tour** has a card to try.
   - Click a card to open the right-side detail drawer.
-  - Click a pill button on an edge (such as `mTLS policy`, meaning mutual TLS) to inspect the rule between two systems.
-  - Click a port button inside a card (such as `auto-tag` or `auto-cutover`) to inspect that trigger.
+  - Click a pill button on an edge (such as `mTLS policy`, meaning mutual TLS) to inspect the rule between two systems. Try it in the **Multi-Cloud** sample.
+  - Click a port button inside a card (such as `auto-tag` in the **Ticket Management** sample) to inspect that trigger.
 
 ![Detail drawer opened from the mTLS policy edge button](010-assets/030-interactive-drawer.png)
 
@@ -180,11 +189,11 @@ Drag any box to test a layout adjustment in the browser. Browser drags do not sa
   - Paste that JSON to your agent and ask it to apply the positions. To edit by hand, copy `position` and `pinned` into the node with the same `id`.
   - Later layout runs keep every pinned position.
 
-![NodeSearch filtering and DevTools panel with Copy Positions](010-assets/040-devtools-and-search.png)
+![Search results and DevTools panel with Copy Positions](010-assets/040-devtools-and-search.png)
 
 ## 7. Visual Building Blocks
 
-DrawMyDiagram uses clean typography, borders, and six semantic tones—with zero icon packs—so every diagram reads uniformly across sessions.
+DrawMyDiagram uses clean typography, borders, and six semantic tones—with zero icon packs—so every diagram reads uniformly across sessions. The **Ticket Management** and **Multi-Cloud** samples show most blocks. The **Component Smoke Fixture**, last in the dropdown, shows one of every card, port, and line kind.
 
 | Building Block | Role in a Diagram |
 | :--- | :--- |

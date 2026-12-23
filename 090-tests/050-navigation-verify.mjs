@@ -42,7 +42,7 @@ const shortcuts = (page) => page.locator('[data-dmd-shortcuts-popover="true"]');
 const settle = (page) =>
   page.evaluate(async () => {
     const camera = () => document.querySelector('.react-flow__viewport').style.transform;
-    // A move starts up to 120ms after its trigger, so stillness counts only after that.
+    // A move can start 120ms after its trigger, so one unchanged sample proves nothing; wait for three.
     let last = '';
     for (let still = 0; still < 3; ) {
       await new Promise((resolve) => setTimeout(resolve, 80));

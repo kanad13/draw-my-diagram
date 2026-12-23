@@ -139,7 +139,7 @@ Add `steps` to a slide to build its picture one part at a time:
 - **Opening state:** The slide opens on step 1. A target that no step lists shows from the start.
 - **List each node once:** Revealed nodes stay visible, so each step names only the nodes it adds.
 - **Targets first:** Every node in `show` must also be in the slide's `targetIds`, directly or through a targeted group.
-- **Lines follow cards:** An edge appears when both of its nodes are visible. Never list edge IDs.
+- **Lines follow cards:** An edge appears when both of its nodes are visible. Never list edge IDs. A reply line therefore appears together with its request. If the reply must come later, tell the user, or give the reply its own card in a later step.
 - **Groups:** Listing a `labeledGroup` reveals its cards too. Never list a card in an earlier step than its group. To show an empty frame first, list the group in an early step and its cards in later steps.
 - **Captions:** A step caption replaces the slide caption during that step.
 - **Size:** Target about 6 nodes or fewer per slide, because the camera frames all targets from the first step.
@@ -165,7 +165,7 @@ Set `opensDiagram` on a node to open another diagram file when a reader wants mo
 
 ## Utility Guidance
 
-- **`status`:** Closed enum `none`, `idle`, `active`, `loading`, `success`, `warning`, `error`. Omit or set `"none"` on neutral conceptual boxes. Keep pulsing states (`active`, `warning`, `error`) to roughly 40% of nodes or fewer so motion stays calm.
+- **`status`:** Closed enum `none`, `idle`, `active`, `loading`, `success`, `warning`, `error`. Use it only when a card shows the state of a running system. Omit it on business slides, process steps, and plans, because the card prints labels such as `IDLE` and `HEALTHY`. Keep pulsing states (`active`, `warning`, `error`) to roughly 40% of nodes or fewer so motion stays calm.
 - **`appendix`:** External pill attached outside `{ position, text }`. Prefer `"bottom"` for cards inside a `labeledGroup` (to clear top corner labels), `"top"` or `"bottom"` for `textCard` slides (Slide View caps auto-zoom at `1.75` so both clear the `top-center` banner and compact `bottom-center` bar), and `"top"` or `"bottom"` on ungrouped `LR` cards (to clear horizontal edges).
 - **`tooltip`:** One-sentence hover note.
 - **`details`:** Non-empty string or non-empty string array rendered in the click drawer. Put runbooks, owners, SLAs, and failover criteria here instead of crowding card titles.
