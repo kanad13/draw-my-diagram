@@ -31,6 +31,8 @@ Tell your AI agent what you want in your own words. You never need to name a fea
 | **Revealing deck** | *"Explain the outage one piece at a time."* | Slides that show cards step by step | Press **Next** to reveal, **Prev** to undo | Incident Walkthrough Deck, slide 2 |
 | **Linked diagrams** | *"Start simple, and let people click into payments for detail."* | A card that opens a second diagram | Select **Open**, then **Back to** | Ticket Management & Escalation, L3 SRE On-Call card |
 
+- **Add a printed copy:**
+  - Ask for a PDF of any outcome: *"Export it as a PDF."*
 - **Combine outcomes:**
   - Ask for several at once: *"Present checkout step by step, and let people click into payments."*
 - **Correct the choice:**
@@ -88,6 +90,12 @@ Slide View turns any diagram into a camera-guided presentation on the same canva
   - Non-active nodes, edges, labels, and dots dim to 6% opacity and ignore clicks during playback.
 
 ![Incident Walkthrough Deck in Slide View](010-assets/050-slide-walkthrough.png)
+
+- **Export a deck to PDF:**
+  - Ask your agent: *"Export the incident deck as a PDF."*
+  - Or run `npm run export:pdf -- 050-incident-walkthrough` yourself, then open `exports/050-incident-walkthrough.pdf`.
+  - Each slide becomes one page with every step revealed. A diagram without slides becomes one page.
+  - You can select and search the text.
 
 ## 5. Explore and Inspect Diagrams
 

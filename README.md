@@ -34,6 +34,7 @@ Every diagram compiles into one local HTML file you can open, inspect, and prese
 - **Private, local, one-file delivery:**
   - Build output is a single offline `dist/index.html` file (about 593 KB with all bundled diagrams).
   - Double-click the file to open every diagram behind one switcher dropdown with zero web server.
+  - Export any deck or diagram to a PDF with selectable text through one command.
   - Zero diagram data leaves your machine.
   - The viewer makes zero external network requests.
   - Every package inside the file uses a free license (MIT, ISC, or BSD-3-Clause), and the file carries each license text.
@@ -101,7 +102,8 @@ flowchart LR
 | `npm run layout -- <id>` | Runs offline `elkjs` layout on one diagram (omit `-- <id>` for all diagrams). |
 | `npm run build` | Type-checks with TypeScript and compiles `dist/index.html`. |
 | `npm run capture:docs` | Refreshes the Retina screenshots in `010-docs/010-assets/` from `dist/index.html`. |
-| `npm run verify` | Runs structure, schema, unit regression, build, visual, and navigation checks. |
+| `npm run export:pdf -- <id>` | Rebuilds the viewer and writes `exports/<id>.pdf` with one page per slide. |
+| `npm run verify` | Runs structure, schema, unit regression, build, visual, navigation, and PDF export checks. |
 
 - **Under the hood:**
   - The viewer runs on React, `@xyflow/react`, Tailwind CSS, Vite, and `vite-plugin-singlefile`.
@@ -135,14 +137,14 @@ Directories `050-` through `080-` remain reserved for future expansion.
 | Typography-first custom nodes, handles, edges, controls, and dev tools | Icon libraries (`lucide-react`, SVG icon packs for cloud vendors) or external CDN assets |
 | Offline Node.js `elkjs` layout with pinned-coordinate preservation | Browser-bundled layout engines or Web Workers |
 | Closed JSON diagram schema and deterministic authoring contract | Freehand drawing pens or ad-hoc per-diagram React components |
-| Local Playwright `file://` rendering, zero-network, and overlap checks | In-app PNG/SVG export buttons or third-party share integrations |
+| Local Playwright `file://` rendering, zero-network, and overlap checks | In-app export buttons, PowerPoint export, or third-party share integrations |
 
 | Path | Role |
 | :--- | :--- |
 | [010-docs/README.md](010-docs/README.md) | User guide, local screenshots, tool comparison, active plan, and design decisions. |
 | [020-app/README.md](020-app/README.md) | Static React Flow viewer, component library, architecture, and extension steps. |
 | [030-diagrams/README.md](030-diagrams/README.md) | JSON source files for diagrams, closed schema, and authoring playbook. |
-| [040-scripts/README.md](040-scripts/README.md) | Offline Node.js scripts (`elkjs` layout and documentation screenshot capture). |
+| [040-scripts/README.md](040-scripts/README.md) | Offline Node.js scripts (`elkjs` layout, PDF export, and documentation screenshots). |
 | [090-tests/README.md](090-tests/README.md) | Structure, schema, unit regression, and Playwright `file://` visual verification suite. |
 
 ## Creator and License
