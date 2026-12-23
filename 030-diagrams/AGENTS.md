@@ -35,6 +35,7 @@ Decide what to build from the user's own words before you write any JSON. Users 
 - **Decide, then say so:** State the choice and the reason in one line before you build. For example: "Building a revealing deck, because you said 'one piece at a time'."
 - **Ask only when it matters:** Ask one question when the words fit two outcomes that look clearly different. Otherwise decide, because the user can redirect you after your one-line statement.
 - **Combine outcomes:** A request can need several rows. "Present it step by step and let people click into payments" needs a revealing deck plus a linked diagram.
+- **PDF requests:** Build the diagram or deck first, then run `npm run export:pdf -- <diagram-id>` and give the user the path `exports/<diagram-id>.pdf`.
 - **Follow the strongest words:** An explicit request, such as "no slides", overrides every row.
 
 ## Deterministic Authoring Workflow

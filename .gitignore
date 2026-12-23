@@ -1,5 +1,6 @@
 node_modules/
 dist/
+exports/
 .verify-artifacts/
 .DS_Store
 *.log

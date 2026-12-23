@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const IGNORED_DIRS = new Set(['node_modules', 'dist', '.git', '.verify-artifacts', '.github']);
+const IGNORED_DIRS = new Set(['node_modules', 'dist', 'exports', '.git', '.verify-artifacts', '.github']);
 const NUMBERED_RE = /^\d{3}-[a-z0-9]+(-[a-z0-9]+)*$/;
 const ROOT_ALLOWED_FILES = new Set([
   'README.md',

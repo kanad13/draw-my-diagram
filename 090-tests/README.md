@@ -26,6 +26,7 @@ The [verify workflow](../.github/workflows/verify.yml) runs the same command in 
 | Maintainer or agent before release or commit | `npm run build` | `tsc --noEmit` passes and Vite emits exactly one self-contained `dist/index.html` with no split chunks. | TypeScript & Vite singlefile bundler | Zero TS errors; `dist/` contains only `index.html`. |
 | Reviewer verifying the delivered offline artifact | `npm run check:visual` | Playwright opens `dist/index.html` via `file://`, aborts any non-`file://` request, checks zero errors/overlaps/truncations, verifies Slide View boot/zoom/dimming/`ArrowLeft`/`ArrowRight`/`NodeSearch` focus guard/`textCard` non-overflow/top-banner visibility and non-overlap/fixed-button coordinate stability/Overview restore, verifies dual-theme toggling and OS `prefers-color-scheme: dark` + `prefers-reduced-motion: reduce` emulation, checks `Escape` layering, `/` search focus, `?` shortcuts popover, MiniMap toggle, slide-jump picker, and 1-hop hover dimming, and saves light and dark PNGs to `.verify-artifacts/`. | Headless Chromium, `file://` CORS, OS media queries, DOM layout & events | `030-visual-verify.mjs` exits 0 and writes `.verify-artifacts/<id>.png`, `<id>-slide-1.png`, and dark-mode snapshots. |
 | Reviewer checking interactive features in the delivered file | `npm run check:navigation` | Each scenario runs on its own `file://` page. Reveal steps move forward and back with a still camera, and upcoming cards stay hidden, unfocusable, and unclickable. Drill-down opens a linked diagram and Back restores the slide and step. The guided tour runs to its end. Page addresses reopen a position and survive bad input. The info popup shows safe links and licenses and closes by layer, the built HTML carries the credit and every license text, and the bottom bars never overlap while the drawer is open. | Headless Chromium, DOM events, packaged HTML | `050-navigation-verify.mjs` exits 0; run on every UI, build, or diagram change. |
+| Reader who wants a printed copy | `npm run check:export` | Every deck and one plain diagram export to real PDF files. Each page holds selectable text, its slide title, and exactly the cards of that slide, with all steps revealed and no controls. | Playwright print & filesystem | `060-export-verify.mjs` exits 0; runs inside `npm run verify`. |
 
 ## Cadence and Triggers
 
@@ -48,6 +49,7 @@ The [verify workflow](../.github/workflows/verify.yml) runs the same command in 
 - [030-visual-verify.mjs](030-visual-verify.mjs) — Playwright `file://` runtime, zero-network, non-truncation, interaction, overlap, and PNG snapshot check.
 - [040-regression-tests.mjs](040-regression-tests.mjs) — Built-in `node:test` unit and contract regression suite.
 - [050-navigation-verify.mjs](050-navigation-verify.mjs) — Playwright scenarios for interactive features, run on parallel pages.
+- [060-export-verify.mjs](060-export-verify.mjs) — Exports real PDF files and checks their pages, cards, and text.
 
 ## Navigation
 
