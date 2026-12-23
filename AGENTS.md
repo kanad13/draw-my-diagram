@@ -8,13 +8,13 @@
 | [010-docs/010-plan.md](010-docs/010-plan.md)           | Active milestone, observable acceptance checks, and next action.    |
 | [010-docs/020-decisions.md](010-docs/020-decisions.md) | Project baseline context and active architectural decisions.        |
 | [030-diagrams/AGENTS.md](030-diagrams/AGENTS.md)       | Closed authoring rules for creating and editing diagrams.           |
-| [090-tests/README.md](090-tests/README.md)             | Verification suite, workflow map, and completion checks.            |
+| [090-tests/README.md](090-tests/README.md)             | Every check, what it proves, and when to run it.                    |
 
 ## Instruction Hierarchy
 
 - This root `AGENTS.md` defines repository-wide agreements only.
-- **Every directory and subdirectory** carries its own `README.md` (index) and `AGENTS.md` (local scope guard and rules).
-- Before editing inside any directory, read this root file **plus** every `AGENTS.md` along the path to the target file. Local `AGENTS.md` files refine—and never duplicate—parent rules.
+- Every directory and subdirectory carries its own `README.md` (index) and `AGENTS.md` (local scope guard and rules). Directories that a tool owns, such as `.github/`, and ignored output are exempt.
+- Before editing inside any directory, read this root file **plus** every `AGENTS.md` along the path to the target file. Local `AGENTS.md` files refine parent rules and never repeat them.
 
 ## Drawing Requests
 
@@ -24,8 +24,8 @@ When a user asks for a diagram, slides, or a presentation, start with [Choose th
 
 - **Start of turn:** Read [010-docs/010-plan.md](010-docs/010-plan.md), [010-docs/020-decisions.md](010-docs/020-decisions.md) (checking every `Revisit when` trigger against current state), recent `git log`, and every `AGENTS.md` along the target path. Fix stale state before adding new content.
 - **Stay in this repository:** Read files outside this folder only when the user names them. When a request lacks facts, ask the user or mark the detail "to confirm".
-- **Numbering and layout:** Number all directories, subdirectories, and curated Markdown files in increments of ten (`010-`, `020-`, `030-`) using lowercase kebab-case. Leave only `README.md`, `AGENTS.md`, root config/manifests, and tool-owned dot-directories unnumbered. Keep root free of stray domain Markdown files.
-- **Living present-tense prose (zero changelogs):** Write all docs, plans, and decisions in active present tense describing the current state only. Never write past-tense origin stories, manual `Last verified:` headers, or superseded-decision logs inside living files—Git history holds change rationale and verification dates.
+- **Numbering and layout:** Number directories, Markdown files, diagrams, scripts, tests, and images in increments of ten (`010-`, `020-`, `030-`) with lowercase kebab-case names. Viewer source files keep their component names. `README.md`, `AGENTS.md`, and root configuration files stay unnumbered. Keep other files out of the root.
+- **Living present-tense prose (zero changelogs):** Write all docs, plans, and decisions in active present tense describing the current state only. Never write past-tense origin stories, manual `Last verified:` headers, or superseded-decision logs inside living files. For example, write "the viewer uses X", never "previously X, now Y". Git history holds change rationale and verification dates.
 - **One home per fact:** Store each boundary, rule, contract, or specification in one canonical file and link to it with portable relative Markdown links.
 - **Consequential choices:** Record or update enduring scope, architectural, or policy decisions in [010-docs/020-decisions.md](010-docs/020-decisions.md) before implementing dependent changes.
 - **After an increment:** Keep [010-docs/010-plan.md](010-docs/010-plan.md) strictly forward-looking, update affected `README.md` indexes, and pass every check in [090-tests/README.md](090-tests/README.md).
@@ -33,15 +33,24 @@ When a user asks for a diagram, slides, or a presentation, start with [Choose th
 
 ## Writing & Articulation Standard
 
-- Write plain, direct engineering English (~Gunning Fog 10 cadence as an informal diagnostic): put one main idea in each active, present-tense, right-branching sentence (imperative verbs for instructions), keep causal links explicit, vary length for rhythm (most sentences under 25 words), and split multi-clause tangles instead of dropping qualifiers.
-- Break noun stacks longer than three consecutive words ("rotation policy for API keys", not "API key rotation configuration policy") and replace nominalizations with active verbs ("verify the key", not "perform verification of the key").
-- Choose concrete verbs and measurable claims over corporate or AI filler: write `use` rather than `utilize`, `to` rather than `in order to`, and state the exact guarantee instead of vague praise (`robust`, `seamless`). Keep any word carrying an exact technical meaning in its field.
+- Write plain, direct engineering English. Aim near Gunning Fog 10 as an informal guide.
+- Put one main idea in each active, present-tense sentence. Start with the actor and the action, and use imperative verbs for instructions.
+- Keep causal links explicit. Keep most sentences under 25 words, and vary their length. Split a tangled sentence instead of dropping a qualifier.
+- Break noun stacks longer than three words ("rotation policy for API keys", not "API key rotation configuration policy"). Prefer verbs to nouns ("verify the key", not "perform verification of the key").
+- Choose concrete verbs and measurable claims. Write `use`, not `utilize`, and `to`, not `in order to`. State the exact guarantee instead of praise such as `robust` or `seamless`. Keep words that have an exact technical meaning.
+- State points directly. Cut setup sentences, "not just X, but Y" formulas, ornamental metaphors, and em dashes. Keep negation for real limits.
 - Use American English spelling (`organization`, `behavior`, `labeled`, `canceled`, `minimize`) unless quoting a verbatim legal or external source.
 - Define unfamiliar acronyms at first use and keep technical terms exact.
 
+## Code Comments
+
+- Start each module with a header that states its purpose, and its approach or invariants when they are not obvious.
+- Document every exported function, and any other function whose behavior is not obvious from its name.
+- Explain why, never what the next line does. Give a reason for each spacing or timing constant.
+
 ## Verification
 
-Run the canonical suite in [090-tests/README.md](090-tests/README.md) before completing any change:
+Run the full suite before you complete any change. [090-tests/README.md](090-tests/README.md) lists the parts and the faster checks to use while you work:
 
 ```bash
 npm run verify

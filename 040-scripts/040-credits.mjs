@@ -2,12 +2,12 @@
  * Creator credit read from `package.json` for builds, layout, and tests.
  *
  * Architectural Purpose:
- *   Keeps the creator name, website, and repository in one file, so the HTML
- *   metadata, the info popup, and every diagram JSON always show the same credit.
+ *   Gives the HTML metadata, the info popup, and the diagram files one source,
+ *   so they always show the same credit.
  *
  * Approach & Invariants:
  *   `MADE_WITH` credits the tool, never the author of a diagram. It must equal
- *   the `madeWith` constant in `030-diagrams/010-schema.json`; a regression test
+ *   the `madeWith` constant in `030-diagrams/010-schema.json`; a unit test
  *   fails when the two differ.
  */
 import fs from 'node:fs';

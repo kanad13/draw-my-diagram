@@ -4,14 +4,19 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `020-app/`.
 
 ## Scope Guard
 
-- Keep only browser-bundled viewer code here. Never place diagram JSON files, offline `elkjs` layout scripts, or Playwright test scripts inside `020-app/`; link to [../030-diagrams/README.md](../030-diagrams/README.md), [../040-scripts/README.md](../040-scripts/README.md), or [../090-tests/README.md](../090-tests/README.md) instead.
+- Keep only code that runs in the browser here. Diagram files belong in [../030-diagrams/README.md](../030-diagrams/README.md), Node.js scripts in [../040-scripts/README.md](../040-scripts/README.md), and tests in [../090-tests/README.md](../090-tests/README.md).
+- [cardMetrics.mjs](cardMetrics.mjs) is the one file that both the viewer and the layout script import. Keep it plain JavaScript without browser or Node.js calls.
 
 ## Local Rules
 
-- **Zero external resources:** Never load anything over HTTP/HTTPS, including CDN fonts and remote images. Every asset stays inlined inside `dist/index.html`. A link that opens only on click is allowed in `AboutPanel`.
-- **Creator credit:** Read the credit from `__DMD_ABOUT__`, which [../vite.config.ts](../vite.config.ts) fills from `package.json`. Never type it into a component.
-- **One owner for deck and address rules:** Change slide moves and reveals only in [slideNavigation.ts](slideNavigation.ts), and page addresses only in [viewerLocation.ts](viewerLocation.ts).
-- **Zero icon packs:** Use pure typography, borders, badges, and minimal CSS shapes only.
-- **Keep `types.ts` synced:** Every enum or property change in `types.ts` must match [../030-diagrams/010-schema.json](../030-diagrams/010-schema.json) in the same commit.
-- **No runtime layout or export libs:** Never import `elkjs` or `html-to-image` inside `020-app/`.
-- **Articulation:** Write for frontend maintainers and zero-context agents in short, direct active sentences (~Fog 10) per root [AGENTS.md](../AGENTS.md).
+- **No network and no added libraries:** Follow [ADR-010](../010-docs/020-decisions.md#adr-010---single-file-react-flow-viewer-on-vite) to [ADR-050](../010-docs/020-decisions.md#adr-050---local-playwright-checks-and-pdf-export-without-export-buttons): no web fonts, remote images, icon packs, layout engine, or export library.
+- **One owner per rule:**
+  - Slide moves and reveals: [slideNavigation.ts](slideNavigation.ts)
+  - Page addresses and history: [viewerLocation.ts](viewerLocation.ts)
+  - Zoom limits and canvas margins: [viewport.ts](viewport.ts)
+  - Space for port labels and outside notes: [cardMetrics.mjs](cardMetrics.mjs)
+- **Same contract:** Change [types.ts](types.ts) and [../030-diagrams/010-schema.json](../030-diagrams/010-schema.json) together.
+- **Credit:** Read the credit from `__DMD_ABOUT__`, which [../vite.config.ts](../vite.config.ts) fills. Never type it into a component.
+- **Keyboard:** Every action needs a keyboard path and a visible focus ring. Give focus back when a panel closes ([useReturnFocus.ts](useReturnFocus.ts)).
+- **Test hooks:** Mark an element that a check needs with a `data-dmd-*` attribute. When you rename one, update every file in [../090-tests/README.md](../090-tests/README.md) and [../040-scripts/README.md](../040-scripts/README.md) that uses it.
+- **Articulation:** Write comments for frontend maintainers who have not seen the repository.

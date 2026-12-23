@@ -11,13 +11,22 @@ import type { HandleSide, HandleSpec, Tone } from '../types';
 import { getToneStyle } from '../tones';
 import { useInteraction } from '../interactionContext';
 
-export const SIDE_TO_POSITION: Record<HandleSide, Position> = {
+const SIDE_TO_POSITION: Record<HandleSide, Position> = {
   left: Position.Left,
   right: Position.Right,
   top: Position.Top,
   bottom: Position.Bottom,
 };
 
+/** Places a port label inside the card, so the gap between cards never clips it. */
+const PILL_CLASS: Record<HandleSide, string> = {
+  left: 'left-2.5 top-1/2 -translate-y-1/2',
+  right: 'right-2.5 top-1/2 -translate-y-1/2',
+  top: 'top-2.5 left-1/2 -translate-x-1/2',
+  bottom: 'bottom-2.5 left-1/2 -translate-x-1/2',
+};
+
+/** Spreads the ports of one side evenly, so two ports never share a spot. */
 function getOffsetStyle(side: HandleSide, index: number, total: number): CSSProperties {
   const pct = total <= 1 ? 50 : ((index + 1) / (total + 1)) * 100;
   if (side === 'left' || side === 'right') {
@@ -32,7 +41,7 @@ function getOffsetStyle(side: HandleSide, index: number, total: number): CSSProp
  * @param props - Handle identifier, port direction, side, tone, and offset style.
  * @returns React Flow `<Handle>` element.
  */
-export function BaseHandle({
+function BaseHandle({
   id,
   type,
   position,
@@ -66,7 +75,7 @@ export function BaseHandle({
  * @param props - Handle spec, semantic tone, and side-percentage offset style.
  * @returns Positioned handle and pill wrapper.
  */
-export function LabeledHandle({
+function LabeledHandle({
   spec,
   tone = 'neutral',
   offsetStyle,
@@ -76,26 +85,8 @@ export function LabeledHandle({
   offsetStyle: CSSProperties;
 }) {
   const toneStyle = getToneStyle(tone);
-  const labelPosClass =
-    spec.position === 'left'
-      ? 'left-2.5 top-1/2 -translate-y-1/2'
-      : spec.position === 'right'
-        ? 'right-2.5 top-1/2 -translate-y-1/2'
-        : spec.position === 'top'
-          ? 'top-2.5 left-1/2 -translate-x-1/2'
-          : 'bottom-2.5 left-1/2 -translate-x-1/2';
-
-  const anchorStyle: CSSProperties =
-    spec.position === 'left'
-      ? { position: 'absolute', left: 0, ...offsetStyle }
-      : spec.position === 'right'
-        ? { position: 'absolute', right: 0, ...offsetStyle }
-        : spec.position === 'top'
-          ? { position: 'absolute', top: 0, ...offsetStyle }
-          : { position: 'absolute', bottom: 0, ...offsetStyle };
-
   return (
-    <div style={anchorStyle} className="pointer-events-none">
+    <div style={{ position: 'absolute', [spec.position]: 0, ...offsetStyle }} className="pointer-events-none">
       <Handle
         id={spec.id}
         type={spec.type}
@@ -107,12 +98,13 @@ export function LabeledHandle({
       />
       {spec.label ? (
         <span
+          data-dmd-port-label={spec.id}
           className={[
             'absolute whitespace-nowrap rounded border px-1 py-0.5 font-mono text-[9px] font-medium leading-none',
             toneStyle.border,
             toneStyle.bg,
             'text-slate-700 dark:text-slate-200',
-            labelPosClass,
+            PILL_CLASS[spec.position],
           ].join(' ')}
         >
           {spec.label}
@@ -128,7 +120,7 @@ export function LabeledHandle({
  * @param props - Handle spec, parent node title, semantic tone, and offset style.
  * @returns Positioned handle and interactive pill button.
  */
-export function ButtonHandle({
+function ButtonHandle({
   spec,
   nodeTitle,
   tone = 'neutral',
@@ -142,26 +134,8 @@ export function ButtonHandle({
   const toneStyle = getToneStyle(tone);
   const { onSelectDetail } = useInteraction();
 
-  const anchorStyle: CSSProperties =
-    spec.position === 'left'
-      ? { position: 'absolute', left: 0, ...offsetStyle }
-      : spec.position === 'right'
-        ? { position: 'absolute', right: 0, ...offsetStyle }
-        : spec.position === 'top'
-          ? { position: 'absolute', top: 0, ...offsetStyle }
-          : { position: 'absolute', bottom: 0, ...offsetStyle };
-
-  const btnOffsetClass =
-    spec.position === 'left'
-      ? 'left-2.5 top-1/2 -translate-y-1/2'
-      : spec.position === 'right'
-        ? 'right-2.5 top-1/2 -translate-y-1/2'
-        : spec.position === 'top'
-          ? 'top-2.5 left-1/2 -translate-x-1/2'
-          : 'bottom-2.5 left-1/2 -translate-x-1/2';
-
   return (
-    <div style={anchorStyle} className="z-10">
+    <div style={{ position: 'absolute', [spec.position]: 0, ...offsetStyle }} className="z-10">
       <Handle
         id={spec.id}
         type={spec.type}
@@ -174,16 +148,15 @@ export function ButtonHandle({
       <button
         type="button"
         data-dmd-button-handle={spec.id}
+        data-dmd-port-label={spec.id}
+        aria-label={`${nodeTitle}: ${spec.label || spec.id}`}
         onClick={(e) => {
           e.stopPropagation();
           onSelectDetail({
-            title: `${nodeTitle} — ${spec.label ?? spec.id}`,
-            category: 'Button Handle',
+            title: `${nodeTitle}: ${spec.label || spec.id}`,
+            category: 'Connection point',
             tone,
-            tag: `${spec.type} · ${spec.position}`,
-            details:
-              spec.actionNote ??
-              `Interactive port "${spec.id}" on ${nodeTitle}. Configure actionNote in diagram JSON to document its trigger or policy.`,
+            details: spec.actionNote,
           });
         }}
         className={[
@@ -192,10 +165,10 @@ export function ButtonHandle({
           toneStyle.bg,
           toneStyle.badgeText,
           'hover:bg-slate-900 hover:text-white dark:hover:bg-slate-100 dark:hover:text-slate-900',
-          btnOffsetClass,
+          PILL_CLASS[spec.position],
         ].join(' ')}
       >
-        {spec.label ?? '+'}
+        {spec.label || '+'}
       </button>
     </div>
   );
@@ -207,7 +180,7 @@ export function ButtonHandle({
  * @param handles - Optional authored handle definitions from diagram JSON.
  * @param nodeTitle - Title used in `ButtonHandle` drawer headings.
  * @param tone - Optional semantic tone for port styling.
- * @param defaultDirection - Diagram direction (`'LR'` or `'TB'`) for default ports.
+ * @param defaultDirection - Diagram direction (`'LR'`, the default, or `'TB'`) for ports without a specification.
  * @returns Rendered handle elements grouped across all four sides.
  */
 export function renderNodeHandles(

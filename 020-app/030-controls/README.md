@@ -2,20 +2,21 @@
 
 ## Purpose
 
-Implements navigation controls for React Flow: `NodeSearch`, `ZoomSlider`, `ZoomSelect`, and `SlideControls`.
+Holds the controls that move the camera and find cards.
 
 ## Start Here
 
-Read [index.ts](index.ts) for exported controls.
+Read [index.ts](index.ts) for the exported controls.
 
 ## Contents
 
-- [AGENTS.md](AGENTS.md) — Scope guard and rules for control components.
-- [NodeSearch.tsx](NodeSearch.tsx) — Live search box that focuses the selected node and opens its detail drawer.
-- [ZoomSlider.tsx](ZoomSlider.tsx) — Continuous zoom slider synced with the React Flow viewport.
-- [ZoomSelect.tsx](ZoomSelect.tsx) — Preset zoom selector with a `Fit View` action.
-- [SlideControls.tsx](SlideControls.tsx) — `top-center` banner with slide title, caption, and reveal step (shown in Slide View) paired with a fixed-width `bottom-center` bar containing `Prev`, a `1 / N` slide-jump picker, `Next`, and an `Overview` / `Present Slides` toggle.
-- [index.ts](index.ts) — Re-exports all controls.
+- [AGENTS.md](AGENTS.md): Scope guard and rules for controls.
+- [index.ts](index.ts): Exports every control.
+- [NodeSearch.tsx](NodeSearch.tsx): Search box with a list of matching cards.
+- [ZoomSlider.tsx](ZoomSlider.tsx): Zoom slider with step buttons.
+- [ZoomSelect.tsx](ZoomSelect.tsx): Zoom percentages and **Fit View**.
+- [SlideControls.tsx](SlideControls.tsx): Slide title at the top, and the bar with **Prev**, slide list, **Next**, and **Overview**.
+- [usePointerBlur.ts](usePointerBlur.ts): Gives the slide keys back after a mouse choice.
 
 ## Navigation
 

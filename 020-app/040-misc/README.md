@@ -2,18 +2,19 @@
 
 ## Purpose
 
-Holds supporting panels: the toggleable `DevTools` panel (viewport readout, node coordinates, copy-pinned-positions helper) the slide-in `DetailDrawer`, and the `AboutPanel` info popup.
+Holds the panels and popups that open over the canvas.
 
 ## Start Here
 
-Read [DevTools.tsx](DevTools.tsx) and [DetailDrawer.tsx](DetailDrawer.tsx).
+Read [AGENTS.md](AGENTS.md) before you change a panel.
 
 ## Contents
 
-- [AGENTS.md](AGENTS.md) — Scope guard and rules for inspector panels.
-- [AboutPanel.tsx](AboutPanel.tsx) — Info popup with the creator credit, source link, version, and license texts.
-- [DevTools.tsx](DevTools.tsx) — Live viewport metrics, node geometry table, and copy-positions JSON action.
-- [DetailDrawer.tsx](DetailDrawer.tsx) — Right-side drawer rendering selected node, handle, or edge details.
+- [AGENTS.md](AGENTS.md): Scope guard and rules for panels.
+- [DetailDrawer.tsx](DetailDrawer.tsx): Drawer with the details of a card, port, or line.
+- [DevTools.tsx](DevTools.tsx): Card positions, and a button that copies the moved ones.
+- [ShortcutsPanel.tsx](ShortcutsPanel.tsx): Popup with the keyboard shortcuts.
+- [AboutPanel.tsx](AboutPanel.tsx): Popup with the creator, version, and licenses.
 
 ## Navigation
 

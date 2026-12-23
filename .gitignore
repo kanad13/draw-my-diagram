@@ -4,3 +4,8 @@ exports/
 .verify-artifacts/
 .DS_Store
 *.log
+.claude/
+.cursor/
+.idea/
+.vscode/
+.env

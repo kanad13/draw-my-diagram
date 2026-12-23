@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DrawMyDiagram</title>
+    <!-- Sets the theme before the first paint, so a dark page never flashes white. Keep in step with 020-app/theme.ts. -->
     <script>
       try {
         var pref = localStorage.getItem('dmd-theme');
@@ -12,14 +13,12 @@
           window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         var resolved = pref === 'system' ? (sysDark ? 'dark' : 'light') : pref;
         document.documentElement.classList.toggle('dark', resolved === 'dark');
-        document.documentElement.dataset.theme = resolved;
       } catch (_err) {
         // Strict file:// origins can block localStorage; fall back to OS preference.
         var fallbackDark = Boolean(
           window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
         );
         document.documentElement.classList.toggle('dark', fallbackDark);
-        document.documentElement.dataset.theme = fallbackDark ? 'dark' : 'light';
       }
     </script>
   </head>

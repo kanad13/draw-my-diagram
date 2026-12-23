@@ -10,10 +10,12 @@
  *   Uses only the `#` part of the address, because `file://` pages cannot change
  *   the path. Addresses use one-based numbers, such as
  *   `#/050-incident-walkthrough/slide/2/step/3`. An unknown diagram returns
- *   `null`, and out-of-range numbers clamp, so an old link still opens something.
+ *   `null`. An unreadable ending opens the named diagram, and out-of-range numbers
+ *   clamp, so an old link still opens something. The history entry also stores the
+ *   deck position, because an Overview address does not contain it.
  */
 import type { DiagramDocument } from './types';
-import { countSteps } from './slideNavigation';
+import { clampPosition } from './slideNavigation';
 import type { DeckPosition } from './slideNavigation';
 
 export type ViewMode = 'overview' | 'slides';
@@ -24,7 +26,15 @@ export interface ViewerLocation {
   position: DeckPosition;
 }
 
-const ADDRESS_RE = /^#\/([^/]+)(?:\/(overview)|\/slide\/(\d+)(?:\/step\/(\d+))?)?\/?$/;
+interface HistoryEntry {
+  returnTo?: string | null;
+  position?: DeckPosition;
+}
+
+const DIAGRAM_RE = /^#\/([^/]+)(\/.*)?$/;
+const VIEW_RE = /^\/(?:(overview)|slide\/(\d+)(?:\/step\/(\d+))?)\/?$/;
+
+const readEntry = () => window.history.state as HistoryEntry | null;
 
 /**
  * Builds the location where a diagram opens by default.
@@ -48,19 +58,17 @@ export function getDefaultLocation(doc: DiagramDocument): ViewerLocation {
  * @returns Valid location, or `null` when the address names no bundled diagram.
  */
 export function parseLocation(hash: string, docs: DiagramDocument[]): ViewerLocation | null {
-  const match = ADDRESS_RE.exec(hash);
-  const doc = match && docs.find((d) => d.id === match[1]);
-  if (!match || !doc) return null;
+  const [, diagramId, rest] = DIAGRAM_RE.exec(hash) ?? [];
+  const doc = docs.find((d) => d.id === diagramId);
+  if (!doc) return null;
   const fallback = getDefaultLocation(doc);
-  if (match[2]) return { ...fallback, viewMode: 'overview' };
-  if (!match[3] || !doc.slides?.length) return fallback;
-  const clamp = (value: string | undefined, count: number) =>
-    Math.max(0, Math.min(count - 1, Number(value ?? 1) - 1));
-  const slide = clamp(match[3], doc.slides.length);
+  const [, overview, slide, step] = VIEW_RE.exec(rest ?? '') ?? [];
+  if (overview) return { ...fallback, viewMode: 'overview' };
+  if (!slide || !doc.slides?.length) return fallback;
   return {
     diagramId: doc.id,
     viewMode: 'slides',
-    position: { slide, step: clamp(match[4], countSteps(doc.slides[slide])) },
+    position: clampPosition(doc.slides, { slide: Number(slide) - 1, step: Number(step ?? 1) - 1 }),
   };
 }
 
@@ -91,7 +99,10 @@ export function writeLocation(
   location: ViewerLocation,
   returnTo?: string | null
 ): void {
-  const state = returnTo === undefined ? window.history.state : { returnTo };
+  const state: HistoryEntry = {
+    returnTo: returnTo === undefined ? readReturnTo() : returnTo,
+    position: location.position,
+  };
   try {
     window.history[mode === 'push' ? 'pushState' : 'replaceState'](state, '', formatLocation(location));
   } catch {
@@ -105,5 +116,19 @@ export function writeLocation(
  * @returns Diagram ID, or `null` when the viewer did not follow a link.
  */
 export function readReturnTo(): string | null {
-  return (window.history.state as { returnTo?: string | null } | null)?.returnTo ?? null;
+  return readEntry()?.returnTo ?? null;
+}
+
+/**
+ * Reads the location that the browser currently shows.
+ *
+ * @param docs - Bundled diagrams.
+ * @returns Requested location, or `null` when the address names no bundled diagram.
+ */
+export function readLocation(docs: DiagramDocument[]): ViewerLocation | null {
+  const location = parseLocation(window.location.hash, docs);
+  const slides = docs.find((doc) => doc.id === location?.diagramId)?.slides;
+  const stored = readEntry()?.position;
+  if (location?.viewMode !== 'overview' || !slides?.length || !stored) return location;
+  return { ...location, position: clampPosition(slides, stored) };
 }

@@ -14,6 +14,9 @@
     "url": "git+https://github.com/kanad13/draw-my-diagram.git"
   },
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "setup:browser": "playwright install chromium",
@@ -23,7 +26,7 @@
     "build": "tsc --noEmit && vite build",
     "check:structure": "node 090-tests/010-structure-check.mjs",
     "check:schema": "node 090-tests/020-schema-check.mjs",
-    "check:unit": "node --test 090-tests/040-regression-tests.mjs",
+    "check:unit": "node --test 090-tests/040-unit-tests.mjs 090-tests/070-contract-tests.mjs",
     "check:visual": "node 090-tests/030-visual-verify.mjs",
     "check:navigation": "node 090-tests/050-navigation-verify.mjs",
     "check:export": "node 090-tests/060-export-verify.mjs",

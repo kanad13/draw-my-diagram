@@ -1,194 +1,199 @@
 /**
- * Repository structure, numbering, link, anchor, and hygiene validator.
+ * Validates folder numbering, required files, links, indexes, and banned banners.
  *
- * Enforces ten-step folder and Markdown numbering, paired README.md + AGENTS.md
- * coverage in every directory, valid relative Markdown links and `#heading`
- * anchors, indexing of every diagram JSON in `030-diagrams/README.md`, and the
- * absence of forbidden status or freshness banners in living docs.
+ * Architectural Purpose:
+ *   Keeps the repository navigable for a reader or agent who starts at any README.
+ *
+ * Approach & Invariants:
+ *   Looks only at files that Git tracks or would track, so editor and system files
+ *   on one machine never fail the check. Allows only known files and tool folders at
+ *   the root. Reads links after removing code samples.
+ *   Names must match exactly, because Linux treats `Readme.md` and `README.md` as
+ *   different files and macOS does not.
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { ROOT, SCHEMA_FILE, isCommand } from '../040-scripts/060-project-files.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
-
-const IGNORED_DIRS = new Set(['node_modules', 'dist', 'exports', '.git', '.verify-artifacts', '.github']);
-const NUMBERED_RE = /^\d{3}-[a-z0-9]+(-[a-z0-9]+)*$/;
-const ROOT_ALLOWED_FILES = new Set([
-  'README.md',
-  'AGENTS.md',
-  'package.json',
+const KEBAB_NUMBERED_RE = /^\d{3}-[a-z0-9]+(-[a-z0-9]+)*$/;
+const FOLDER_FILES = ['README.md', 'AGENTS.md'];
+const ROOT_FILES = new Set([
+  ...FOLDER_FILES,
+  '.gitignore',
+  'LICENSE',
+  'index.html',
   'package-lock.json',
+  'package.json',
   'tsconfig.json',
   'vite.config.ts',
-  'index.html',
-  '.gitignore',
-  '.env.example',
-  'LICENSE',
 ]);
+const ROOT_DOT_FOLDERS = new Set(['.github']);
+// Viewer source files keep their component names instead of numbers.
+const UNNUMBERED_FOLDER = '020-app';
 
-// Match standalone banner markers while ignoring rule descriptions inside AGENTS.md files.
-const FORBIDDEN_BANNERS = [
-  /^\s*last verified\s*:/im,
-  /^\s*(?:[-*]\s*)?(?:\*\*)?status:\s*accepted\b/im,
+// Rule files may quote these labels, so AGENTS.md is exempt.
+const BANNER_RES = [
+  /^\s*(?:[-*]\s+)?(?:#+\s+)?\**last (?:verified|updated|reviewed|modified)\b\**\s*:/im,
+  /^\s*(?:[-*]\s+)?(?:#+\s+)?\**status\s*:?\**\s*:?\s*(?:accepted|draft|proposed|superseded|deprecated|final)\b/im,
 ];
 
-const headingCache = new Map();
-
-function rel(baseRoot, p) {
-  return path.relative(baseRoot, p) || '.';
-}
-
-function slugifyHeading(text) {
-  return text
-    .toLowerCase()
-    .replace(/[`*_~]/g, '')
-    .replace(/[^\w\s-]/g, '')
-    .trim()
-    .replace(/\s+/g, '-');
-}
-
-function getHeadingSlugs(mdPath) {
-  if (headingCache.has(mdPath)) return headingCache.get(mdPath);
-  const raw = fs.readFileSync(mdPath, 'utf8').replace(/```[\s\S]*?```/g, '');
-  const slugs = new Set();
-  for (const line of raw.split('\n')) {
-    const m = /^#{1,6}\s+(.+?)\s*$/.exec(line);
-    if (m) slugs.add(slugifyHeading(m[1]));
+function listProjectFiles(rootDir) {
+  if (fs.existsSync(path.join(rootDir, '.git'))) {
+    return execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: rootDir, encoding: 'utf8' })
+      .split('\0')
+      .filter((file) => file && fs.existsSync(path.join(rootDir, file)));
   }
-  headingCache.set(mdPath, slugs);
-  return slugs;
+  return fs
+    .readdirSync(rootDir, { recursive: true, withFileTypes: true })
+    .filter((entry) => !entry.isDirectory())
+    .map((entry) => path.relative(rootDir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'));
+}
+
+/** Removes fenced blocks, and optionally inline code, so samples are not read as links. */
+function stripCode(markdown, { inline }) {
+  let fence = null;
+  const lines = markdown.split('\n').map((line) => {
+    const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = null;
+      return '';
+    }
+    if (marker && !marker[2].includes('`')) {
+      fence = marker[1];
+      return '';
+    }
+    return line;
+  });
+  const text = lines.join('\n');
+  return inline ? text.replace(/(`+)(?!`)[\s\S]*?[^`]\1(?!`)/g, '') : text;
 }
 
 /**
- * Validates directory numbering, paired README/AGENTS docs, links, anchors, and diagram indexing.
+ * Lists the anchors that GitHub creates for the headings of a file.
  *
- * @param {string} [rootDir] Repository root directory to inspect.
- * @returns {string[]} List of validation error messages (empty when valid).
+ * @param {string} markdown File content.
+ * @returns {Set<string>} Anchor names without `#`.
+ */
+export function listAnchors(markdown) {
+  const text = stripCode(markdown, { inline: false });
+  const anchors = new Set([...text.matchAll(/<a\s[^>]*?\b(?:id|name)=["']([^"']+)["']/gi)].map((match) => match[1]));
+  // A line of `=` or `-` under a text also makes a heading.
+  for (const [, marked, underlined] of text.matchAll(/^#{1,6}\s+(.+?)\s*#*\s*$|^(?![#>|\s-])(.+)\n(?:=+|-+)\s*$/gm)) {
+    const heading = marked ?? underlined;
+    const slug = heading
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\p{M}_\s-]/gu, '')
+      .replace(/\s/g, '-');
+    let name = slug;
+    for (let copy = 1; anchors.has(name); copy += 1) name = `${slug}-${copy}`;
+    anchors.add(name);
+  }
+  return anchors;
+}
+
+/**
+ * Lists the link and image targets of a file.
+ *
+ * @param {string} markdown File content.
+ * @returns {string[]} Targets from inline links, reference definitions, and HTML.
+ */
+export function listLinks(markdown) {
+  const text = stripCode(markdown, { inline: true });
+  return [
+    ...text.matchAll(/\]\(\s*(?:<([^>]*)>|([^\s()]*(?:\([^\s()]*\)[^\s()]*)*))(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g),
+    ...text.matchAll(/^\s{0,3}\[[^\]]+\]:\s*(?:<([^>]*)>|(\S+))/gm),
+    ...text.matchAll(/<(?:a|img)\b[^>]*?\b(?:href|src)=(?:"([^"]*)"|'([^']*)')/gi),
+  ].map((match) => match[1] ?? match[2]);
+}
+
+/**
+ * Checks one repository tree.
+ *
+ * @param {string} [rootDir] Repository root.
+ * @returns {string[]} One message per problem; empty when the tree is valid.
  */
 export function runStructureCheck(rootDir = ROOT) {
   const errors = [];
-  headingCache.clear();
+  const files = listProjectFiles(rootDir);
+  const known = new Set(files);
+  const folders = new Set(['.']);
+  for (const file of files) {
+    for (let dir = path.posix.dirname(file); dir !== '.'; dir = path.posix.dirname(dir)) folders.add(dir);
+  }
+  const exists = (target) => known.has(target) || folders.has(target);
+  const read = (file) => fs.readFileSync(path.join(rootDir, file), 'utf8');
 
-  function checkLinksAndHygiene(mdPath) {
-    const raw = fs.readFileSync(mdPath, 'utf8');
-    // Strip fenced code blocks so example snippets are not checked as live links or banners.
-    const withoutCode = raw.replace(/```[\s\S]*?```/g, '');
+  const checkName = (name, place) => {
+    const number = Number(name.slice(0, 3));
+    if (!KEBAB_NUMBERED_RE.test(name)) errors.push(`${place}: name must look like 010-kebab-case`);
+    else if (number === 0 || number % 10 !== 0) errors.push(`${place}: number must be a multiple of 10 above 0`);
+  };
 
-    const relPath = rel(rootDir, mdPath);
-    if (!relPath.endsWith('AGENTS.md')) {
-      for (const re of FORBIDDEN_BANNERS) {
-        if (re.test(withoutCode)) {
-          errors.push(`Forbidden living-doc banner in ${relPath} matching ${re}`);
-        }
+  for (const folder of folders) {
+    if (folder !== '.') {
+      const top = folder.split('/')[0];
+      if (top.startsWith('.')) {
+        if (folder === top && !ROOT_DOT_FOLDERS.has(top)) errors.push(`${folder}: unexpected folder at the root`);
+        continue;
       }
+      checkName(path.posix.basename(folder), folder);
     }
+    for (const name of FOLDER_FILES) {
+      if (!known.has(path.posix.join(folder, name))) errors.push(`${folder}: ${name} is missing`);
+    }
+  }
 
-    const linkRe = /!?\[[^\]]*\]\(([^)]+)\)/g;
-    let match;
-    while ((match = linkRe.exec(withoutCode)) !== null) {
-      const target = match[1].trim();
-      if (
-        target.startsWith('http://') ||
-        target.startsWith('https://') ||
-        target.startsWith('mailto:')
-      ) {
+  const linksOf = new Map();
+  for (const file of files) {
+    const folder = path.posix.dirname(file);
+    const name = path.posix.basename(file);
+    if (folder === '.' && !ROOT_FILES.has(name)) errors.push(`${file}: unexpected file at the root; move it or ignore it in Git`);
+    if (folder.startsWith('.') && folder !== '.') continue;
+    if (folder !== '.' && !FOLDER_FILES.includes(name) && (/\.mdx?$/i.test(name) || /^\d/.test(name) || folder.split('/')[0] !== UNNUMBERED_FOLDER)) {
+      checkName(name.replace(/\.[^.]+$/, ''), file);
+    }
+    if (!/\.mdx?$/i.test(name)) continue;
+
+    const markdown = read(file);
+    if (name !== 'AGENTS.md' && BANNER_RES.some((re) => re.test(stripCode(markdown, { inline: false })))) {
+      errors.push(`${file}: remove the status or "last verified" banner; Git keeps dates`);
+    }
+    const targets = new Set();
+    linksOf.set(file, targets);
+    for (const link of listLinks(markdown)) {
+      if (/^[a-z][a-z0-9+.-]*:/i.test(link)) continue;
+      const [linkPath, anchor] = link.split('#');
+      const target = linkPath ? path.posix.join(folder, decodeURI(linkPath)).replace(/\/$/, '') : file;
+      if (linkPath.startsWith('/') || !exists(target)) {
+        errors.push(`${file}: broken link ${link}`);
         continue;
       }
-      const [filePart, anchorPart] = target.split('#');
-      const resolved = filePart
-        ? path.resolve(path.dirname(mdPath), filePart)
-        : mdPath;
-
-      if (!fs.existsSync(resolved)) {
-        errors.push(`Broken relative link in ${relPath} -> ${target}`);
-        continue;
-      }
-
-      if (anchorPart && resolved.endsWith('.md')) {
-        const slugs = getHeadingSlugs(resolved);
-        if (!slugs.has(anchorPart.toLowerCase())) {
-          errors.push(`Broken heading anchor in ${relPath} -> ${target}`);
-        }
+      targets.add(target);
+      const page = folders.has(target) ? path.posix.join(target, 'README.md') : target;
+      if (anchor && page.endsWith('.md') && !(known.has(page) && listAnchors(read(page)).has(anchor))) {
+        errors.push(`${file}: broken heading link ${link}`);
       }
     }
   }
 
-  function walk(dir, isRoot = false) {
-    const entries = fs.readdirSync(dir, { withFileTypes: true });
-    const names = new Set(entries.map((e) => e.name));
-
-    if (!names.has('README.md')) errors.push(`Missing README.md in ${rel(rootDir, dir)}`);
-    if (!names.has('AGENTS.md')) errors.push(`Missing AGENTS.md in ${rel(rootDir, dir)}`);
-
-    for (const entry of entries) {
-      const full = path.join(dir, entry.name);
-      if (entry.name.startsWith('.')) {
-        if (isRoot && entry.name !== '.gitignore' && entry.name !== '.env.example' && !IGNORED_DIRS.has(entry.name)) {
-          errors.push(`Unexpected dot entry at root: ${entry.name} (put scratch files in .verify-artifacts/)`);
-        }
-        continue;
-      }
-
-      if (entry.isDirectory()) {
-        if (IGNORED_DIRS.has(entry.name)) continue;
-        if (!NUMBERED_RE.test(entry.name)) {
-          errors.push(`Unnumbered or invalid directory name: ${rel(rootDir, full)} (expected NNN-kebab-case)`);
-        } else {
-          const num = Number(entry.name.slice(0, 3));
-          if (num % 10 !== 0 || num === 0) {
-            errors.push(`Directory prefix must be a nonzero multiple of 10: ${rel(rootDir, full)}`);
-          }
-        }
-        walk(full, false);
-      } else if (entry.isFile()) {
-        if (isRoot) {
-          if (!ROOT_ALLOWED_FILES.has(entry.name)) {
-            errors.push(`Disallowed file at repository root: ${entry.name} (put scratch files in .verify-artifacts/)`);
-          }
-        } else if (entry.name.endsWith('.md') && entry.name !== 'README.md' && entry.name !== 'AGENTS.md') {
-          const stem = entry.name.slice(0, -3);
-          if (!NUMBERED_RE.test(stem)) {
-            errors.push(`Unnumbered curated Markdown file: ${rel(rootDir, full)} (expected NNN-kebab-case.md)`);
-          } else {
-            const num = Number(stem.slice(0, 3));
-            if (num % 10 !== 0 || num === 0) {
-              errors.push(`Markdown prefix must be a nonzero multiple of 10: ${rel(rootDir, full)}`);
-            }
-          }
-        }
-
-        if (entry.name.endsWith('.md')) {
-          checkLinksAndHygiene(full);
-        }
-      }
-    }
+  // An unlisted file is invisible to a reader who navigates by README.
+  for (const file of files) {
+    const folder = path.posix.dirname(file);
+    if (folder === '.' || folder.startsWith('.')) continue;
+    const isReadme = path.posix.basename(file) === 'README.md';
+    const index = path.posix.join(isReadme ? path.posix.dirname(folder) : folder, 'README.md');
+    if (linksOf.has(index) && !linksOf.get(index).has(file)) errors.push(`${index}: does not list ${file}`);
   }
-
-  walk(rootDir, true);
-
-  // Confirm every diagram JSON file is indexed in 030-diagrams/README.md.
-  const diagramsDir = path.join(rootDir, '030-diagrams');
-  const diagramsReadme = path.join(diagramsDir, 'README.md');
-  if (fs.existsSync(diagramsDir) && fs.existsSync(diagramsReadme)) {
-    const readmeText = fs.readFileSync(diagramsReadme, 'utf8');
-    const jsonFiles = fs
-      .readdirSync(diagramsDir)
-      .filter((f) => f.endsWith('.json') && f !== '010-schema.json')
-      .sort();
-    for (const file of jsonFiles) {
-      if (!readmeText.includes(`(${file})`)) {
-        errors.push(`Diagram file not indexed in 030-diagrams/README.md: ${file}`);
-      }
-    }
+  if (known.has(`030-diagrams/${SCHEMA_FILE}`) === false && folders.has('030-diagrams')) {
+    errors.push(`030-diagrams: ${SCHEMA_FILE} is missing`);
   }
-
   return errors;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const errors = runStructureCheck(ROOT);
+if (isCommand(import.meta.url)) {
+  const errors = runStructureCheck(process.argv[2]);
   if (errors.length > 0) {
     console.error('Structure check failed:');
     for (const err of errors) console.error(`  - ${err}`);

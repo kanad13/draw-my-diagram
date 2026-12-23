@@ -4,10 +4,11 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `020-app/030-controls/`.
 
 ## Scope Guard
 
-- Keep only canvas navigation and search controls here. Never place node renderers, edge renderers, or developer inspection panels here.
+- Keep only search, zoom, and slide controls here. Panels and popups belong in [../040-misc/README.md](../040-misc/README.md).
 
 ## Local Rules
 
-- **React Flow context:** Controls use React Flow hooks (`useReactFlow`, `useViewport`) or `<Panel>` inside `<ReactFlowProvider>` without external state libraries.
-- **Stable selectors:** Provide descriptive `aria-label` attributes on inputs and selects so Playwright checks can drive controls without brittle CSS selectors.
-- **Articulation:** Write brief, direct comments explaining non-obvious viewport behavior (~Fog 10) per root [AGENTS.md](../../AGENTS.md).
+- **State:** Read the camera through React Flow hooks, and call workspace actions through `useInteraction()`. Add no state library.
+- **Names:** Give every input and icon button an `aria-label`. Leave it out when visible text already names the control.
+- **Dropdowns and sliders:** Use [usePointerBlur.ts](usePointerBlur.ts), so slide keys work again after a mouse choice.
+- **Articulation:** Write comments for maintainers who need the reason behind focus and camera behavior.

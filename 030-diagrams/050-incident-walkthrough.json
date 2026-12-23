@@ -7,7 +7,7 @@
     "repository": "https://github.com/kanad13/draw-my-diagram"
   },
   "title": "Incident Walkthrough Deck",
-  "subtitle": "Slide-by-slide executive summary, timeline, root cause diagram, and remediation",
+  "subtitle": "What failed, why, and what changes next",
   "direction": "LR",
   "initialView": "slides",
   "slides": [
@@ -17,7 +17,7 @@
       "targetIds": [
         "exec-summary"
       ],
-      "caption": "Slide 1: High-level outage scope and recovery takeaway. Press Right arrow or Next to advance."
+      "caption": "Checkout failed for 31 minutes and lost no orders."
     },
     {
       "id": "timeline-hybrid",
@@ -26,7 +26,7 @@
         "timeline-notes",
         "timeline-group"
       ],
-      "caption": "Three events explain the outage. Press the right arrow to reveal the next one.",
+      "caption": "Three events explain the outage.",
       "steps": [
         {
           "show": [
@@ -53,7 +53,7 @@
       "targetIds": [
         "root-cause-group"
       ],
-      "caption": "Slide 3: Sub-diagram showing retry amplification against the orders_primary database."
+      "caption": "Immediate retries multiplied the demand for database connections."
     },
     {
       "id": "remediation-roadmap",
@@ -61,7 +61,7 @@
       "targetIds": [
         "remediation-plan"
       ],
-      "caption": "Slide 4: Completed controls and follow-up reliability milestones. Click Overview to see all slides."
+      "caption": "Two controls are live, and two follow."
     }
   ],
   "nodes": [
@@ -72,29 +72,29 @@
       "subtitle": "Connection pool exhaustion in us-east-1 (Aug 14)",
       "tag": "SLIDE 1",
       "tone": "blue",
-      "status": "idle",
       "tooltip": "Executive overview of duration, impact, and recovery outcome.",
       "appendix": {
         "position": "top",
-        "text": "SEV-1 · 38m Duration"
+        "text": "SEV-1 · 31 min"
       },
       "details": [
-        "Total outage window lasted 38 minutes (14:12–14:50 UTC) after a worker config push.",
+        "The outage had the highest severity (SEV-1) and lasted 31 minutes (14:19–14:50 UTC). It began seven minutes after a worker config push.",
         "Zero committed orders were lost because Postgres write-ahead durability held.",
-        "Recovery finished via automated rollback and temporary batch-job throttling."
+        "The on-call engineer rolled back the release and drained the stalled retries."
       ],
       "items": [
-        "Duration: 38 minutes (14:12–14:50 UTC) during peak checkout traffic.",
+        "Duration: 31 minutes (14:19–14:50 UTC) during peak checkout traffic.",
         "Peak error rate: 18.4% HTTP 503 on /v2/orders in us-east-1.",
         "Data integrity: zero committed transactions lost or corrupted.",
         "Mitigation: rolled back v2.48.3 and drained stalled retry queues."
       ],
       "position": {
         "x": 40,
-        "y": 40
+        "y": 72
       },
       "width": 380,
-      "height": 296
+      "pinned": true,
+      "height": 277
     },
     {
       "id": "timeline-notes",
@@ -109,16 +109,17 @@
         "Unjittered client retries tripled connection demand within seven minutes."
       ],
       "items": [
-        "Deploy bypassed pool-size guardrails during autoscaling.",
+        "No guardrail checked the pool size during autoscaling.",
         "First alert fired 5 minutes after pool utilization hit 90%.",
         "Rollback restored p99 checkout latency below 45ms."
       ],
       "position": {
-        "x": 580,
-        "y": 40
+        "x": 810,
+        "y": 300
       },
       "width": 380,
-      "height": 250
+      "pinned": true,
+      "height": 219
     },
     {
       "id": "timeline-group",
@@ -130,11 +131,12 @@
       "labelPosition": "top-left",
       "details": "Chronological progression from config push to full service recovery.",
       "position": {
-        "x": 1032,
+        "x": 520,
         "y": 40
       },
-      "width": 1240,
-      "height": 220
+      "width": 960,
+      "height": 220,
+      "pinned": true
     },
     {
       "id": "ev-deploy",
@@ -143,7 +145,6 @@
       "subtitle": "Raised per-pod pool limit to 40",
       "tag": "EVENT 1",
       "tone": "amber",
-      "status": "idle",
       "metric": "v2.48.3",
       "parentId": "timeline-group",
       "tooltip": "Deployment increased worker DB pool size without raising DB max_connections.",
@@ -153,6 +154,7 @@
         "y": 64
       },
       "width": 240,
+      "pinned": true,
       "height": 116
     },
     {
@@ -162,16 +164,16 @@
       "subtitle": "500/500 DB slots saturated",
       "tag": "EVENT 2",
       "tone": "rose",
-      "status": "error",
       "metric": "18.4% 503",
       "parentId": "timeline-group",
       "tooltip": "Aggressive client retries amplified connection starvation.",
       "details": "Checkout latency jumped past 4 seconds, triggering immediate retries without jitter.",
       "position": {
-        "x": 500,
+        "x": 360,
         "y": 64
       },
       "width": 240,
+      "pinned": true,
       "height": 116
     },
     {
@@ -181,16 +183,16 @@
       "subtitle": "Traffic drained and SLOs green",
       "tag": "EVENT 3",
       "tone": "emerald",
-      "status": "success",
       "metric": "p99 38ms",
       "parentId": "timeline-group",
       "tooltip": "Reverting v2.48.3 restored normal connection pool headroom.",
-      "details": "On-call rolled back the config release and cleared the retry backlog in nine minutes.",
+      "details": "The on-call engineer rolled back the release, and the retry backlog cleared by 14:50. All service level objectives (SLOs) were met again.",
       "position": {
-        "x": 960,
+        "x": 680,
         "y": 64
       },
       "width": 240,
+      "pinned": true,
       "height": 116
     },
     {
@@ -203,11 +205,12 @@
       "labelPosition": "top-left",
       "details": "Failure propagation path from API ingress through workers into orders_primary.",
       "position": {
-        "x": 2432,
-        "y": 40
+        "x": 40,
+        "y": 660
       },
       "width": 1380,
-      "height": 252
+      "height": 252,
+      "pinned": true
     },
     {
       "id": "rc-api",
@@ -216,7 +219,6 @@
       "subtitle": "Retried failed writes immediately",
       "tag": "INGRESS",
       "tone": "blue",
-      "status": "active",
       "metric": "12k rps",
       "parentId": "root-cause-group",
       "tooltip": "Upstream API tier retrying HTTP 503 responses with zero backoff.",
@@ -235,7 +237,6 @@
       "subtitle": "Autoscaled to 40 pods under load",
       "tag": "COMPUTE",
       "tone": "amber",
-      "status": "warning",
       "metric": "40 pods",
       "parentId": "root-cause-group",
       "tooltip": "40 pods times 40 pool slots requested 1,600 connections against a 500-slot cap.",
@@ -254,31 +255,30 @@
       "subtitle": "Max 500 connection slots",
       "tag": "POSTGRES",
       "tone": "violet",
-      "status": "error",
       "metric": "500/500",
       "parentId": "root-cause-group",
       "tooltip": "Primary database table hit SQLSTATE 53300 connection exhaustion.",
       "details": "Strict ACID durability protected existing orders while rejecting new checkout sessions.",
       "fields": [
         {
-          "name": "order_id",
+          "name": "id",
           "type": "uuid PK",
           "handle": "target"
         },
         {
-          "name": "status",
-          "type": "enum state"
+          "name": "tenant_id",
+          "type": "uuid"
         },
         {
-          "name": "pool_wait_ms",
-          "type": "int gauge"
+          "name": "status",
+          "type": "enum state"
         }
       ],
       "position": {
         "x": 960,
         "y": 64
       },
-      "width": 380,
+      "width": 298,
       "height": 148
     },
     {
@@ -288,11 +288,10 @@
       "subtitle": "Preventive controls assigned after postmortem review",
       "tag": "SLIDE 4",
       "tone": "emerald",
-      "status": "success",
       "tooltip": "Concrete engineering follow-ups with target owners.",
       "appendix": {
         "position": "top",
-        "text": "Owner: Platform & Core API"
+        "text": "Owner: Core Platform"
       },
       "details": [
         "All actions are tracked in the Q3–Q4 reliability roadmap with automated CI verification.",
@@ -305,11 +304,12 @@
         "Planned: Run quarterly connection-exhaustion game days in staging."
       ],
       "position": {
-        "x": 3972,
-        "y": 40
+        "x": 1540,
+        "y": 640
       },
       "width": 420,
-      "height": 296
+      "pinned": true,
+      "height": 277
     }
   ],
   "edges": [
@@ -319,10 +319,9 @@
       "target": "ev-outage",
       "sourceHandle": "out",
       "targetHandle": "in",
-      "kind": "animatedSvg",
+      "kind": "standard",
       "label": "+7 min",
       "tone": "rose",
-      "durationSec": 2,
       "details": "Seven minutes elapsed between config push and full connection exhaustion."
     },
     {
@@ -356,7 +355,7 @@
       "source": "rc-workers",
       "target": "rc-db",
       "sourceHandle": "out",
-      "targetHandle": "order_id-in",
+      "targetHandle": "id-in",
       "kind": "animatedSvg",
       "label": "slot wait",
       "tone": "rose",

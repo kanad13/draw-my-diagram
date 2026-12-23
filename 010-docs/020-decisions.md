@@ -1,13 +1,15 @@
 # Context and Architectural Decisions
 
+This file holds the fixed project context and the active architectural decision records (ADRs).
+
 ## Project Context
 
-- **Locality:** Diagram data stays on the local machine. The delivered HTML makes zero external network requests.
-- **Licensing:** DrawMyDiagram uses the [MIT license](../LICENSE). Every package inside `dist/index.html` uses MIT, ISC, or BSD-3-Clause. Build and test tools also use free licenses, such as Apache-2.0, EPL-2.0, and MPL-2.0. Commercial-restricted tools stay excluded.
-- **Delivery:** One self-contained offline file (`dist/index.html`) bundles all diagrams behind a switcher dropdown and opens over `file://` with no web server.
-- **Authoring:** AI agents (including smaller, narrower models) author diagram JSON files from plain-language prompts using the closed repository contract and automated checks.
+- **Locality:** Diagrams stay on the user's computer. The scripts and the built HTML send no data anywhere and need no website. A cloud AI agent still sends its provider what it reads.
+- **Licensing:** DrawMyDiagram uses the [MIT license](../LICENSE). Every package inside `dist/index.html` uses MIT, ISC, or BSD-3-Clause. Build and test tools also use free licenses, such as Apache-2.0, EPL-2.0, and MPL-2.0. Tools that need a paid license stay excluded.
+- **Delivery:** One offline file, `dist/index.html`, holds every diagram behind a dropdown and opens over `file://` without a web server.
+- **Authoring:** AI agents, including smaller models, write diagram JSON from plain-language prompts. The closed contract and the automated checks keep their results valid.
 
-**Revisit context when:** Diagrams require concurrent multi-user hosting over HTTP, or policy approves external assets or commercial tools.
+**Revisit context when:** Diagrams need multi-user hosting over HTTP, or policy approves external assets or paid tools.
 
 ---
 
@@ -15,116 +17,156 @@
 
 ### Selected approach
 
-Build the viewer with React, `@xyflow/react` (MIT), Tailwind CSS (MIT), Vite (MIT), and `vite-plugin-singlefile` (MIT). Bundle diagram JSON files from `030-diagrams/` (excluding `010-schema.json`) eagerly at build time with `import.meta.glob`. Configure `base: './'` and `cssCodeSplit: false` so `dist/index.html` opens via `file://` with zero runtime `fetch()` calls.
+- Build the viewer with React, `@xyflow/react`, Tailwind CSS, Vite, and `vite-plugin-singlefile`. All five use the MIT license.
+- Bundle every diagram in `030-diagrams/` at build time with `import.meta.glob`, so the page never calls `fetch()`.
+- Set `base: './'` and `cssCodeSplit: false`, so `dist/index.html` opens over `file://`.
+- Show the React Flow attribution link. Its authors ask that only paying subscribers hide it.
 
 ### Rejected approaches
 
-- `tldraw`: Requires a paid commercial key or mandatory watermark in production use.
-- `Excalidraw`: Native canvas lacks interactive React UI inside nodes, click drawers, and animated connectors.
-- `Next.js` or multi-file `dist/`: Adds server assumptions or split chunks that break double-click `file://` opening.
-- `Per-diagram HTML builds`: Duplicates the viewer bundle and prevents switching between related diagrams in one file.
+- `tldraw`: Production use needs a license key.
+- `Excalidraw`: Its canvas cannot hold interactive React cards, detail drawers, or moving lines.
+- `Next.js` or several output files: Needs a server, or splits code into files that a double-clicked page cannot load.
+- `One HTML file per diagram`: Repeats the viewer and prevents switching between related diagrams.
 
 ### Revisit when
 
-- `dist/index.html` exceeds 5 MB and slows `file://` loading, or a target browser blocks inlined `<script type="module">` over `file://`.
+- `dist/index.html` exceeds 5 MB and opens slowly, or a target browser blocks inline module scripts over `file://`.
 
 ---
 
-## ADR-020 - Offline Node.js `elkjs` layout with pinned-coordinate preservation
+## ADR-020 - Offline `elkjs` layout that never moves a pinned card
 
 ### Selected approach
 
-Run `elkjs` (EPL-2.0) strictly offline inside [040-scripts/010-layout.mjs](../040-scripts/010-layout.mjs). Compute node dimensions before calling ELK, support up to two nested `labeledGroup` levels (`outerGroup -> innerGroup -> leaf`), keep the first node in the file first when a reply forms a loop, and place disconnected top-level slide roots left-to-right around pinned nodes when every top-level node belongs to a slide. Write computed `position`, `width`, and `height` back to JSON while preserving authored coordinates and sizes on any node marked `"pinned": true`. Grow a pinned group only when an unpinned child no longer fits inside it.
+- Run `elkjs` (EPL-2.0), a JavaScript build of the Eclipse Layout Kernel, only inside [010-layout.mjs](../040-scripts/010-layout.mjs).
+- Size every card from its content before the layout starts. Include port labels, outside notes, and group labels.
+- Share those measurements between the layout script and the viewer through [cardMetrics.mjs](../020-app/cardMetrics.mjs), so reserved space and drawn space stay equal.
+- Write `position`, `width`, and `height` back to the diagram file.
+- Never move a node with `"pinned": true`. Let it grow when its content no longer fits.
+- Move unpinned nodes out of the way of pinned ones.
+- When a reply forms a loop, keep the order of nodes in the file.
+- Place the slides of a deck in one row when every top-level node belongs to a slide and no line joins two slides.
 
 ### Rejected approaches
 
-- `Browser-bundled elkjs`: Adds 1–2 MB to `dist/index.html`, risks freezing the main thread, and introduces Web Worker failures under `file://`.
-- `Dagre`: Weak compound-container support causes overlaps inside nested regions and groups.
-- `Manual AI coordinate guessing`: Fails on dense graphs with nested groups and multiple handles per side.
+- `elkjs in the browser`: Adds more than 1 MB to `dist/index.html` and can freeze the page during layout.
+- `Dagre`: Handles nested groups poorly, so cards overlap.
+- `Coordinates written by the agent`: Fails on dense diagrams with groups and several ports on one side.
+- `Pinned cards with a fixed size`: Cuts off text after an edit.
 
 ### Revisit when
 
-- Users require interactive re-layout inside `dist/index.html`, or ELK layered routing produces overlaps that sizing and padding constants cannot fix.
+- Readers need automatic layout inside `dist/index.html`, or ELK produces overlaps that sizes and spacing cannot fix.
 
 ---
 
-## ADR-030 - Closed JSON contract and typography-first local primitives
+## ADR-030 - Closed JSON contract and text-first local components
 
 ### Selected approach
 
-Validate every diagram against [030-diagrams/010-schema.json](../030-diagrams/010-schema.json) using closed enums and strict handle-ID matching. Build all visual primitives locally in [020-app/README.md](../020-app/README.md) with pure Tailwind CSS and inline SVG paths—zero icon packs, zero external fonts, and zero per-diagram React components. Keep exact field caps, handle rules, and component-selection guidance in [030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md).
+- Check every diagram against [010-schema.json](../030-diagrams/010-schema.json) itself. [020-schema-check.mjs](../090-tests/020-schema-check.mjs) evaluates the schema and adds only the rules that a schema cannot express, such as references between nodes.
+- Reject a field that has no effect on its node, port, or line kind.
+- Build every component in [020-app/](../020-app/README.md) with Tailwind CSS and inline SVG paths. Add no icon packs, external fonts, or components for one diagram.
+- Keep field limits and selection guidance in [030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md).
 
 ### Rejected approaches
 
-- `Prose-only authoring rules`: Lets models invent inconsistent colors, spacing, and field names across sessions.
-- `Per-diagram TSX files`: Multiplies build risk, bypasses schema checks, and causes visual drift.
-- `Icon libraries` (`lucide-react`, cloud SVG packs): Breaks typography-first clarity and inflates bundle size.
-- `React Flow Pro templates`: Requires a paid subscription and adds unused runner boilerplate.
+- `Authoring rules in prose only`: Lets models invent colors, spacing, and field names.
+- `Limits repeated in the checker`: Drift from the schema without a failing check.
+- `One TSX file per diagram`: Bypasses the schema and adds build risk.
+- `Icon libraries` (`lucide-react`, cloud SVG packs): Add weight and move attention from the text.
+- `React Flow Pro templates`: Need a paid subscription.
 
 ### Revisit when
 
-- Repeated authoring tasks require a reusable visual primitive that existing node, handle, or edge kinds cannot express, or a user requests domain icons for a specific diagram family.
+- Authoring repeatedly needs a visual that no node, port, or line kind can express.
+- A user requests domain icons for one diagram family.
 
 ---
 
-## ADR-040 - Presentations as a camera overlay with plain-text `textCard` nodes
+## ADR-040 - Presentations as a camera over the same diagram
 
 ### Selected approach
 
-Support step-by-step walkthroughs inside the single-file viewer on `main` as an optional camera overlay over the existing graph. Add optional top-level `initialView` (`"overview"` or `"slides"`) and `slides[]` stops, plus the plain-text `textCard` node kind rendered in Tailwind CSS with zero new dependencies. In Slide View, frame each slide's target IDs (plus descendants of targeted `labeledGroup` containers) with `fitView` and dim non-active nodes, edges, labels, and dots to `opacity: 0.06` with `pointer-events: none`. Drive navigation with `SlideControls` and keyboard shortcuts (`ArrowLeft`, `ArrowRight`, `Home`, `End`, and the layered `Escape` stack in `ADR-060`) that ignore focused form controls. Let a slide reveal its targets through optional `steps[]`, where each step names the nodes it adds and an optional caption. Show an edge with its nodes by default, and let a step delay one through `showEdges`, so a reply can follow its request. Keep the camera framed on the whole slide, hide upcoming nodes and their edges completely, and treat `Next` and `Prev` as step moves before slide moves. Keep the MiniMap unchanged, so a presenter still sees the full layout. Derive the mode from `initialView`, `slides`, and `steps`; no separate mode field exists. `SlideControls` places the active slide title and optional caption in a `top-center` banner during playback and keeps the `bottom-center` navigation buttons fixed-width so consecutive clicks never chase a shifting target. See [030-diagrams/AGENTS.md](../030-diagrams/AGENTS.md) for authoring caps and appendix placement.
+- Store slides in the diagram file: optional `slides[]`, and optional `initialView` to open on slide 1. Derive the mode from these fields, and add no mode field.
+- Provide the plain-text `textCard` node for bullet points.
+- Frame the slide's targets, including every card inside a targeted group. Keep them clear of the title banner, the bottom bars, and the MiniMap.
+- Dim all other cards and lines to `opacity: 0.06`, hide their moving dots, and make them unreachable by mouse and keyboard.
+- Let optional `steps[]` reveal targets. A line shows with its cards unless a later step lists it in `showEdges`, so a reply can follow its request.
+- Frame the whole slide from its first step, and hide upcoming cards completely.
+- Move by step first, then by slide. Keep the buttons at fixed positions, so the next click lands on the same spot.
+- Remember the slide and step while the reader is in Overview.
+- Show every card in the MiniMap at all times, so a presenter sees what comes next.
 
 ### Rejected approaches
 
-- `Separate Git branch for slides`: Splits viewer fixes across branches, drifts docs and tests, and breaks single-file `dist/index.html` delivery.
-- `Unified 1920x1080 Markdown slides inside 030-diagrams/`: Triggers mixed-scale layout bleed on smaller models and pulls heavy Markdown parsers (`react-remark`) into the bundle.
-- `Nested React Flow instances inside slides`: Fights wheel, zoom, and pointer events across canvases.
-- `One slide per reveal state`: Repeats the growing target list on every slide, moves the camera at each reveal, and still shows upcoming cards at 6% opacity.
-- `Fixed-size Markdown slides with directional links` (the React Flow slide show example): Needs a Markdown parser and cannot reveal parts of a live diagram.
-- `Emulating slides without textCard or dimming`: Forces oversized group hacks, hides prose in drawers, and leaves adjacent slides peeking into view.
+- `Separate Git branch for slides`: Splits fixes across branches and breaks single-file delivery.
+- `Markdown slides`: Need a Markdown parser and cannot reveal parts of a live diagram.
+- `A second React Flow canvas inside a slide`: Competes for wheel, zoom, and pointer events.
+- `One slide per reveal state`: Repeats the target list, moves the camera at each reveal, and still shows upcoming cards faintly.
 
 ### Revisit when
 
-- Slide authors require rich formatted blocks (tables, code blocks, or headings) that plain `textCard` bullets cannot express.
+- Authors need tables, code blocks, or headings that `textCard` bullets cannot express.
 
 ---
 
-## ADR-050 - Local Playwright `file://` verification and PDF export with no in-app export UI
+## ADR-050 - Local Playwright checks and PDF export without export buttons
 
 ### Selected approach
 
-Use local Playwright (Apache-2.0) in [090-tests/030-visual-verify.mjs](../090-tests/030-visual-verify.mjs) as the sole runtime verifier and PNG snapshot generator. Open `dist/index.html` over `file://`, abort and fail on any non-`file://` request, assert zero console errors, overlaps, truncations, or `textCard` overflow, exercise interactive controls and Slide View, and write snapshots to `.verify-artifacts/`. Exclude `html-to-image`, in-app export/share buttons, and browser-side PDF generation from `dist/index.html`. Export PDF files with `npm run export:pdf -- <id>`, which prints each slide's rendered canvas through the same Chromium. Keep Playwright a development dependency that never enters `dist/index.html`. Install its matching Chromium with `npm run setup:browser`, launch it only through [040-scripts/030-browser.mjs](../040-scripts/030-browser.mjs), and warn when an older cached browser runs instead. Run the same `npm run verify` command in GitHub Actions on every push. See [090-tests/README.md](../090-tests/README.md) for the complete check matrix.
+- Use local Playwright (Apache-2.0) for every browser check. Keep it a development dependency that never enters `dist/index.html`.
+- Test the built file over `file://`, never a development server. Fail on any network request or console error.
+- Refuse a build that is older than its source files.
+- Derive the expected result of each visual check from the diagram JSON, so the check also covers diagrams that users add.
+- Export PDF files with `npm run export:pdf -- <id>`, which prints the viewer's own canvas.
+- Launch Chromium only through [030-browser.mjs](../040-scripts/030-browser.mjs), so every script uses the same engine.
+- See [090-tests/README.md](../090-tests/README.md) for the list of checks and the CI (continuous integration) triggers.
 
 ### Rejected approaches
 
-- `html-to-image`: Produces blank tainted-canvas outputs over `file://`, clips SVG overflow, and drops markers or animations.
-- `In-app export, share, or PDF buttons`: Adds UI surface and browser edge cases outside the local authoring workflow.
-- `PDF library such as pdf-lib`: Adds a dependency to merge pages that one browser print call already produces.
-- `PowerPoint export`: Turns live cards and lines into pictures or shapes that nobody can edit sensibly.
-- `Browser binaries committed to the repository`: Adds more than 100 MB that goes stale with every Playwright update.
-- `Dev-server-only testing`: Masks bundling and CORS bugs that appear only when opening `dist/index.html` via `file://`.
+- `html-to-image`: Adds a second renderer to the viewer, with its own differences from the real page.
+- `Export, share, or PDF buttons in the viewer`: Add controls and browser differences that a local command avoids.
+- `A PDF library such as pdf-lib`: Merges pages that one print call already produces.
+- `PowerPoint export`: Turns live cards and lines into shapes that nobody can edit sensibly.
+- `Browser files in the repository`: Add more than 100 MB that every Playwright update replaces.
+- `Checks against the development server`: Miss problems that appear only over `file://`.
 
 ### Revisit when
 
-- Stakeholders require one-click image or PDF downloads directly from `dist/index.html` without running Playwright locally.
+- Readers need to download an image or a PDF from `dist/index.html` itself.
 
 ---
 
-## ADR-060 - Dual-theme semantic CSS tokens and accessible canvas ergonomics
+## ADR-060 - Two themes and an accessible canvas
 
 ### Selected approach
 
-Drive light and dark appearance from one `.dark` class on `<html>` using Tailwind CSS v4 `@custom-variant dark (&:where(.dark, .dark *));`, React Flow v12 `colorMode`, and CSS custom properties (`--dmd-*`) in [020-app/styles.css](../020-app/styles.css). Default to the operating system `prefers-color-scheme` preference with a header switcher cycling `System`, `Light`, and `Dark`, persisted in `localStorage` inside `try/catch` guards for strict `file://` origins. Keep diagram JSON restricted to the six named semantic tones while serving opaque elevated card surfaces in dark mode (`#1e293b` on `#0f172a`), translucent tints on headers, badges, and group containers, and lifted `-400` SVG strokes that meet WCAG 2.2 AA contrast. Sync initial motion state and camera transition durations (`0ms` when paused) with `prefers-reduced-motion`, soften unrelated nodes and edges to `0.35` on 1-hop node hover in Overview mode only, and enforce a deterministic `Escape` stack (`shortcuts` or info popup → `DetailDrawer` → `DevTools` → Slide View exit) alongside `/`, `0`, `Home`/`End`, and `?` shortcuts, a collapsible MiniMap, and a slide-jump picker.
+- Drive both themes from one `.dark` class on `<html>`, React Flow's `colorMode`, and the `--dmd-*` CSS properties in [styles.css](../020-app/styles.css).
+- Follow the system theme by default. Save a reader's choice in `localStorage`, and ignore the error when `file://` blocks storage.
+- Allow only the six named tones in diagram JSON.
+- In dark mode, use opaque cards on a darker canvas, so grid dots and group fills never show through text.
+- Follow the system's reduced-motion setting until the reader chooses. Paused motion also makes camera moves instant.
+- Open the details of a focused card or line with `Enter`. A panel opened from the keyboard takes focus and gives it back when it closes.
+- Leave browser shortcuts and form fields their own keys.
+- Close the detail drawer on a click anywhere outside it. Moving the canvas keeps it open.
+- Close one layer per `Escape`: slide list, popup, detail drawer, DevTools, then Slide View.
+- Soften cards without a direct line to the hovered card to `0.35`, in Overview only.
+- Keep every control usable in narrow windows.
 
 ### Rejected approaches
 
-- `Translucent card bodies copied directly from Mermaid themes`: Allows background grid dots and dashed `labeledGroup` fills to bleed behind card typography.
-- `Pure #000000 dark canvas`: Eliminates drop-shadow separation and increases optical fatigue against bright connector strokes.
-- `New diagram JSON color fields`: Breaks closed-schema uniformity across AI authoring sessions.
-- `Hover dimming inside Slide View`: Interferes with the `opacity: 0.06` slide isolation mask.
+- `Off switch for single-key shortcuts`: Adds a setting that `file://` cannot always remember. The keys stay quiet in text boxes, and `?` lists them.
+- `Hover note on keyboard focus`: Repeats the text that `Enter` opens in the detail drawer.
+- `Translucent card bodies`: Let the grid and group fills show behind text.
+- `Pure black canvas`: Hides shadows and makes bright lines tiring to look at.
+- `Color fields in diagram JSON`: Break the uniform look across authoring sessions.
+- `Hover dimming in Slide View`: Conflicts with the slide's own dimming.
 
 ### Revisit when
 
-- CSS custom properties fail to resolve reliably inside SVG markers in a target browser, or users request additional named palettes beyond light and dark.
+- CSS properties stop working inside SVG markers in a target browser, or users request more palettes.
 
 ---
 
@@ -132,13 +174,17 @@ Drive light and dark appearance from one `.dark` class on `<html>` using Tailwin
 
 ### Selected approach
 
-Store the creator name, website, repository, version, and license in [package.json](../package.json), and read them through [040-scripts/040-credits.mjs](../040-scripts/040-credits.mjs). The build writes the credit into an HTML comment, `<meta>` tags, and the `AboutPanel` info popup. It also embeds the license text of every bundled package and fails when a package has none. `npm run layout` writes the same credit into the `madeWith` field of each diagram JSON file. The field names the tool's creator, never the author of a diagram. Links in the info popup open only on click, so the viewer still loads nothing from the network.
+- Store the creator, website, repository, version, and license in [package.json](../package.json). Read them through [040-credits.mjs](../040-scripts/040-credits.mjs).
+- Write the credit into the built HTML and the info popup.
+- Embed the license text of every bundled package. Fail the build when a package has none.
+- Let `npm run layout` write the credit into the `madeWith` field of each diagram. The field names the tool's creator, never the author of a diagram.
+- Open links in the info popup only on click.
 
 ### Rejected approaches
 
-- `Author metadata typed by agents`: Varies between sessions and can claim that the tool's creator wrote another person's diagram.
-- `Required madeWith field`: Breaks older diagram files and forces a credit that the MIT license does not require in data files.
-- `License comments kept by the minifier`: Keep only short headers and omit the full MIT, ISC, and BSD texts.
+- `Credit typed by agents`: Varies between sessions and can name the wrong author.
+- `Required madeWith field`: Breaks older files, and the MIT license does not require a credit in data files.
+- `License comments kept by the minifier`: Keep short headers and drop the full license texts.
 
 ### Revisit when
 
@@ -146,19 +192,40 @@ Store the creator name, website, repository, version, and license in [package.js
 
 ---
 
-## ADR-080 - Linked diagrams with page addresses for drill-down
+## ADR-080 - Linked diagrams with page addresses
 
 ### Selected approach
 
-Let any node open another diagram through the optional `opensDiagram` field. The card shows an `Open` button, and the detail drawer offers the same link. Record the diagram, view, slide, and reveal step in the `#` part of the page address, such as `#/050-incident-walkthrough/slide/2/step/3`. Opening a diagram adds a browser history entry, and moves inside a diagram replace the current entry. The browser's Back button therefore returns to the exact slide and step. The viewer also shows a `Back to` button after a reader follows a link. An unknown diagram opens the default one, and out-of-range numbers use the nearest valid position. The schema check rejects links to missing files.
+- Let any node open another diagram through the optional `opensDiagram` field. The schema check rejects a link to a missing file.
+- Record the diagram, view, slide, and step in the `#` part of the page address, such as `#/050-incident-walkthrough/slide/2/step/3`.
+- Add a browser history entry when a diagram opens, and replace the entry for moves inside a diagram. The browser's Back button then returns to the exact slide and step.
+- Store the slide position in the history entry too, because an Overview address does not contain it.
+- Show a `Back to` button after a reader follows a link.
+- Open the first diagram for an unknown address, and use the nearest valid slide and step for numbers out of range.
 
 ### Rejected approaches
 
-- `Popup that shows the linked diagram`: Needs a second React Flow canvas, a second set of controls, and its own keyboard rules.
-- `Magnified card in place`: Has no room for new nodes and lines, which are the reason to drill down.
-- `Custom history list inside the viewer`: Breaks the browser's own Back button and loses the position on reload.
-- `Links to a slide inside another diagram`: Ties one file to the slide order of another file. Linked decks open on their own first position.
+- `Popup with the linked diagram`: Needs a second canvas, a second set of controls, and its own keyboard rules.
+- `Magnified card in place`: Has no room for the new cards and lines, which are the reason to look closer.
+- `History list inside the viewer`: Breaks the browser's Back button and loses the position on reload.
+- `Links to a slide of another diagram`: Tie one file to the slide order of another.
 
 ### Revisit when
 
-- Readers need to compare the parent and linked diagram side by side.
+- Readers need to compare the parent and the linked diagram side by side.
+
+---
+
+## ADR-090 - No code formatter
+
+### Selected approach
+
+- Format code and Markdown by following the surrounding file. Install no formatter.
+
+### Rejected approaches
+
+- `Prettier`: Rewrites most files in one unreviewable change, and adds a dependency whose output nobody here has asked for.
+
+### Revisit when
+
+- Reviews spend time on formatting, or several people edit the same files regularly.

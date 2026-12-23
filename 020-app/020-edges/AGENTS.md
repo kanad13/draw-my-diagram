@@ -4,12 +4,12 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `020-app/020-edges/`.
 
 ## Scope Guard
 
-- Keep only custom edge components here. Never place node, control, or devtools components here.
+- Keep only components that draw a line here. Cards and ports belong in [../010-nodes/README.md](../010-nodes/README.md).
 
 ## Local Rules
 
-- **Respect global animation toggle:** `AnimatedSvgEdge` must read `animationsEnabled` from `useInteraction()` and stop SVG `<animateMotion>` when paused.
-- **No external markers:** Define edge arrow markers inline or through React Flow's `markerEnd` configuration using closed palette CSS custom properties (`var(--dmd-tone-*-stroke)`) from `../tones.ts`.
-- **Interactive labels:** Set `data-dmd-edge-button={id}` on clickable edge buttons so Playwright checks can target them reliably.
-- **Slide View dimming vs. hover softening:** Hide animated dots, disable pointer events, and set `tabIndex={-1}` only when `opacity <= 0.1` (Slide View isolation), so Overview 1-hop hover softening (`0.35`) keeps live dots and policy buttons interactive.
-- **Articulation:** Keep code comments focused on non-obvious SVG/routing rationale (~Fog 10) per root [AGENTS.md](../../AGENTS.md).
+- **Pause:** Draw a moving dot only while `animationsEnabled` from `useInteraction()` is true.
+- **Colors:** Take line and arrow colors from [../tones.ts](../tones.ts).
+- **Faded by a slide:** Treat an opacity of `0.1` or less as faded by a slide. Only then remove the dot, ignore the pointer, and leave the Tab order. Hover softening uses a higher opacity and must keep all three.
+- **Test hooks:** Mark each label, button, badge, and dot with its `data-dmd-*` attribute, so the visual check can count them.
+- **Articulation:** Write comments for maintainers who know React but not SVG routing.

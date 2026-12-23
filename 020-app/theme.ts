@@ -2,15 +2,15 @@
  * Dual-theme preference storage and OS `prefers-color-scheme` synchronization.
  *
  * Wraps `localStorage` access in `try/catch` so strict `file://` browser
- * origins fall back cleanly to the operating system appearance without errors.
+ * origins fall back to the operating system appearance without errors.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { useMediaQuery } from './useMediaQuery';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
 const STORAGE_KEY = 'dmd-theme';
-const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 /**
  * Reads the persisted theme preference from `localStorage`.
@@ -19,7 +19,7 @@ const DARK_QUERY = '(prefers-color-scheme: dark)';
  *
  * @returns The stored or fallback `ThemePreference`.
  */
-export function readStoredTheme(): ThemePreference {
+function readStoredTheme(): ThemePreference {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
@@ -36,7 +36,7 @@ export function readStoredTheme(): ThemePreference {
  *
  * @param pref - Theme preference (`'system'`, `'light'`, or `'dark'`) to save.
  */
-export function writeStoredTheme(pref: ThemePreference): void {
+function writeStoredTheme(pref: ThemePreference): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, pref);
   } catch {
@@ -51,52 +51,35 @@ export function writeStoredTheme(pref: ThemePreference): void {
  * @param systemDark - Whether the OS matches `(prefers-color-scheme: dark)`.
  * @returns `'light'` or `'dark'`.
  */
-export function resolveTheme(pref: ThemePreference, systemDark: boolean): ResolvedTheme {
+function resolveTheme(pref: ThemePreference, systemDark: boolean): ResolvedTheme {
   if (pref === 'system') return systemDark ? 'dark' : 'light';
   return pref;
 }
 
 /**
- * Applies the resolved theme to `<html>` via `.dark` and `data-theme`.
+ * Applies the resolved theme to `<html>` through the `.dark` class.
  *
- * Driving Tailwind v4 `@custom-variant dark` and React Flow from one class keeps
- * the canvas, cards, controls, and SVG CSS custom properties synchronized.
+ * The class switches the Tailwind `dark:` styles and the `--dmd-*` colors. React Flow
+ * gets the same theme through its `colorMode` property in `App.tsx`.
  *
  * @param resolved - Active concrete theme (`'light'` or `'dark'`).
  */
-export function applyThemeToDocument(resolved: ResolvedTheme): void {
+function applyThemeToDocument(resolved: ResolvedTheme): void {
   document.documentElement.classList.toggle('dark', resolved === 'dark');
-  document.documentElement.dataset.theme = resolved;
-}
-
-function getSystemDark(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia(DARK_QUERY).matches
-    : false;
 }
 
 /**
  * Manages theme preference state and live OS `prefers-color-scheme` changes.
  *
- * @returns Current preference, resolved theme, direct setter, and cyclic toggle helper.
+ * @returns Current preference, resolved theme, and a function that selects the next preference.
  */
 export function useTheme(): {
   preference: ThemePreference;
   resolvedTheme: ResolvedTheme;
-  setPreference: (next: ThemePreference) => void;
   cyclePreference: () => void;
 } {
-  const [preference, setPreferenceState] = useState<ThemePreference>(() => readStoredTheme());
-  const [systemDark, setSystemDark] = useState<boolean>(() => getSystemDark());
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mql = window.matchMedia(DARK_QUERY);
-    const onChange = (event: MediaQueryListEvent) => setSystemDark(event.matches);
-    setSystemDark(mql.matches);
-    mql.addEventListener('change', onChange);
-    return () => mql.removeEventListener('change', onChange);
-  }, []);
+  const [preference, setPreference] = useState<ThemePreference>(() => readStoredTheme());
+  const systemDark = useMediaQuery('(prefers-color-scheme: dark)');
 
   const resolvedTheme = resolveTheme(preference, systemDark);
 
@@ -104,13 +87,8 @@ export function useTheme(): {
     applyThemeToDocument(resolvedTheme);
   }, [resolvedTheme]);
 
-  const setPreference = useCallback((next: ThemePreference) => {
-    setPreferenceState(next);
-    writeStoredTheme(next);
-  }, []);
-
   const cyclePreference = useCallback(() => {
-    setPreferenceState((prev) => {
+    setPreference((prev) => {
       const next: ThemePreference =
         prev === 'system' ? 'light' : prev === 'light' ? 'dark' : 'system';
       writeStoredTheme(next);
@@ -118,5 +96,5 @@ export function useTheme(): {
     });
   }, []);
 
-  return { preference, resolvedTheme, setPreference, cyclePreference };
+  return { preference, resolvedTheme, cyclePreference };
 }

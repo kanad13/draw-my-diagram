@@ -8,17 +8,16 @@
  * Approach & Invariants:
  *   Copies the rendered canvas of each slide into one printable page, so text
  *   stays selectable and lines stay sharp. A deck gives one page per slide with
- *   every reveal step shown. A diagram without slides gives one page. Controls
- *   and the MiniMap are left out, and every page uses the light theme.
+ *   every reveal step shown. A diagram without slides gives one page with its
+ *   title. Controls and the minimap are left out, and every page uses the light
+ *   theme. A failed export writes no file.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { blockNetwork, launchChromium } from './030-browser.mjs';
+import { DIST_HTML, ROOT, assertFreshBuild, isCommand, listDiagramIds, readDiagram } from './060-project-files.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DIST_HTML = path.join(ROOT, 'dist', 'index.html');
-const DIAGRAMS_DIR = path.join(ROOT, '030-diagrams');
 const SCREEN = { width: 1440, height: 900 };
 
 /**
@@ -32,7 +31,10 @@ const buildPrintCss = (size) => `
   html, body { height: auto !important; overflow: visible !important; }
   .pdf-page { width: ${size.width}px; height: ${size.height}px; position: relative; overflow: hidden; break-after: page; }
   .pdf-page:last-child { break-after: auto; }
+  .pdf-title { position: absolute; top: 16px; left: 0; right: 0; z-index: 10; text-align: center; font: 600 16px ui-sans-serif, system-ui, sans-serif; color: #0f172a; }
 `;
+
+const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 /**
  * Lists the addresses that become PDF pages.
@@ -40,10 +42,41 @@ const buildPrintCss = (size) => `
  * @param {object} doc Parsed diagram JSON.
  * @returns {string[]} One address per slide, or the Overview address without slides.
  */
-export function listPageAddresses(doc) {
+function listPageAddresses(doc) {
   if (!doc.slides?.length) return [`#/${doc.id}/overview`];
-  // The viewer uses the last valid step for a large number, so each page shows every card.
-  return doc.slides.map((_, index) => `#/${doc.id}/slide/${index + 1}/step/999`);
+  // The last step shows every card of the slide.
+  return doc.slides.map((slide, index) => {
+    const steps = slide.steps?.length ?? 1;
+    return `#/${doc.id}/slide/${index + 1}${steps > 1 ? `/step/${steps}` : ''}`;
+  });
+}
+
+/**
+ * Copies the canvas that the viewer shows, without its controls.
+ *
+ * @param {import('playwright').Page} viewer Page that shows one slide or Overview.
+ * @returns {Promise<{ html: string, css: string, size: { width: number, height: number } }>} Printable canvas.
+ */
+function copyCanvas(viewer) {
+  return viewer.evaluate(() => {
+    const live = document.querySelector('.react-flow');
+    // Slide View keeps other slides faintly visible. On paper they look like printing errors.
+    for (const element of live.querySelectorAll('.react-flow__viewport *')) {
+      if (Number(getComputedStyle(element).opacity) <= 0.1) element.dataset.pdfSkip = 'true';
+    }
+    const canvas = live.cloneNode(true);
+    canvas
+      .querySelectorAll(
+        '.react-flow__panel:not([data-dmd-slide-title-banner]), [data-dmd-slide-step], [data-dmd-diagram-link], [data-pdf-skip]'
+      )
+      .forEach((element) => element.remove());
+    const styles = [...document.querySelectorAll('style')].map((style) => style.textContent);
+    return {
+      html: canvas.outerHTML,
+      css: styles.join('\n'),
+      size: { width: live.clientWidth, height: live.clientHeight },
+    };
+  });
 }
 
 /**
@@ -52,88 +85,88 @@ export function listPageAddresses(doc) {
  * @param {import('playwright').Browser} browser Running browser.
  * @param {string} diagramId Diagram ID, such as `050-incident-walkthrough`.
  * @param {string} outFile Path of the PDF to write.
- * @returns {Promise<{ text: string, cards: string[] }[]>} Visible text and card IDs of each page.
- * @throws {Error} When the diagram or the built viewer is missing, or a page requests the network.
+ * @param {string} [htmlFile] Built viewer to print.
+ * @returns {Promise<{ text: string, cards: string[], lines: number, controls: number, dark: boolean }[]>} Content of each page.
+ * @throws {Error} When the diagram is unknown, the viewer does not contain it, or a page reports an error or requests the network.
  */
-export async function exportPdf(browser, diagramId, outFile) {
-  const jsonFile = path.join(DIAGRAMS_DIR, `${diagramId}.json`);
-  if (!fs.existsSync(jsonFile)) {
-    const names = fs
-      .readdirSync(DIAGRAMS_DIR)
-      .filter((f) => f.endsWith('.json') && f !== '010-schema.json')
-      .map((f) => f.replace('.json', ''))
-      .sort();
-    throw new Error(`No diagram "${diagramId}" in 030-diagrams/. Available: ${names.join(', ') || 'none'}`);
+export async function exportPdf(browser, diagramId, outFile, htmlFile = DIST_HTML) {
+  const available = listDiagramIds();
+  if (!available.includes(diagramId)) {
+    throw new Error(`No diagram "${diagramId}" in 030-diagrams/. Available: ${available.join(', ') || 'none'}`);
   }
-  if (!fs.existsSync(DIST_HTML)) throw new Error('No dist/index.html. Run "npm run build" first.');
-  const doc = JSON.parse(fs.readFileSync(jsonFile, 'utf8'));
+  const doc = readDiagram(diagramId);
 
   // Reduced motion makes camera moves instant and stops the moving dots.
   const context = await browser.newContext({ viewport: SCREEN, colorScheme: 'light', reducedMotion: 'reduce' });
   try {
+    const blocked = await blockNetwork(context);
     const viewer = await context.newPage();
-    const blocked = await blockNetwork(viewer);
+    const failures = [];
+    viewer.on('pageerror', (err) => failures.push(err.message));
+    viewer.on('console', (msg) => msg.type() === 'error' && failures.push(msg.text()));
     const canvases = [];
-    let css = '';
-    let size = SCREEN;
     for (const address of listPageAddresses(doc)) {
       // A blank page between slides forces a full load, so no slide inherits the last camera.
       await viewer.goto('about:blank');
-      await viewer.goto(`${pathToFileURL(DIST_HTML)}${address}`);
+      await viewer.goto(`${pathToFileURL(htmlFile)}${address}`);
       await viewer.locator('.react-flow__node').first().waitFor({ state: 'attached' });
+      // Fitting the page again without the minimap uses the space that it covered.
+      const map = viewer.locator('[data-dmd-map]');
+      if ((await map.getAttribute('aria-pressed')) === 'true') await map.click();
+      if (doc.slides?.length) {
+        // Opening the slide list frames the current step again, and Escape closes the list.
+        await viewer.locator('[data-dmd-slide-counter]').click();
+        await viewer.keyboard.press('Escape');
+      } else {
+        await viewer.locator('select[aria-label="Zoom preset"]').selectOption('fit');
+      }
+      // The viewer frames a new diagram a second time after 120 ms, and nothing on the page marks that.
       await viewer.waitForTimeout(500);
       const shown = await viewer.evaluate(() => window.location.hash);
-      if (!shown.startsWith(`#/${doc.id}/`)) {
-        throw new Error(`dist/index.html does not contain "${doc.id}". Run "npm run build" again.`);
+      if (shown !== address) {
+        throw new Error(`The viewer opened "${shown}" instead of "${address}". Run "npm run build" again.`);
       }
-      const page = await viewer.evaluate(() => {
-        const live = document.querySelector('.react-flow');
-        const size = { width: live.clientWidth, height: live.clientHeight };
-        // Slide View keeps other slides faintly visible. On paper they look like printing errors.
-        for (const element of live.querySelectorAll('.react-flow__viewport *')) {
-          if (Number(getComputedStyle(element).opacity) <= 0.1) element.dataset.pdfSkip = 'true';
-        }
-        const canvas = live.cloneNode(true);
-        canvas
-          .querySelectorAll(
-            '.react-flow__panel:not([data-dmd-slide-title-banner]), [data-dmd-slide-step], [data-dmd-diagram-link], [data-pdf-skip]'
-          )
-          .forEach((element) => element.remove());
-        const styles = [...document.querySelectorAll('style')].map((style) => style.textContent);
-        return { html: canvas.outerHTML, css: styles.join('\n'), size };
-      });
-      canvases.push(page.html);
-      ({ css, size } = page);
+      canvases.push(await copyCanvas(viewer));
     }
 
+    const { css, size } = canvases[0];
+    const title = escapeHtml(doc.title);
+    const pageTitle = doc.slides?.length ? '' : `<div class="pdf-title">${title}</div>`;
     const printer = await context.newPage();
     await printer.setContent(
-      `<title>${doc.title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</title><style>${css}</style><style>${buildPrintCss(size)}</style>` +
-        canvases.map((html) => `<div class="pdf-page">${html}</div>`).join('')
+      `<title>${title}</title><style>${css}</style><style>${buildPrintCss(size)}</style>` +
+        canvases.map(({ html }) => `<div class="pdf-page">${pageTitle}${html}</div>`).join('')
     );
     await printer.emulateMedia({ media: 'screen' });
-    fs.mkdirSync(path.dirname(outFile), { recursive: true });
-    await printer.pdf({
-      path: outFile,
-      width: `${size.width}px`,
-      height: `${size.height}px`,
-      printBackground: true,
-    });
-    if (blocked.length > 0) throw new Error(`The viewer requested the network: ${blocked.join(', ')}`);
-    return await printer.locator('.pdf-page').evaluateAll((pages) =>
-      pages.map((page) => ({
+    const pages = await printer.locator('.pdf-page').evaluateAll((elements) =>
+      elements.map((page) => ({
         text: page.innerText,
         cards: [...page.querySelectorAll('.react-flow__node')].map((card) => card.dataset.id),
+        lines: page.querySelectorAll('.react-flow__edge-path').length,
+        controls: page.querySelectorAll(
+          'select, .react-flow__minimap, .react-flow__panel:not([data-dmd-slide-title-banner])'
+        ).length,
+        dark: document.documentElement.classList.contains('dark') || Boolean(page.querySelector('.dark')),
       }))
     );
+    const pdf = await printer.pdf({ width: `${size.width}px`, height: `${size.height}px`, printBackground: true });
+    if (blocked.length > 0) throw new Error(`The viewer requested the network: ${blocked.join(', ')}`);
+    if (failures.length > 0) throw new Error(`The viewer reported an error: ${failures.join('; ')}`);
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    fs.writeFileSync(outFile, pdf);
+    return pages;
   } finally {
     await context.close();
   }
 }
 
 async function main() {
-  const diagramId = process.argv[2]?.replace(/\.json$/, '');
-  if (!diagramId) throw new Error('Name one diagram: npm run export:pdf -- 050-incident-walkthrough');
+  const [name, ...extra] = process.argv.slice(2);
+  if (!name || extra.length > 0) {
+    throw new Error('Name exactly one diagram: npm run export:pdf -- 050-incident-walkthrough');
+  }
+  assertFreshBuild();
+  const diagramId = name.replace(/\.json$/, '');
   const outFile = path.join(ROOT, 'exports', `${diagramId}.pdf`);
   const browser = await launchChromium();
   try {
@@ -144,7 +177,7 @@ async function main() {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isCommand(import.meta.url)) {
   main().catch((err) => {
     console.error(`PDF export failed: ${err.message}`);
     process.exit(1);

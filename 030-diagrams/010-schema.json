@@ -23,11 +23,13 @@
     "title": {
       "type": "string",
       "minLength": 2,
-      "maxLength": 64
+      "maxLength": 64,
+      "pattern": "\\S"
     },
     "subtitle": {
       "type": "string",
-      "maxLength": 120
+      "maxLength": 120,
+      "pattern": "\\S"
     },
     "direction": {
       "type": "string",
@@ -76,12 +78,12 @@
       "additionalProperties": false,
       "required": ["id", "type", "position"],
       "properties": {
-        "id": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "id": { "type": "string", "maxLength": 40, "pattern": "\\S" },
         "type": { "type": "string", "enum": ["source", "target"] },
         "position": { "$ref": "#/$defs/side" },
         "kind": { "type": "string", "enum": ["base", "labeled", "button"] },
-        "label": { "type": "string", "maxLength": 18 },
-        "actionNote": { "type": "string", "maxLength": 400 }
+        "label": { "type": "string", "maxLength": 18, "pattern": "\\S" },
+        "actionNote": { "type": "string", "maxLength": 400, "pattern": "\\S" }
       },
       "allOf": [
         {
@@ -89,8 +91,13 @@
           "then": { "required": ["label"] }
         },
         {
+          "if": { "not": { "properties": { "kind": { "enum": ["labeled", "button"] } }, "required": ["kind"] } },
+          "then": { "properties": { "label": false } }
+        },
+        {
           "if": { "properties": { "kind": { "const": "button" } }, "required": ["kind"] },
-          "then": { "required": ["actionNote"] }
+          "then": { "required": ["actionNote"] },
+          "else": { "properties": { "actionNote": false } }
         }
       ]
     },
@@ -100,7 +107,7 @@
       "required": ["position", "text"],
       "properties": {
         "position": { "$ref": "#/$defs/side" },
-        "text": { "type": "string", "minLength": 1, "maxLength": 40 }
+        "text": { "type": "string", "maxLength": 40, "pattern": "\\S" }
       }
     },
     "schemaField": {
@@ -108,18 +115,18 @@
       "additionalProperties": false,
       "required": ["name", "type"],
       "properties": {
-        "name": { "type": "string", "minLength": 1, "maxLength": 32 },
-        "type": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "name": { "type": "string", "maxLength": 32, "pattern": "\\S" },
+        "type": { "type": "string", "maxLength": 24, "pattern": "\\S" },
         "handle": { "type": "string", "enum": ["source", "target", "both"] }
       }
     },
     "details": {
       "oneOf": [
-        { "type": "string", "minLength": 1 },
+        { "type": "string", "pattern": "\\S" },
         {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "string", "minLength": 1 }
+          "items": { "type": "string", "pattern": "\\S" }
         }
       ]
     },
@@ -129,14 +136,14 @@
       "required": ["id", "title", "targetIds"],
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-        "title": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 64, "pattern": "\\S" },
         "targetIds": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
           "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
         },
-        "caption": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "caption": { "type": "string", "maxLength": 180, "pattern": "\\S" },
         "steps": {
           "description": "Reveals targeted nodes, and any edges listed in showEdges, one step at a time. The slide opens on the first step; unlisted targets show from the start.",
           "type": "array",
@@ -163,7 +170,7 @@
           "uniqueItems": true,
           "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
         },
-        "caption": { "type": "string", "minLength": 1, "maxLength": 180 }
+        "caption": { "type": "string", "maxLength": 180, "pattern": "\\S" }
       }
     },
     "node": {
@@ -176,20 +183,20 @@
           "type": "string",
           "enum": ["baseCard", "databaseSchema", "placeholder", "labeledGroup", "textCard"]
         },
-        "title": { "type": "string", "minLength": 1, "maxLength": 64 },
-        "subtitle": { "type": "string", "maxLength": 80 },
-        "tag": { "type": "string", "maxLength": 16 },
+        "title": { "type": "string", "maxLength": 64, "pattern": "\\S" },
+        "subtitle": { "type": "string", "maxLength": 80, "pattern": "\\S" },
+        "tag": { "type": "string", "maxLength": 16, "pattern": "\\S" },
         "tone": { "$ref": "#/$defs/tone" },
         "status": { "$ref": "#/$defs/status" },
         "appendix": { "$ref": "#/$defs/appendix" },
-        "tooltip": { "type": "string", "maxLength": 160 },
-        "metric": { "type": "string", "maxLength": 24 },
+        "tooltip": { "type": "string", "maxLength": 160, "pattern": "\\S" },
+        "metric": { "type": "string", "maxLength": 24, "pattern": "\\S" },
         "details": { "$ref": "#/$defs/details" },
         "items": {
           "type": "array",
           "minItems": 1,
           "maxItems": 6,
-          "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+          "items": { "type": "string", "maxLength": 120, "pattern": "\\S" }
         },
         "fields": {
           "type": "array",
@@ -226,11 +233,18 @@
       "allOf": [
         {
           "if": { "properties": { "kind": { "const": "databaseSchema" } }, "required": ["kind"] },
-          "then": { "required": ["fields"] }
+          "then": { "required": ["fields"] },
+          "else": { "properties": { "fields": false } }
         },
         {
           "if": { "properties": { "kind": { "const": "textCard" } }, "required": ["kind"] },
-          "then": { "required": ["items"] }
+          "then": { "required": ["items"] },
+          "else": { "properties": { "items": false } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "labeledGroup" } }, "required": ["kind"] },
+          "then": { "properties": { "handles": false, "appendix": false, "status": false, "metric": false } },
+          "else": { "properties": { "labelPosition": false } }
         }
       ]
     },
@@ -248,8 +262,8 @@
           "type": "string",
           "enum": ["standard", "edgeWithButton", "edgeWithNodeData", "animatedSvg"]
         },
-        "label": { "type": "string", "maxLength": 28 },
-        "buttonLabel": { "type": "string", "maxLength": 24 },
+        "label": { "type": "string", "maxLength": 28, "pattern": "\\S" },
+        "buttonLabel": { "type": "string", "maxLength": 24, "pattern": "\\S" },
         "tone": { "$ref": "#/$defs/tone" },
         "dashed": { "type": "boolean" },
         "durationSec": { "type": "number", "minimum": 0.6, "maximum": 10 },
@@ -261,7 +275,12 @@
           "then": {
             "required": ["details"],
             "anyOf": [{ "required": ["buttonLabel"] }, { "required": ["label"] }]
-          }
+          },
+          "else": { "properties": { "buttonLabel": false } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "animatedSvg" } }, "required": ["kind"] },
+          "else": { "properties": { "durationSec": false } }
         }
       ]
     }

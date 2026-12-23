@@ -1,23 +1,21 @@
-# Diagram Authoring Contract (`030-diagrams/`)
+# Diagrams Instructions (`030-diagrams/`)
 
-Extends [../AGENTS.md](../AGENTS.md) for files inside `030-diagrams/`.
+Extends [../AGENTS.md](../AGENTS.md) for files inside `030-diagrams/`. This file is the authoring contract for every diagram.
 
 ## Scope Guard
 
-- Keep only diagram JSON files (`NNN-<kebab-name>.json`), [010-schema.json](010-schema.json), and this folder's `README.md`/`AGENTS.md` here. Never add `.tsx` components, icon files, or custom CSS per diagram.
+- Keep only diagram files (`NNN-<kebab-name>.json`), [010-schema.json](010-schema.json), and this folder's `README.md` and `AGENTS.md` here. Components belong in [../020-app/README.md](../020-app/README.md). Never add code, icons, or styles for one diagram.
 
 ## Starting a Clean User Workspace
 
-- [README.md](README.md) marks each **bundled sample** that ships with this repository. Index your own diagrams there without that label. The viewer opens the file with the lowest number first. `090-smoke-fixture.json` also serves as the compact reference that uses every primitive.
-- `dist/index.html` is gitignored and rebuilt from scratch from `030-diagrams/*.json` on every `npm run build` or `npm run verify`. Deleting `dist/` manually is safe but not required.
-- When a user clones this repository to author their own project's diagrams, confirm whether they want to:
-  1. Create a new Git branch first so `main` stays clean for upstream updates.
-  2. Delete the bundled samples, once at least one custom diagram exists.
-- When you delete a sample:
-  - Remove its entry from [README.md](README.md) and every link to it in this file, so `npm run check:structure` passes.
-  - Remove any `opensDiagram` that names it from the remaining files.
-  - Expect `npm run check:navigation` to skip the scenarios that need it and name them in its output.
-  - Do not run `npm run capture:docs`. That script needs every bundled sample.
+Offer this once, when a user has their first own diagram beside the bundled samples. [README.md](README.md) marks each **bundled sample**.
+
+1. Ask whether to work on a new Git branch, so `main` stays ready for updates from the original repository.
+2. Ask whether to delete the samples. Keep [090-smoke-fixture.json](090-smoke-fixture.json), because it is the working reference for agents.
+3. For each deleted sample, remove its line in [README.md](README.md), every sentence in this file that links to it, and every `opensDiagram` that names it.
+4. If the guided tour is gone, renumber the user's main diagram to `020-`, because the viewer opens the lowest number first. Change the file name, the `id`, and the links to it.
+5. In the root [README.md](../README.md), correct the step that says the guided tour opens.
+6. Run `npm run verify`. The navigation check skips scenarios whose sample is missing. Do not run `npm run capture:docs`, because it needs every sample.
 
 ## Choose the Outcome
 
@@ -35,38 +33,40 @@ Decide what to build from the user's own words before you write any JSON. Users 
 - **Default:** Without a hint, build a **Diagram** and offer a deck in your closing message. Edit this line to change the default for your repository.
 - **Decide, then say so:** State the choice and the reason in one line before you build. For example: "Building a revealing deck, because you said 'one piece at a time'."
 - **Ask only when it matters:** Ask one question when the words fit two outcomes that look clearly different. Otherwise decide, because the user can redirect you after your one-line statement.
-- **Combine outcomes:** A request can need several rows. "Present it step by step and let people click into payments" needs a revealing deck plus a linked diagram.
-- **PDF requests:** Build the diagram or deck first, then run `npm run export:pdf -- <diagram-id>` and give the user the path `exports/<diagram-id>.pdf`.
+- **Combine outcomes:** A request can need several rows. For example, "present it step by step and let people click into payments" needs a revealing deck and a linked diagram.
+- **Same subject, new outcome:** When a diagram of the subject exists, add the slides to that file and leave out `initialView`. The diagram then still opens as the user knows it.
+- **PDF requests:** Build the diagram or deck first. Then run `npm run export:pdf -- <diagram-id>` and give the user the path `exports/<diagram-id>.pdf`. Each PDF holds one diagram file, so export every linked diagram too. Tell the user that reveal steps print complete.
 - **Follow the strongest words:** An explicit request, such as "no slides", overrides every row.
 
 ## Deterministic Authoring Workflow
 
-Choose the outcome above, then follow these five steps in order for every new or edited diagram:
+Choose the outcome above, then follow these steps in order for every new or changed diagram:
 
-1. Create or edit `030-diagrams/<NNN>-<kebab-name>.json` (increments of ten; `id` must match the filename stem, pattern `^[0-9]{3}-[a-z0-9]+(-[a-z0-9]+)*$`).
-2. Add or update the diagram's one-line entry in [README.md](README.md).
-3. Run `npm run layout -- <diagram-id>` (e.g., `npm run layout -- 030-ticket-management`) to compute deterministic `(x, y)` coordinates, node sizes, and `labeledGroup` bounding boxes for only that diagram via offline `elkjs`. Run bare `npm run layout` only when intentionally re-laying out every diagram.
-4. Run `npm run verify` to check structure, schema, single-file `vite build`, zero external requests, zero overlaps, and group containment.
-5. Open `.verify-artifacts/<diagram-id>.png` visually (read the image) and check readability, edge-label-on-edge collisions, group corner-label truncation, and edge balance. Automated geometry checks catch node, appendix, and group-bound overlaps—not edge-label collisions—so visual inspection is mandatory. Fix issues in JSON, then re-run steps 3–4 until clean.
+1. Create or edit `<NNN>-<kebab-name>.json` in this folder. Give a new file the next free multiple of ten.
+2. Add or update its one-line entry in [README.md](README.md).
+3. Run `npm run layout -- <diagram-id>`, for example `npm run layout -- 030-ticket-management`. It sizes and places every card in that file.
+4. Run `npm run verify`. Fix each reported problem in the JSON, then repeat step 3.
+5. Open every picture of the diagram in `.verify-artifacts/`: `<diagram-id>-overview.png`, and `<diagram-id>-slide-<n>.png` for each slide. A slide picture shows the last reveal step.
+6. In each picture, confirm that every label clearly belongs to one line, that no line runs behind an unrelated card, and that the text is large enough to read. The checks cannot judge these points.
 
 ## Identifiers and Top-Level Fields
 
-- **Document `id`:** Required, unique, matches filename stem (`^[0-9]{3}-[a-z0-9]+(-[a-z0-9]+)*$`, e.g., `030-ticket-management`).
-- **Document `madeWith`:** Optional credit for the tool. `npm run layout` writes it; never type or edit it by hand.
-- **Document `title`:** Required, 2–64 characters.
-- **Document `subtitle`:** Optional, ≤120 characters (shown next to the dropdown switcher).
-- **Document `direction`:** Required, `"LR"` (left-to-right pipelines, escalation tiers, failover flows) or `"TB"` (top-down hierarchies).
-- **Document `initialView`:** Optional, `"overview"` (default, fits the whole canvas) or `"slides"` (opens directly on Slide 1; requires `slides`).
-- **Document `slides`:** Optional non-empty array of `{ id, title, targetIds, caption?, steps? }` camera stops for step-by-step presentations. Every `targetId` must match a node ID in `nodes`; targeting a `labeledGroup` automatically includes all descendants. In Slide View, non-active nodes and edges dim to `opacity: 0.06` and ignore clicks.
-- **Slide `steps`:** Optional array of 2 or more `{ show, caption? }` entries that reveal the slide's nodes one step at a time. See [Reveal Steps](#reveal-steps).
-- **Node `id`, `parentId`, edge `id`:** Required lowercase kebab-case (`^[a-z0-9]+(-[a-z0-9]+)*$`). Node IDs and edge IDs must each be unique inside the diagram.
+- **Document `id`:** Required. It equals the file name without `.json`, in the form `030-ticket-management`.
+- **Document `madeWith`:** Optional credit for the tool. `npm run layout` writes it. Never type or edit it.
+- **Document `title`:** Required.
+- **Document `subtitle`:** Optional. The top bar shows it on wide windows.
+- **Document `direction`:** Required. Use `"LR"` for flows from left to right, or `"TB"` for hierarchies from top to bottom.
+- **Document `initialView`:** Optional. Use `"overview"` (the default) or `"slides"`, which opens slide 1 and needs `slides`.
+- **Document `slides`:** Optional list of `{ id, title, targetIds, caption?, steps? }`. Each entry in `targetIds` names a node. A targeted `labeledGroup` includes every card inside it. All other cards fade.
+- **Slide `steps`:** Optional list of two or more `{ show?, showEdges?, caption? }` entries. Each entry needs `show` or `showEdges`. See [Reveal Steps](#reveal-steps).
+- **Other IDs:** Node, edge, and slide IDs use lowercase kebab-case. Each kind of ID is unique inside the file.
 
 ## Node Selection Matrix
 
 | Node `kind` | Use When | Required Fields | Do Not Use For |
 | :--- | :--- | :--- | :--- |
 | `baseCard` | Concrete system, service, team step, queue, gateway, or decision point. | `id`, `kind`, `title` | Data table schemas, unbuilt future items, or outer containers. |
-| `databaseSchema` | Persistent record, table, or payload contract whose fields connect to workflow steps. | `id`, `kind`, `title`, `fields` (`[{ name, type, handle? }]`) | Plain service boxes without typed fields. |
+| `databaseSchema` | Table, record, or message whose fields are known. Write `to confirm` for a field type that the user did not give. | `id`, `kind`, `title`, `fields` (`[{ name, type, handle? }]`) | A table whose fields the user did not give. Use a `baseCard` instead of inventing fields. |
 | `placeholder` | Planned, deferred, or future TBD capability (dashed border, muted style). | `id`, `kind`, `title` | Active production steps. |
 | `labeledGroup` | Outer boundary grouping related nodes (cloud region, VPC, support tier, team lane). | `id`, `kind`, `title` | Leaf steps or cards that carry edges directly. |
 | `textCard` | Plain-text bulleted card for slide-camera decks or concise contextual notes. | `id`, `kind`, `title`, `items` (`1–6` strings, `≤120` chars each) | Prose essays, Markdown tables, or code blocks. |
@@ -74,31 +74,35 @@ Choose the outcome above, then follow these five steps in order for every new or
 ### Group Rules (`labeledGroup`)
 
 - Assign child nodes using `"parentId": "<group-id>"`.
-- Maximum **2 nested group levels**: `outerGroup -> innerGroup -> leaf` is valid; a third nested group (`g3 -> g2 -> g1`) or any cycle fails `020-schema-check.mjs`.
+- Maximum **2 nested group levels**: `outerGroup -> innerGroup -> leaf` is valid; a third nested group (`g3 -> g2 -> g1`) or any cycle fails the schema check.
 - Never connect an edge directly to a `labeledGroup`; always connect to concrete child nodes inside the group.
 - Optional `"labelPosition"`: `"top-left"` (default), `"top-right"`, `"bottom-left"`, or `"bottom-right"`.
 
-### Utility Support by Node Kind
+### Fields by Node Kind
 
-Not every node kind renders every optional utility. Use only supported fields to avoid dead metadata:
+The schema check rejects a field that has no effect on its node kind.
 
 | Field | `baseCard` | `databaseSchema` | `placeholder` | `labeledGroup` | `textCard` |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `subtitle`, `tag`, `tone`, `details` | Renders | Renders | Renders | Renders | Renders |
-| `status` | Renders | Renders | Ignored on card | Ignored on card | Renders |
-| `appendix` | Renders | Renders | Renders | Ignored on card | Renders |
-| `tooltip` | Renders (hover) | Renders (hover) | Renders (hover) | Ignored on card | Renders (hover) |
-| `metric` | Renders | Used by `edgeWithNodeData` & drawer (not shown on table card) | Ignored on card | Ignored on card | Used by `edgeWithNodeData` & drawer |
-| `handles` | Renders (defaults to `in`/`out`) | Prefer field `handle` flags (`overflow-hidden` clips outside handle chrome) | Renders (defaults to `in`/`out`) | Ignored | Renders (defaults to `in`/`out`) |
-| `items` | Ignored | Ignored | Ignored | Ignored | Required (`1–6` bullets) |
-| `fields` | Ignored | Required | Ignored | Ignored | Ignored |
-| `labelPosition` | Ignored | Ignored | Ignored | Renders | Ignored |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `subtitle`, `tag`, `tone` | Card | Card | Card | Label | Card |
+| `details`, `opensDiagram` | Yes | Yes | Yes | Yes | Yes |
+| `tooltip` | Hover and drawer | Hover and drawer | Hover and drawer | Drawer only | Hover and drawer |
+| `status` | Card | Card | Drawer only | Rejected | Card |
+| `metric` | Card | Drawer only | Drawer only | Rejected | Drawer only |
+| `appendix` | Outside the card | Outside the card | Outside the card | Rejected | Outside the card |
+| `handles` | Yes | Yes, beside field ports | Yes | Rejected | Yes |
+| `fields` | Rejected | Required | Rejected | Rejected | Rejected |
+| `items` | Rejected | Rejected | Rejected | Rejected | Required |
+| `labelPosition` | Rejected | Rejected | Rejected | Yes | Rejected |
+
+- An `edgeWithNodeData` line repeats the `metric` of each of its two cards, or the `status` or `tag` when a card has none. It does so even where the card itself shows neither.
+- A `placeholder` without a `tag` shows `Planned`.
 
 ## Copy Guidelines and Schema Hard Caps
 
-Keep diagrams scannable by aiming for the **recommended target**; `010-schema.json` and `020-schema-check.mjs` reject values exceeding the **enforced hard cap**.
+Aim for the **recommended target**. The schema check rejects values beyond the **hard cap** and rejects blank text.
 
-| Field | Recommended Target | Enforced Hard Cap |
+| Field | Recommended Target | Hard Cap |
 | :--- | :--- | :--- |
 | `doc.title` | 2–5 words | 2–64 chars |
 | `doc.subtitle` | ≤12 words | ≤120 chars |
@@ -109,7 +113,7 @@ Keep diagrams scannable by aiming for the **recommended target**; `010-schema.js
 | `tooltip` | 1 short sentence | ≤160 chars |
 | `metric` | 1 short value (`p99 42ms`, `SLA 4h`) | ≤24 chars |
 | `handle.id` | Short slug (`ok`, `breach`) | 1–40 chars, unique per node |
-| `handle.label` | ≤8–12 chars (keeps cards compact; viewer dynamically expands side padding up to the 18-char cap) | ≤18 chars (required on `labeled` handles) |
+| `handle.label` | ≤12 chars, because the card widens for longer labels | ≤18 chars (required on `labeled` handles) |
 | `handle.actionNote` | 1–2 sentences | ≤400 chars (required on `button` handles) |
 | `schemaField.name` / `type` | Snake-case column / short type | `name` 1–32 chars (unique per node); `type` 1–24 chars |
 | `edge.label` | 1–3 words | ≤28 chars |
@@ -144,7 +148,7 @@ Add `steps` to a slide to build its picture one part at a time:
 - **Groups:** Listing a `labeledGroup` reveals its cards too. Never list a card in an earlier step than its group. To show an empty frame first, list the group in an early step and its cards in later steps.
 - **Captions:** A step caption replaces the slide caption during that step.
 - **Size:** Target about 6 nodes or fewer per slide, because the camera frames all targets from the first step.
-- **Shape:** Keep a single row to 3 or 4 cards. A longer row shrinks the text, so pin the cards in two rows or split the slide.
+- **Shape:** Keep a single row to 3 or 4 cards. A longer row shrinks the text, so pin the cards in two rows or split the slide. The visual check rejects a slide whose text is too small.
 
 [050-incident-walkthrough.json](050-incident-walkthrough.json) uses `steps` on its second slide. The last slide of [020-guided-tour.json](020-guided-tour.json) uses `showEdges`.
 
@@ -166,14 +170,14 @@ Set `opensDiagram` on a node to open another diagram file when a reader wants mo
 
 ## Utility Guidance
 
-- **`status`:** Closed enum `none`, `idle`, `active`, `loading`, `success`, `warning`, `error`. Use it only when a card shows the state of a running system. Omit it on business slides, process steps, and plans, because the card prints labels such as `IDLE` and `HEALTHY`. Keep pulsing states (`active`, `warning`, `error`) to roughly 40% of nodes or fewer so motion stays calm.
-- **`appendix`:** External pill attached outside `{ position, text }`. Prefer `"bottom"` for cards inside a `labeledGroup` (to clear top corner labels), `"top"` or `"bottom"` for `textCard` slides (Slide View caps auto-zoom at `1.75` so both clear the `top-center` banner and compact `bottom-center` bar), and `"top"` or `"bottom"` on ungrouped `LR` cards (to clear horizontal edges).
-- **`tooltip`:** One-sentence hover note.
-- **`details`:** Non-empty string or non-empty string array rendered in the click drawer. Put runbooks, owners, SLAs, and failover criteria here instead of crowding card titles.
+- **`status`:** `none`, `idle`, `active`, `loading`, `success`, `warning`, or `error`. Use it only when a card shows the state of a running system, because the card prints words such as `Idle` and `Healthy`. Leave it out on business slides, process steps, and plans. Keep pulsing states (`active`, `warning`, `error`) to fewer than half of the cards.
+- **`appendix`:** A small label outside the card, `{ position, text }`. Prefer `"bottom"` inside a group, because the group label is usually at the top. Choose a side without a port, because a line must not run behind the note. Prefer `"top"` or `"bottom"` in an `LR` diagram, because lines use the sides.
+- **`tooltip`:** One short sentence that appears on hover.
+- **`details`:** Text or a list of texts for the detail drawer. Put owners, limits, and instructions here instead of on the card. Expand each abbreviation once.
 
 ## Semantic Tone Palette
 
-Choose only from the closed `tone` enum (`neutral`, `blue`, `emerald`, `amber`, `rose`, `violet`):
+Choose a tone by its meaning. In a diagram that shows no system state, such as a tour, use one or two tones to group related cards.
 
 | Tone | Meaning |
 | :--- | :--- |
@@ -194,7 +198,7 @@ Each entry in `handles` is an object:
 
 - Required keys: `id` (unique per node), `type` (`"source"` | `"target"`), `position` (`"left"` | `"right"` | `"top"` | `"bottom"`).
 - Optional keys: `kind` (`"base"` default | `"labeled"` | `"button"`), `label`, `actionNote`.
-- If a `baseCard`, `placeholder`, or `textCard` omits `handles`, the viewer creates default `in` (`target`) and `out` (`source`) handles matching `direction` (`LR`: left/right; `TB`: top/bottom).
+- If a `baseCard`, `placeholder`, or `textCard` omits `handles`, the viewer creates `in` and `out` ports that match `direction` (`LR`: left and right; `TB`: top and bottom).
 
 | Handle `kind` | Use When | Mandatory Rule |
 | :--- | :--- | :--- |
@@ -202,10 +206,19 @@ Each entry in `handles` is an object:
 | `labeled` | Node has 2+ outgoing or incoming branches (`ok`/`breach`, `read`/`write`). | `label` required; rendered inside the card edge. |
 | `button` | Port triggers a notable policy, handoff, or escalation worth inspecting directly. | `actionNote` required; optional short `label` (defaults to `+`). |
 
-### Handle ID Matching (Strict)
+### Matching Edges to Ports
 
-- Every `sourceHandle` on an edge must match a `source` handle `id` on the source node (or `<field.name>-out` for a `databaseSchema` field with `handle: "source"` or `"both"`, or the default `"out"` described above).
-- Every `targetHandle` on an edge must match a `target` handle `id` on the target node (or `<field.name>-in` for a `databaseSchema` field with `handle: "target"` or `"both"`, or the default `"in"` described above).
+- An edge names its ports with `sourceHandle` and `targetHandle`. Each must be the `id` of a port of that type on that node.
+- A field with `"handle": "source"` has the port `<field.name>-out`. A field with `"handle": "target"` has `<field.name>-in`. `"both"` gives both.
+- A card without `handles` has the ports `in` and `out`. A `databaseSchema` has no default ports.
+- An edge without a port name uses the first matching port, in the order left, right, top, bottom. Field ports come before the others. Name the port when a node has more than one.
+
+### Branches
+
+- **Give each branch its own port:** Lines that leave one port share a path at first, so their labels are hard to assign.
+- **Give a labeled line its own target port too:** Lines that end at one port share the last part of their path.
+- **Spread the ports:** Use `"right"` for the main path, and `"top"` and `"bottom"` for the other branches of an `LR` card.
+- **Avoid a shared path:** The visual check rejects lines from different ports that run on top of each other, and a line that runs through the label of another.
 
 ### Replies and Return Paths
 
@@ -240,34 +253,34 @@ An `LR` line that runs back to an earlier card starts on the right and crosses o
 }
 ```
 
-- **Order nodes as people read them:** The layout keeps the first node in `nodes` first when a reply forms a loop.
+- **Order nodes as people read them:** The layout keeps the order of `nodes` when a reply forms a loop.
 - **List every port you use:** `handles` replaces the default `in` and `out` ports.
 - **Use `"left"` and `"right"` in `TB` diagrams** for replies instead of `"bottom"`.
 - **One line per pair of ports:** The schema check rejects a second edge between the same two ports, because one line would hide the other.
 
 ## Edge Selection Matrix
 
-All edges accept optional `tone` (closed tone enum), `dashed` (`boolean`), `label`, and `details`.
+All edges accept `tone`, `dashed`, `label`, and `details`. Selecting any line opens its `details` in the drawer. An edge joins two different cards, never a group.
 
 | Edge `kind` | Use When | Restraint & Enforced Rule |
 | :--- | :--- | :--- |
-| `standard` | Static dependency, ownership, fallback, or simple progression. | Default choice; add concise `label` when direction alone is unclear. |
+| `standard` | Static dependency, ownership, fallback, or simple progression. | Default choice. Add a `label` when the direction alone is unclear. |
 | `animatedSvg` | Live runtime traffic, active replication, or active escalation path. | Keep roughly 20–45% of edges animated so motion stays meaningful; never animate every edge. |
 | `edgeWithButton` | Connection carries an important rule, protocol, SLA, or failover policy. | **Enforced:** requires `details` and at least one of `buttonLabel` or `label`. |
 | `edgeWithNodeData` | Reader benefits from seeing live endpoint handoff values (`metric` or `status`). | **Enforced:** both `source` and `target` nodes must define `metric` or non-`none` `status`. |
 
 ## Layout and Pinning Rules
 
-- Leave `position`, `width`, and `height` unset when adding new nodes, then run `npm run layout -- <diagram-id>` so `elkjs` assigns deterministic spacing.
-- On multi-tier escalation or active-passive failover graphs where pure unpinned `elkjs` creates long horizontal chains or cross-tier crossings, pinning **top-level** node/group `(x, y)` coordinates (`"pinned": true`) while leaving `width`/`height` and inner children unpinned for `010-layout.mjs` to size is the recommended pattern.
-- For single-node `labeledGroup` containers, keep corner `subtitle` concise (≤3 words) so headers stay balanced.
-- For a cross-tier branch that would otherwise pass behind middle cards (like a policy bypass from an intake node to a far-right node), route its `sourceHandle` on `"bottom"` or `"top"` rather than `"right"`.
-- Never place a child outside its parent `labeledGroup` box (`020-schema-check.mjs` checks raw JSON child bounds).
+- Leave out `position`, `width`, and `height` on a new node. `npm run layout` writes them, and the schema check rejects a file without them.
+- Pin a node (`"pinned": true` with a `position`) when the automatic order reads badly, such as a long chain of support tiers. Pin a top-level card or group first. Pin a card inside a group only when the order inside reads badly.
+- A pinned node never moves. It grows when its content no longer fits, and a pinned group grows when a card leaves it on the right or at the bottom. Unpinned nodes make room for it. The layout removes a pin that has no `position`.
+- To apply positions from DevTools, copy `position` and `pinned` from each entry into the node with the same `id`. Then run the layout.
+- When a line would pass behind other cards, start it at the `"bottom"` or `"top"` of its card.
 
-## Valid Reference Fixture
+## Reference Example
 
-See [090-smoke-fixture.json](090-smoke-fixture.json) for a compact working example exercising every node kind, utility, handle kind, and edge kind.
+[090-smoke-fixture.json](090-smoke-fixture.json) shows every node, port, and edge kind in one small file. [020-guided-tour.json](020-guided-tour.json) shows slides, reveals, and a link.
 
 ## Articulation
 
-- **Articulation:** Write diagram titles, labels, tooltips, and drawer `details` in crisp, active present-tense engineering English (~Fog 10; everyday words over jargon) per root [AGENTS.md](../AGENTS.md).
+- Write titles, labels, and details in plain words for the people who will read the diagram. Use the past tense only for events that happened, such as an incident.

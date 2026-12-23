@@ -15,17 +15,10 @@ const rawModules = import.meta.glob<DiagramDocument>(
   }
 );
 
-export interface RegisteredDiagram {
-  filename: string;
-  doc: DiagramDocument;
-}
-
-export const REGISTERED_DIAGRAMS: RegisteredDiagram[] = Object.entries(rawModules)
+/** Bundled diagrams, ordered by file name, so the lowest number opens first. */
+export const REGISTERED_DIAGRAMS: DiagramDocument[] = Object.entries(rawModules)
   .sort(([a], [b]) => a.localeCompare(b))
-  .map(([filePath, doc]) => ({
-    filename: filePath.split('/').pop() ?? filePath,
-    doc,
-  }));
+  .map(([, doc]) => doc);
 
 /**
  * Finds the title of a bundled diagram for links that name it by ID.
@@ -34,5 +27,5 @@ export const REGISTERED_DIAGRAMS: RegisteredDiagram[] = Object.entries(rawModule
  * @returns Title, or `null` when the diagram is not bundled.
  */
 export function getDiagramTitle(diagramId: string): string | null {
-  return REGISTERED_DIAGRAMS.find((entry) => entry.doc.id === diagramId)?.doc.title ?? null;
+  return REGISTERED_DIAGRAMS.find((doc) => doc.id === diagramId)?.title ?? null;
 }

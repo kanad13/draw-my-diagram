@@ -1,14 +1,14 @@
 /**
- * Shared Playwright Chromium launcher for screenshots, exports, and browser checks.
+ * Shared Chromium launcher and network guard for screenshots, exports, and checks.
  *
  * Architectural Purpose:
- *   Keeps one browser-selection rule for every script that opens
- *   `dist/index.html`, so checks and screenshots never use different engines.
+ *   Keeps one browser choice for every script that opens `dist/index.html`, so
+ *   checks and screenshots never use different engines.
  *
  * Approach & Invariants:
- *   Prefers the Chromium build that the installed Playwright version expects.
- *   Falls back to an older cached build, then to installed Chrome, and prints a
- *   warning because a mismatched engine can render or fail differently.
+ *   Tries the Chromium build that the installed Playwright version expects. Falls
+ *   back to the newest older build, then to installed Chrome, and prints a warning,
+ *   because a different engine can render or fail differently.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,65 +16,88 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 
 const SETUP_HINT = 'Run "npm run setup:browser" to install the matching Chromium.';
+const EXECUTABLE_NAMES = new Set(['chrome-headless-shell', 'chrome-headless-shell.exe', 'chrome', 'chrome.exe', 'Google Chrome for Testing']);
+const LOCAL_URL_RE = /^(file|data|blob|about):/;
+
+function getCacheDir() {
+  const custom = process.env.PLAYWRIGHT_BROWSERS_PATH;
+  if (custom && custom !== '0') return custom;
+  const home = os.homedir();
+  if (process.platform === 'darwin') return path.join(home, 'Library', 'Caches', 'ms-playwright');
+  if (process.platform === 'win32') return path.join(home, 'AppData', 'Local', 'ms-playwright');
+  return path.join(home, '.cache', 'ms-playwright');
+}
 
 /**
- * Finds an older cached Playwright Chromium binary.
+ * Lists downloaded Chromium programs, newest revision first.
  *
- * @returns {string | null} Executable path, or `null` when no cached build exists.
+ * @param {string} [cacheDir] Playwright's download folder.
+ * @returns {string[]} Paths of executable files.
  */
-function findCachedChromium() {
-  const cacheDir = path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright');
-  if (!fs.existsSync(cacheDir)) return null;
-  const builds = fs
+export function listCachedChromium(cacheDir = getCacheDir()) {
+  if (!fs.existsSync(cacheDir)) return [];
+  const revision = (name) => Number(name.split('-').at(-1));
+  return fs
     .readdirSync(cacheDir)
-    .filter((d) => d.startsWith('chromium_headless_shell-') || d.startsWith('chromium-'))
-    .sort()
-    .reverse();
-  for (const build of builds) {
-    const candidates = [
-      path.join(cacheDir, build, 'chrome-headless-shell-mac-arm64', 'chrome-headless-shell'),
-      path.join(cacheDir, build, 'chrome-mac-arm64', 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing'),
-      path.join(cacheDir, build, 'chrome-linux', 'chrome'),
-    ];
-    const match = candidates.find((candidate) => fs.existsSync(candidate));
-    if (match) return match;
-  }
-  return null;
+    .filter((name) => /^chromium(_headless_shell)?-\d+$/.test(name))
+    .sort((a, b) => revision(b) - revision(a))
+    .flatMap((name) =>
+      fs
+        .readdirSync(path.join(cacheDir, name), { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && EXECUTABLE_NAMES.has(entry.name))
+        .map((entry) => path.join(entry.parentPath, entry.name))
+    );
 }
 
 /**
  * Launches headless Chromium and warns when the matching build is missing.
  *
  * @returns {Promise<import('playwright').Browser>} Running browser; the caller closes it.
+ * @throws {Error} When no Chromium or Chrome starts.
  */
 export async function launchChromium() {
-  if (fs.existsSync(chromium.executablePath())) {
-    return chromium.launch({ headless: true });
+  try {
+    return await chromium.launch();
+  } catch (err) {
+    if (!/Executable doesn't exist/.test(err.message)) throw err;
   }
-  const cached = findCachedChromium();
-  if (cached) {
-    console.warn(`Warning: using an older cached Chromium (${cached}). ${SETUP_HINT}`);
-    return chromium.launch({ headless: true, executablePath: cached });
+  for (const executablePath of listCachedChromium()) {
+    try {
+      const browser = await chromium.launch({ executablePath });
+      console.warn(`Warning: using an older cached Chromium (${executablePath}). ${SETUP_HINT}`);
+      return browser;
+    } catch {
+      // A partial download cannot start, so try the next one.
+    }
   }
-  console.warn(`Warning: using installed Google Chrome. ${SETUP_HINT}`);
-  return chromium.launch({ headless: true, channel: 'chrome' });
+  try {
+    const browser = await chromium.launch({ channel: 'chrome' });
+    console.warn(`Warning: using installed Google Chrome. ${SETUP_HINT}`);
+    return browser;
+  } catch {
+    throw new Error(`No Chromium found. ${SETUP_HINT}`);
+  }
 }
 
 /**
- * Blocks and records every request that would leave the local machine.
+ * Blocks and records everything that would leave the local machine.
  *
- * @param {import('playwright').Page} page Page to guard before navigation.
- * @returns {Promise<string[]>} Live list that collects each blocked URL.
+ * Guards the whole context, so pop-up windows and WebSockets are covered too.
+ *
+ * @param {import('playwright').BrowserContext} context Context to guard before it opens a page.
+ * @returns {Promise<string[]>} Live list that collects each blocked address.
  */
-export async function blockNetwork(page) {
+export async function blockNetwork(context) {
   const blocked = [];
-  await page.route('**/*', (route) => {
+  await context.route('**/*', (route) => {
     const url = route.request().url();
-    if (url.startsWith('file://') || url.startsWith('data:') || url.startsWith('blob:')) {
-      return route.continue();
-    }
+    if (LOCAL_URL_RE.test(url)) return route.continue();
     blocked.push(url);
     return route.abort();
+  });
+  await context.routeWebSocket(/.*/, (socket) => {
+    blocked.push(socket.url());
+    socket.close();
   });
   return blocked;
 }
