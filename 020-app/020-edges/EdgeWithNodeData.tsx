@@ -1,15 +1,15 @@
 /**
- * Smooth-step edge displaying combined metadata read from endpoint nodes.
+ * Line whose badge repeats a value from each connected card.
  *
- * Uses React Flow's `useNodesData` hook to summarize source and target metrics
- * (or statuses) directly in the midpoint badge so handoff values stay synced
- * with the connected node specs, and dims both path and portal when
- * `style.opacity < 1`.
+ * `useNodesData` reads the cards, so the badge always matches them. Each card gives
+ * its metric, else its status, else its tag. The optional line label comes first.
+ * React Flow draws the badge outside the path, so both get the same opacity.
  */
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, useNodesData } from '@xyflow/react';
 import type { EdgeProps } from '@xyflow/react';
 import type { AppEdge } from './EdgeWithButton';
 import type { AppNode } from '../010-nodes/BaseCardNode';
+import { STATUS_LABELS } from '../interactionContext';
 import { getToneStyle } from '../tones';
 
 /**
@@ -47,17 +47,10 @@ export function EdgeWithNodeData({
     borderRadius: 10,
   });
 
-  const leftVal =
-    sourceNode?.metric ??
-    (sourceNode?.status && sourceNode.status !== 'none' ? sourceNode.status : sourceNode?.tag);
-  const rightVal =
-    targetNode?.metric ??
-    (targetNode?.status && targetNode.status !== 'none' ? targetNode.status : targetNode?.tag);
-
-  const summary =
-    leftVal && rightVal
-      ? `${leftVal} → ${rightVal}`
-      : leftVal || rightVal || data?.label || 'data link';
+  const describe = (node: AppNode['data'] | undefined) =>
+    node?.metric ||
+    (node?.status && node.status !== 'none' ? STATUS_LABELS[node.status] : node?.tag);
+  const summary = [describe(sourceNode), describe(targetNode)].filter(Boolean).join(' → ');
 
   return (
     <>
@@ -88,7 +81,7 @@ export function EdgeWithNodeData({
             toneStyle.badgeText,
           ].join(' ')}
         >
-          {data?.label ? <span className="mr-1 font-semibold">{data.label}:</span> : null}
+          {data?.label ? <span className="mr-1 font-semibold">{data.label}{summary ? ':' : ''}</span> : null}
           <span>{summary}</span>
         </div>
       </EdgeLabelRenderer>

@@ -2,13 +2,14 @@
  * Vite build configuration producing one self-contained offline HTML bundle.
  *
  * Combines React, Tailwind CSS v4, and `vite-plugin-singlefile` with
- * `removeViteModuleLoader` enabled so `dist/index.html` executes cleanly via
+ * `removeViteModuleLoader` enabled so `dist/index.html` runs over
  * `file://` with zero external asset chunks or runtime fetch() calls. Embeds
  * the creator credit and the license text of every bundled package, because the
  * HTML file travels without the repository that holds them.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -16,6 +17,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { MADE_WITH, TOOL_LICENSE, TOOL_VERSION } from './040-scripts/040-credits.mjs';
 
+// Matches the innermost package folder of a bundled module.
 const PACKAGE_DIR_RE = /^(.*\/node_modules\/(?:@[^/]+\/)?[^/]+)\//;
 
 /**
@@ -45,7 +47,8 @@ function provenance(): Plugin {
       order: 'post',
       handler(html, ctx) {
         const { tool, creator, website, repository } = MADE_WITH;
-        const banner = `<!--\n  Made with ${tool} by ${creator}\n  Website: ${website}\n  Source: ${repository}\n  License: ${TOOL_LICENSE}\n-->`;
+        // A double hyphen inside an HTML comment would end it early.
+        const credit = `Made with ${tool} by ${creator}\n  Website: ${website}\n  Source: ${repository}\n  License: ${TOOL_LICENSE}`.replace(/-(?=-)/g, '- ');
         const tags = [
           { name: 'generator', content: `${tool} ${TOOL_VERSION} by ${creator}` },
           { name: 'dmd-creator', content: creator },
@@ -53,7 +56,7 @@ function provenance(): Plugin {
           { name: 'dmd-repository', content: repository },
         ].map((attrs) => ({ tag: 'meta', attrs, injectTo: 'head' as const }));
 
-        // The dev server has no bundle, so only built files carry the notices.
+        // The dev server has no bundle, so only built files carry the notices of other packages.
         const packageDirs = new Set<string>();
         for (const output of Object.values(ctx.bundle ?? {})) {
           if (output.type !== 'chunk') continue;
@@ -67,17 +70,19 @@ function provenance(): Plugin {
         ];
         if (packageDirs.size > 0) {
           // Tailwind contributes CSS but no JavaScript module, so add it by name.
-          packageDirs.add(path.resolve('node_modules/tailwindcss'));
+          packageDirs.add(fileURLToPath(new URL('./node_modules/tailwindcss', import.meta.url)));
           notices.push(...[...packageDirs].sort().map(readNotice));
         }
         return {
-          html: html.replace(/<html/i, `${banner}\n<html`),
+          // A function keeps `$` signs in the credit literal.
+          html: html.replace(/<html/i, () => `<!--\n  ${credit}\n-->\n<html`),
           tags: [
             ...tags,
             {
               tag: 'script',
               attrs: { type: 'text/plain', id: 'dmd-licenses' },
-              children: notices.join(`\n\n${'-'.repeat(40)}\n\n`),
+              // A license text that contains a closing script tag would cut the list short.
+              children: notices.join(`\n\n${'-'.repeat(40)}\n\n`).replace(/<\/script/gi, '<\\/script'),
               injectTo: 'body' as const,
             },
           ],
@@ -96,7 +101,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     provenance(),
-    // Remove Vite's modulepreload loader so the single HTML runs cleanly from file:// without external chunk fetches.
+    // Remove Vite's module preloader: it fetches chunks, and a single HTML file has none.
     viteSingleFile({ removeViteModuleLoader: true }),
   ],
   build: {

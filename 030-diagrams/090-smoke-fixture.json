@@ -6,8 +6,8 @@
     "website": "https://www.kunal-pathak.com",
     "repository": "https://github.com/kanad13/draw-my-diagram"
   },
-  "title": "Component Smoke Fixture",
-  "subtitle": "Exercises every node utility, handle, custom node, and edge kind",
+  "title": "Building Block Samples",
+  "subtitle": "One of every node, port, and line kind",
   "direction": "LR",
   "nodes": [
     {
@@ -18,7 +18,8 @@
       "tag": "ZONE",
       "tone": "blue",
       "labelPosition": "top-left",
-      "details": "Demonstrates LabeledGroup containing child nodes with corner label clearance.",
+      "details": "A frame around related cards. Its label sits in one corner.",
+      "opensDiagram": "020-guided-tour",
       "position": {
         "x": 40,
         "y": 40
@@ -35,15 +36,15 @@
       "tone": "blue",
       "status": "active",
       "metric": "p99 18ms",
-      "tooltip": "Entry service exercising status, appendix, tooltip, labeled handles, and button handle.",
+      "tooltip": "A card with a status, an outside note, a named port, and a button port.",
       "appendix": {
         "position": "top",
         "text": "SLA < 50ms"
       },
       "details": [
         "Accepts validated JSON events from upstream callers.",
-        "Routes primary traffic through the labeled handle.",
-        "Exposes a policy inspection port on the button handle."
+        "Sends accepted work out through the port named write.",
+        "Shows the dispatch policy when a reader selects the policy button."
       ],
       "handles": [
         {
@@ -71,10 +72,10 @@
       "parentId": "core-zone",
       "position": {
         "x": 40,
-        "y": 156
+        "y": 134
       },
       "width": 301,
-      "height": 138
+      "height": 136
     },
     {
       "id": "storage-tier",
@@ -102,7 +103,7 @@
       "tone": "violet",
       "status": "success",
       "metric": "rows 12k",
-      "tooltip": "Typed schema node with per-field handles.",
+      "tooltip": "A table with a port on each field that a line uses.",
       "details": "Stores immutable work items referenced across downstream handlers.",
       "fields": [
         {
@@ -137,7 +138,7 @@
       "tone": "emerald",
       "status": "success",
       "metric": "qps 420",
-      "details": "Consumes work_item updates and forwards active jobs.",
+      "details": "Reads updates from work_items and forwards active jobs.",
       "position": {
         "x": 1291,
         "y": 184
@@ -152,8 +153,8 @@
       "subtitle": "Planned rule engine",
       "tag": "TBD",
       "tone": "neutral",
-      "tooltip": "Placeholder node for deferred routing capability.",
-      "details": "Reserved slot for future automated rule-based routing.",
+      "tooltip": "A planned item that does not exist yet.",
+      "details": "Will route events by fixed rules.",
       "position": {
         "x": 1751,
         "y": 211
@@ -164,19 +165,19 @@
     {
       "id": "fixture-notes",
       "kind": "textCard",
-      "title": "Fixture Notes",
+      "title": "About These Samples",
       "tag": "TEXT",
       "tone": "neutral",
       "items": [
-        "Covers the text card kind.",
-        "Keeps one of every node kind in this file."
+        "This is a text card with short bullet points.",
+        "This diagram shows one of every building block."
       ],
       "position": {
         "x": 366,
         "y": 505
       },
       "width": 380,
-      "height": 142
+      "height": 141
     }
   ],
   "edges": [
@@ -190,7 +191,7 @@
       "label": "insert",
       "tone": "blue",
       "durationSec": 2.2,
-      "details": "Live animated SVG edge showing active writes into work_items."
+      "details": "The moving dot marks live writes into work_items."
     },
     {
       "id": "e-intake-policy",
@@ -205,7 +206,7 @@
       "dashed": true,
       "details": [
         "Evaluates whether future auto-routing handles the event.",
-        "Currently bypassed until rule evaluation exits pilot."
+        "Stays off until the rules pass their pilot."
       ]
     },
     {
@@ -217,7 +218,7 @@
       "kind": "edgeWithNodeData",
       "label": "flow",
       "tone": "violet",
-      "details": "Reads metric values directly from connected endpoints via useNodesData."
+      "details": "The label repeats a value from each of the two cards."
     },
     {
       "id": "e-dispatch-future",
@@ -229,7 +230,7 @@
       "label": "shadow copy",
       "tone": "neutral",
       "dashed": true,
-      "details": "Standard static edge marking the planned shadow feed."
+      "details": "A dashed line marks a planned copy of the events."
     }
   ]
 }

@@ -1,15 +1,15 @@
 /**
- * Reusable typography-first React Flow node utility primitives.
+ * Parts that every card shares: frame, status dot, outside note, link button, and hover note.
  *
- * Provides `BaseNodeFrame`, `StatusIndicator`, `NodeAppendix`,
- * `NodeDiagramLink`, and `NodeTooltip` using pure CSS and `<NodeToolbar>` so custom nodes share
- * uniform visual affordances with zero icon packs.
+ * Each card composes these parts, so one change here reaches every node kind. They use
+ * CSS and text only, because the viewer ships no icon pack.
  */
 import type { ReactNode } from 'react';
 import { NodeToolbar, Position } from '@xyflow/react';
 import type { AppendixSpec, HandleSide, StatusKind, Tone } from '../types';
+import { LINK_OVERHANG_PX } from '../cardMetrics.mjs';
 import { getDiagramTitle } from '../diagramRegistry';
-import { useInteraction } from '../interactionContext';
+import { STATUS_LABELS, useInteraction } from '../interactionContext';
 import { getToneStyle } from '../tones';
 
 interface BaseNodeFrameProps {
@@ -53,30 +53,26 @@ export function BaseNodeFrame({
 
 const STATUS_META: Record<
   Exclude<StatusKind, 'none'>,
-  { label: string; colorClass: string; textClass: string; pulse?: boolean; spin?: boolean }
+  { colorClass: string; textClass: string; pulse?: boolean; spin?: boolean }
 > = {
-  idle: { label: 'Idle', colorClass: 'bg-slate-400', textClass: 'text-slate-400' },
+  idle: { colorClass: 'bg-slate-400', textClass: 'text-slate-400' },
   active: {
-    label: 'Active',
     colorClass: 'bg-blue-500',
     textClass: 'text-blue-500',
     pulse: true,
   },
   loading: {
-    label: 'Loading',
     colorClass: 'border-2 border-slate-300 border-t-blue-600 bg-transparent',
     textClass: 'text-blue-600',
     spin: true,
   },
-  success: { label: 'Healthy', colorClass: 'bg-emerald-500', textClass: 'text-emerald-500' },
+  success: { colorClass: 'bg-emerald-500', textClass: 'text-emerald-500' },
   warning: {
-    label: 'Warning',
     colorClass: 'bg-amber-500',
     textClass: 'text-amber-500',
     pulse: true,
   },
   error: {
-    label: 'Error',
     colorClass: 'bg-rose-600',
     textClass: 'text-rose-600',
     pulse: true,
@@ -95,8 +91,9 @@ export function StatusIndicator({ status }: { status?: StatusKind }) {
   return (
     <span
       className="inline-flex items-center gap-1.5"
-      title={`Status: ${meta.label}`}
-      aria-label={`Status: ${meta.label}`}
+      title={`Status: ${STATUS_LABELS[status]}`}
+      role="img"
+      aria-label={`Status: ${STATUS_LABELS[status]}`}
     >
       <span
         className={[
@@ -107,8 +104,8 @@ export function StatusIndicator({ status }: { status?: StatusKind }) {
           meta.spin ? 'dmd-status-spin' : '',
         ].join(' ')}
       />
-      <span className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-        {meta.label}
+      <span className="text-[10px] font-medium uppercase tracking-wide text-slate-600 dark:text-slate-400">
+        {STATUS_LABELS[status]}
       </span>
     </span>
   );
@@ -124,21 +121,25 @@ const APPENDIX_POSITION_CLASS: Record<HandleSide, string> = {
 /**
  * Renders an external pill anchored outside a card edge with `data-dmd-appendix`.
  *
- * @param props - Optional appendix side/text spec and semantic tone.
+ * @param props - Optional appendix side/text spec, semantic tone, and whether a link button
+ *   sits on the bottom border. A bottom note then moves below that button.
  * @returns Positioned appendix pill or `null`.
  */
 export function NodeAppendix({
   appendix,
   tone = 'neutral',
+  belowLink = false,
 }: {
   appendix?: AppendixSpec;
   tone?: Tone;
+  belowLink?: boolean;
 }) {
   if (!appendix?.text) return null;
   const toneStyle = getToneStyle(tone);
   return (
     <div
       data-dmd-appendix="true"
+      style={belowLink && appendix.position === 'bottom' ? { marginTop: 6 + LINK_OVERHANG_PX } : undefined}
       className={[
         'pointer-events-none absolute z-10 whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-medium shadow-xs',
         toneStyle.border,
@@ -155,8 +156,8 @@ export function NodeAppendix({
 /**
  * Renders the button that opens a node's linked diagram.
  *
- * Sits mostly below the bottom-right border, clear of the subtitle
- * and of the centered bottom appendix and handle labels, so it needs no extra space in the offline layout.
+ * Sits mostly below the bottom-right border, clear of the subtitle and port labels.
+ * A bottom note moves below it, and the layout script reserves that space.
  *
  * @param props - Optional linked diagram ID and semantic tone.
  * @returns Link button, or `null` when the node has no bundled target.
@@ -172,12 +173,13 @@ export function NodeDiagramLink({ diagramId, tone = 'neutral' }: { diagramId?: s
       aria-label={`Open diagram: ${title}`}
       title={`Open diagram: ${title}`}
       data-dmd-diagram-link={diagramId}
+      style={{ bottom: -LINK_OVERHANG_PX }}
       onClick={(event) => {
         event.stopPropagation();
         onOpenDiagram?.(diagramId);
       }}
       className={[
-        'nodrag nopan absolute -bottom-3.5 right-3 z-10 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-xs transition-colors',
+        'nodrag nopan absolute right-3 z-10 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-xs transition-colors',
         'hover:bg-slate-900 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:bg-slate-100 dark:hover:text-slate-900',
         toneStyle.border,
         toneStyle.bg,

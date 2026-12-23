@@ -1,10 +1,9 @@
 /**
  * Smooth-step edge with an inline SVG `<animateMotion>` flow dot (`animatedSvg`).
  *
- * Renders live directional motion without external animation libraries,
- * honors the global `Pause Motion` toggle via `useInteraction()`, and hides
- * animated dots only during Slide View dimming (`opacity <= 0.1`) so Overview
- * hover softening (`0.35`) keeps live dots running.
+ * SVG moves the dot, so the viewer needs no animation library. The dot disappears
+ * while motion is paused or a slide fades the line. Hover softening keeps it, because
+ * its opacity stays above the `0.1` limit.
  */
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath } from '@xyflow/react';
 import type { EdgeProps } from '@xyflow/react';
@@ -60,20 +59,21 @@ export function AnimatedSvgEdge({
         }}
       />
       {animationsEnabled && !slideDimmed ? (
-        <circle r="4" fill={toneStyle.dot} data-dmd-animated-dot={id}>
+        <circle r="4" fill={toneStyle.dot} opacity={opacity} data-dmd-animated-dot={id}>
           <animateMotion dur={dur} repeatCount="indefinite" path={edgePath} />
         </circle>
       ) : null}
       {data?.label ? (
         <EdgeLabelRenderer>
           <div
+            data-dmd-edge-label={id}
             style={{
               position: 'absolute',
               transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
               pointerEvents: 'none',
               opacity,
             }}
-            className="rounded border border-slate-200 bg-white/95 px-1.5 py-0.5 font-mono text-[9px] font-medium text-slate-700 shadow-xs dark:border-slate-600 dark:bg-slate-800/95 dark:text-slate-200"
+            className="whitespace-nowrap rounded border border-slate-200 bg-white/95 px-1.5 py-0.5 font-mono text-[9px] font-medium text-slate-700 shadow-xs dark:border-slate-600 dark:bg-slate-800/95 dark:text-slate-200"
           >
             {data.label}
           </div>

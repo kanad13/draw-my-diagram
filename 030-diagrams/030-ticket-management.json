@@ -7,7 +7,7 @@
     "repository": "https://github.com/kanad13/draw-my-diagram"
   },
   "title": "Ticket Management & Escalation",
-  "subtitle": "Customer intake, ticket record schema, tiered support groups, and SLA breach escalation",
+  "subtitle": "How a support ticket moves from intake to closure",
   "direction": "LR",
   "nodes": [
     {
@@ -17,7 +17,6 @@
       "subtitle": "Collects web, email, and API reports",
       "tag": "INTAKE",
       "tone": "blue",
-      "status": "active",
       "metric": "140 tickets/hr",
       "tooltip": "Entry gateway normalizing incoming support requests into ticket payloads.",
       "appendix": {
@@ -25,9 +24,9 @@
         "text": "Portal · Email · API"
       },
       "details": [
-        "Accepts customer reports from web forms, support email, and webhook alerts.",
+        "Accepts customer reports from web forms, support email, and the API.",
         "Checks customer account tier and deduplicates repeated incident reports.",
-        "Writes new tickets to the primary database and mirrors payloads for shadow auto-triage."
+        "Writes new tickets to the primary database. It will also copy them to Auto-Triage during planned shadow testing."
       ],
       "handles": [
         {
@@ -49,7 +48,7 @@
           "position": "bottom",
           "kind": "button",
           "label": "auto-tag",
-          "actionNote": "Sends a non-blocking copy to the planned Auto-Triage classifier during shadow testing."
+          "actionNote": "Will send a non-blocking copy to the planned Auto-Triage classifier during shadow testing."
         }
       ],
       "position": {
@@ -57,8 +56,8 @@
         "y": 56
       },
       "pinned": true,
-      "width": 272,
-      "height": 138
+      "width": 308,
+      "height": 144
     },
     {
       "id": "auto-triage",
@@ -114,9 +113,9 @@
         "text": "Postgres Primary"
       },
       "details": [
-        "Stores one canonical row per customer issue with severity and SLA timestamps.",
+        "Stores one row per customer issue, with its severity and its service level agreement (SLA) times.",
         "Every tier handoff updates assigned_tier and appends an immutable audit event.",
-        "Resolution sets resolved_at and stops active SLA countdown checks."
+        "Resolution sets resolved_at and stops the SLA countdown."
       ],
       "fields": [
         {
@@ -141,6 +140,10 @@
         {
           "name": "status",
           "type": "enum state"
+        },
+        {
+          "name": "resolved_at",
+          "type": "timestamptz"
         }
       ],
       "position": {
@@ -148,8 +151,8 @@
         "y": 56
       },
       "pinned": true,
-      "width": 272,
-      "height": 204
+      "width": 313,
+      "height": 232
     },
     {
       "id": "team-l1",
@@ -172,7 +175,7 @@
       "id": "l1-triage",
       "kind": "baseCard",
       "title": "L1 Triage Desk",
-      "subtitle": "Verifies severity and runs playbooks",
+      "subtitle": "Verifies severity and runs runbooks",
       "tag": "L1 TRIAGE",
       "tone": "blue",
       "status": "active",
@@ -216,7 +219,7 @@
           "type": "source",
           "position": "right",
           "kind": "button",
-          "label": "P1 alert",
+          "label": "P1 page",
           "actionNote": "Bypasses the L2 queue immediately when a multi-tenant production outage is confirmed."
         }
       ],
@@ -239,12 +242,12 @@
       "tooltip": "Evaluates response and resolution deadlines every minute to trigger escalations.",
       "appendix": {
         "position": "bottom",
-        "text": "P1 15m · P2 1h"
+        "text": "Checks every minute"
       },
       "details": [
         "Compares current time against tickets.sla_due_at across all open tickets.",
         "Triggers automatic L1-to-L2 escalation when the L1 response budget expires.",
-        "Pages L3 SRE & On-Call directly when a P1 or P2 ticket breaches its SLA."
+        "Pages L3 directly when a priority 1 or 2 (P1/P2) ticket breaches its SLA."
       ],
       "handles": [
         {
@@ -265,7 +268,7 @@
           "type": "source",
           "position": "right",
           "kind": "labeled",
-          "label": "P1 breach"
+          "label": "P1/P2 breach"
         }
       ],
       "position": {
@@ -273,14 +276,14 @@
         "y": 460
       },
       "pinned": true,
-      "width": 285,
-      "height": 116
+      "width": 347,
+      "height": 124
     },
     {
       "id": "team-l2",
       "kind": "labeledGroup",
       "title": "L2 Engineering",
-      "subtitle": "Code & defect fixes",
+      "subtitle": "Code fixes",
       "tag": "TEAM L2",
       "tone": "amber",
       "labelPosition": "top-left",
@@ -300,7 +303,6 @@
       "subtitle": "Debugs defects and ships patches",
       "tag": "L2 ENG",
       "tone": "amber",
-      "status": "idle",
       "metric": "SLA 4h",
       "tooltip": "Product engineering rotation handling escalated bugs and data repairs.",
       "details": [
@@ -344,7 +346,7 @@
         "y": 64
       },
       "width": 357,
-      "height": 138
+      "height": 136
     },
     {
       "id": "team-l3",
@@ -353,15 +355,15 @@
       "subtitle": "P1 response",
       "tag": "TEAM L3",
       "tone": "rose",
-      "labelPosition": "top-left",
-      "details": "L3 SRE & On-Call owns 24/7 production reliability, rollback execution, and P1 incident command.",
+      "labelPosition": "bottom-left",
+      "details": "The site reliability engineers (SRE) on call own production reliability, rollbacks, and P1 incidents at all hours.",
       "position": {
-        "x": 1440,
+        "x": 1540,
         "y": 560
       },
       "pinned": true,
       "width": 407,
-      "height": 252
+      "height": 274
     },
     {
       "id": "l3-sre-oncall",
@@ -370,7 +372,6 @@
       "subtitle": "Mitigates outages and runs rollbacks",
       "tag": "L3 SRE",
       "tone": "rose",
-      "status": "idle",
       "metric": "ack < 5m",
       "tooltip": "24/7 on-call responder paged for P1 incidents and critical SLA breaches.",
       "appendix": {
@@ -379,7 +380,7 @@
       },
       "details": [
         "Acknowledges critical pages within 5 minutes and opens an incident bridge.",
-        "Executes rollbacks, traffic shifts, or capacity scaling to restore service SLOs.",
+        "Executes rollbacks, traffic shifts, or capacity scaling to restore the service level objectives (SLOs).",
         "Captures incident timeline and remediation notes before handing off to verification."
       ],
       "parentId": "team-l3",
@@ -400,17 +401,16 @@
           "id": "mitigated",
           "type": "source",
           "position": "right",
-          "kind": "labeled",
-          "label": "mitigated"
+          "kind": "base"
         }
       ],
       "position": {
         "x": 40,
-        "y": 64
+        "y": 40
       },
-      "width": 327,
-      "height": 116,
-      "opensDiagram": "050-incident-walkthrough"
+      "height": 124,
+      "opensDiagram": "050-incident-walkthrough",
+      "width": 240
     },
     {
       "id": "resolution-verify",
@@ -419,19 +419,24 @@
       "subtitle": "Confirms fix with customer",
       "tag": "VERIFY",
       "tone": "emerald",
-      "status": "success",
       "metric": "94% CSAT",
       "tooltip": "Validates remediation with the requester before moving the ticket to closure.",
       "details": [
         "Shares the fix summary and confirms service recovery with the customer.",
-        "Transitions ticket state to Pending Closure and pauses active SLA clocks.",
-        "Returns the ticket to the last assigned tier if the customer reports a regression."
+        "Moves the ticket to Pending Closure and stops the SLA countdown.",
+        "Reopens the ticket if the customer reports the problem again."
       ],
       "handles": [
         {
           "id": "in",
           "type": "target",
           "position": "left",
+          "kind": "base"
+        },
+        {
+          "id": "mitigated-in",
+          "type": "target",
+          "position": "bottom",
           "kind": "base"
         },
         {
@@ -442,8 +447,8 @@
         }
       ],
       "position": {
-        "x": 2000,
-        "y": 80
+        "x": 2100,
+        "y": 62
       },
       "pinned": true,
       "width": 261,
@@ -456,16 +461,15 @@
       "subtitle": "Archives audit trail and metrics",
       "tag": "CLOSED",
       "tone": "emerald",
-      "status": "success",
-      "metric": "48h TTL",
+      "metric": "48h quiet window",
       "tooltip": "Finalizes ticket lifecycle, logs SLA compliance, and updates postmortems.",
       "appendix": {
         "position": "bottom",
-        "text": "Audit & CSAT Log"
+        "text": "CSAT Audit Log"
       },
       "details": [
         "Locks final ticket state after customer sign-off or a 48-hour quiet window.",
-        "Records SLA compliance metrics and links P1/P2 tickets to postmortem reviews.",
+        "Records SLA results and the customer satisfaction score (CSAT), and links P1/P2 tickets to postmortem reviews.",
         "Feeds anonymized resolution pairs into future Auto-Triage training datasets."
       ],
       "handles": [
@@ -477,8 +481,8 @@
         }
       ],
       "position": {
-        "x": 2540,
-        "y": 80
+        "x": 2640,
+        "y": 62
       },
       "pinned": true,
       "width": 240,
@@ -540,8 +544,8 @@
       "target": "sla-watchdog",
       "sourceHandle": "sla_due_at-out",
       "targetHandle": "in",
-      "kind": "edgeWithNodeData",
-      "label": "clock",
+      "kind": "standard",
+      "label": "SLA deadline",
       "tone": "amber",
       "details": "Streams SLA deadline timestamps to the breach monitor for continuous countdown checks."
     },
@@ -584,7 +588,7 @@
       "dashed": true,
       "details": [
         "Bypasses L2 immediately when L1 confirms a multi-tenant outage or P1 security event.",
-        "Triggers a high-urgency page to L3 SRE & On-Call with a 5-minute acknowledgement target."
+        "Triggers a high-urgency page to L3 SRE & On-Call with a 5-minute acknowledgment target."
       ]
     },
     {
@@ -606,7 +610,7 @@
       "sourceHandle": "p1-breach",
       "targetHandle": "in",
       "kind": "animatedSvg",
-      "label": "P1 SLA breach",
+      "label": "P1/P2 SLA breach",
       "tone": "rose",
       "durationSec": 1.6,
       "details": "Pages L3 SRE & On-Call immediately when a P1 or P2 ticket breaches its resolution SLA."
@@ -618,8 +622,8 @@
       "sourceHandle": "to-l3",
       "targetHandle": "l2-in",
       "kind": "edgeWithButton",
-      "label": "L2 SLA Breach",
-      "buttonLabel": "breach -> L3",
+      "label": "L2 SLA breach",
+      "buttonLabel": "breach → L3",
       "tone": "rose",
       "dashed": true,
       "details": [
@@ -643,7 +647,7 @@
       "source": "l3-sre-oncall",
       "target": "resolution-verify",
       "sourceHandle": "mitigated",
-      "targetHandle": "in",
+      "targetHandle": "mitigated-in",
       "kind": "standard",
       "label": "SLO restored",
       "tone": "emerald",
@@ -655,8 +659,8 @@
       "target": "ticket-closure",
       "sourceHandle": "out",
       "targetHandle": "in",
-      "kind": "edgeWithNodeData",
-      "label": "close",
+      "kind": "standard",
+      "label": "confirmed",
       "tone": "emerald",
       "details": "Finalizes ticket closure and archives customer satisfaction and SLA audit metrics."
     }

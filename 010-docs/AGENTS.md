@@ -1,23 +1,17 @@
-# Governance Folder Instructions (`010-docs/`)
+# Documentation and Governance Instructions (`010-docs/`)
 
 Extends [../AGENTS.md](../AGENTS.md) for files inside `010-docs/`.
 
 ## Scope Guard
 
-- Keep only documentation (`030-user-guide.md`, `040-tool-comparison.md`, `010-assets/`) and cross-repository governance records (`010-plan.md`, `020-decisions.md`) here. Never place diagram JSON files, source code, or test suites in `010-docs/`.
-- Keep external-facing docs (`030-user-guide.md`, `040-tool-comparison.md`, root `README.md`) free of internal decision IDs (`ADR-*`) and internal meta-jargon.
+- Keep only the user guide, the tool comparison, their screenshots, the plan, and the decisions here. Diagram files belong in [../030-diagrams/README.md](../030-diagrams/README.md), and test descriptions in [../090-tests/README.md](../090-tests/README.md).
 
-## Rules for `010-plan.md`
+## Local Rules
 
-- Keep `010-plan.md` strictly forward-looking: record only `Goal`, `Acceptance`, `Next action`, and `Blockers`.
-- Delete completed tasks and migration notes once done; Git history holds completed work.
-- `Acceptance` lists observable checks, and `Next action` is runnable with zero prior context.
-
-## Rules for `020-decisions.md`
-
-- Separate factual baseline constraints (`Project Context`, with a `Revisit context when` trigger) from active architectural or policy rules (`ADR-010`, `ADR-020`, … in increments of ten).
-- Write every entry in **active present tense** as a live rule—never past-tense changelogs.
-- Omit `Status: Accepted` flags and superseded tombstones; every record in this file is active. Edit a rule in place when refining it, and replace or remove it in place when retired (Git preserves prior decisions).
-- Structure every ADR with exactly three subsections: `Selected approach`, `Rejected approaches`, and `Revisit when`.
-- Do not repeat formatting or directory conventions already owned by `AGENTS.md`.
-- **Articulation:** Write for maintainers and zero-context agents in short, direct active sentences (~Fog 10; everyday words over jargon) per root [AGENTS.md](../AGENTS.md).
+- **User documents:** Keep [030-user-guide.md](030-user-guide.md), [040-tool-comparison.md](040-tool-comparison.md), and the root [README.md](../README.md) free of decision IDs (`ADR-*`) and internal names. Write "card", "line", "port", and "detail drawer". Use the exact label of each button.
+- **Bullets in user documents:** Use two levels: a bold line that names the topic, and plain child bullets with one thought each. A list of links stays flat.
+- **[010-plan.md](010-plan.md):** Record only `Goal`, `Acceptance`, `Next action`, and `Blockers`. `Acceptance` lists observable checks. `Next action` runs with zero prior context.
+- **[020-decisions.md](020-decisions.md):** Keep fixed facts under `Project Context` and active rules in architectural decision records, numbered `ADR-010`, `ADR-020`, and so on.
+- **Decision records:** Use exactly three subsections: `Selected approach`, `Rejected approaches`, and `Revisit when`. Every record is active, so write no status line. Edit a record in place, and remove it when it no longer applies.
+- **Comparisons:** Check a claim about another tool against its official documentation before you write or change it.
+- **Articulation:** Write the guide and the comparison for readers who do not program. Write the plan and the decisions for maintainers and agents without context.

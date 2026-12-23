@@ -1,25 +1,22 @@
 /**
- * Top-level DrawMyDiagram workspace hosting the switcher, canvas, and drawers.
+ * Top-level DrawMyDiagram workspace: the switcher, the canvas, and its panels.
  *
  * Architectural Purpose:
- *   Converts schema-validated `DiagramDocument` records into interactive React
- *   Flow graphs, coordinates dual-theme tokens and motion preferences, and
- *   mounts navigation controls, DevTools, and `DetailDrawer`.
+ *   Owns the state that several controls share: the open diagram, the deck
+ *   position, the camera, and the open panels.
  *
  * Approach & Invariants:
- *   Orders nodes topologically by `parentId` depth before passing them to React
- *   Flow. Hides cards that a later reveal step shows, and dims other non-active
- *   elements to `0.06` in Slide View and `0.35` on 1-hop Overview hover. Follows
- *   browser history, so Back returns to the earlier diagram, slide, and step. Caps Slide View `fitView` auto-zoom at `SLIDE_FIT_MAX_ZOOM`
- *   so single-card slides and top appendices clear the top-center banner. Enforces
- *   the deterministic `Escape` stack (`shortcuts` or `about` popup ->
- *   `DetailDrawer` -> `DevTools` -> Slide View exit).
+ *   Hides cards that a later reveal step shows. Fades other elements to `0.06` in
+ *   Slide View and to `0.35` when a reader points at a card in Overview. Every
+ *   camera move goes through `moveCamera`, so a newer move always replaces an older
+ *   one. `Escape` closes one layer at a time: slide list, popup,
+ *   `DetailDrawer`, `DevTools`, then Slide View.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { FocusEvent as ReactFocusEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
 import {
   Background,
   BackgroundVariant,
-  MarkerType,
   MiniMap,
   Panel,
   ReactFlow,
@@ -28,30 +25,33 @@ import {
   useNodesState,
   useReactFlow,
 } from '@xyflow/react';
-import type { DiagramDocument, DetailPayload } from './types';
+import type { DetailPayload } from './types';
 import { REGISTERED_DIAGRAMS, getDiagramTitle } from './diagramRegistry';
 import { nodeTypes } from './010-nodes';
 import type { AppNode } from './010-nodes/BaseCardNode';
 import { edgeTypes } from './020-edges';
 import type { AppEdge } from './020-edges/EdgeWithButton';
 import { NodeSearch, SlideControls, ZoomSelect, ZoomSlider } from './030-controls';
+import { usePointerBlur } from './030-controls/usePointerBlur';
 import { DevTools } from './040-misc/DevTools';
 import { AboutPanel } from './040-misc/AboutPanel';
 import { DetailDrawer } from './040-misc/DetailDrawer';
-import { InteractionContext, buildNodeDetail } from './interactionContext';
-import { countSteps, expandTargetIds, findRevealStep, movePosition, splitByReveal } from './slideNavigation';
+import { ShortcutsPanel } from './040-misc/ShortcutsPanel';
+import { buildFlowGraph, computeHoverActiveIds } from './flowGraph';
+import { InteractionContext, buildEdgeDetail, buildNodeDetail } from './interactionContext';
+import { clampPosition, findNodePosition, movePosition, splitByReveal } from './slideNavigation';
 import type { DeckPosition } from './slideNavigation';
 import { getToneStyle } from './tones';
-import { getDefaultLocation, parseLocation, readReturnTo, writeLocation } from './viewerLocation';
+import { getDefaultLocation, readLocation, readReturnTo, writeLocation } from './viewerLocation';
 import type { ViewMode, ViewerLocation } from './viewerLocation';
+import { useMediaQuery } from './useMediaQuery';
 import { useTheme } from './theme';
 import type { ThemePreference } from './theme';
+import { MAX_ZOOM, MIN_ZOOM, SLIDE_MAX_ZOOM, getFitPadding } from './viewport';
 
-const SLIDE_DIMMED_OPACITY = 0.06;
-// Cap Slide View auto-zoom so single-card slides and top appendices clear the top banner.
-const SLIDE_FIT_MAX_ZOOM = 1.75;
-const HOVER_DIMMED_OPACITY = 0.35;
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+const SLIDE_DIMMED_OPACITY = 0.06; // Hints at the rest of the diagram without drawing the eye.
+const HOVER_DIMMED_OPACITY = 0.35; // Keeps softened text readable.
+const EDGE_LABEL_BG_OPACITY = 0.92; // Hides the line behind a label, but not a crossing one.
 
 const THEME_LABELS: Record<ThemePreference, string> = {
   system: 'Theme: System',
@@ -59,11 +59,13 @@ const THEME_LABELS: Record<ThemePreference, string> = {
   dark: 'Theme: Dark',
 };
 
+// React Flow reads `keyboardDisabled` while its arrow-key moves are on and `default` while they are
+// off, which is the reverse of what the names suggest.
 const ARIA_LABEL_CONFIG = {
   'node.a11yDescription.default':
-    'Press Enter or Space to inspect a node. Press Escape to close details.',
+    'Press Enter or Space to open the details. Arrow keys move through the slides.',
   'node.a11yDescription.keyboardDisabled':
-    'Press Enter or Space to inspect a node. Arrow keys navigate slides while presenting.',
+    'Press Enter or Space to open the details. Arrow keys then move the card. Press Escape to close the details.',
   'node.a11yDescription.ariaLiveMessage': ({
     direction,
     x,
@@ -72,152 +74,36 @@ const ARIA_LABEL_CONFIG = {
     direction: string;
     x: number;
     y: number;
-  }) => `Moved selected node ${direction}. New position, x: ${Math.round(x)}, y: ${Math.round(y)}.`,
-  'edge.a11yDescription.default': 'Press Enter or Space to select an edge.',
+  }) => `Moved selected card ${direction}. New position, x: ${Math.round(x)}, y: ${Math.round(y)}.`,
+  'edge.a11yDescription.default': 'Press Enter or Space to open the details.',
   'controls.ariaLabel': 'Canvas controls',
   'minimap.ariaLabel': 'Diagram overview minimap',
   'handle.ariaLabel': 'Connection handle',
 };
 
-/**
- * Reads the operating system `prefers-reduced-motion: reduce` media query safely.
- *
- * @returns `true` when reduced motion is preferred and `matchMedia` is available.
- */
-function getPrefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia(REDUCED_MOTION_QUERY).matches
-    : false;
-}
+// Long enough for an audience to follow a slide change. Shorter where the reader asked for one card.
+const SLIDE_MOVE_MS = 350;
+const OVERVIEW_MOVE_MS = 300;
+const SEARCH_MOVE_MS = 250;
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
+const QUIET_BUTTON =
+  'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700';
+const PRESSED_BUTTON =
+  'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900';
+const HEADER_BUTTON = `shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${FOCUS_RING}`;
+const BAR_BUTTON = `flex h-6 min-w-6 items-center justify-center rounded border px-1.5 font-mono text-[11px] font-semibold transition-colors ${FOCUS_RING}`;
+const BAR_DIVIDER = <span className="h-4 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />;
 
 /**
- * Computes the 1-hop neighborhood of a hovered node for Overview highlighting.
+ * Checks whether a focused control needs the slide keys for itself.
  *
- * Includes ancestor `labeledGroup` containers so highlighted leaf cards keep
- * legible boundary context while unrelated nodes dim.
- *
- * @param hoveredId - ID of the currently hovered non-group node.
- * @param doc - Active diagram document containing nodes and edges.
- * @returns Sets of active node IDs and active incident edge IDs.
+ * @param element - Element that has focus.
+ * @returns `true` inside form controls, panels, and menus.
  */
-function computeHoverActiveIds(
-  hoveredId: string,
-  doc: DiagramDocument
-): { nodes: Set<string>; edges: Set<string> } {
-  const byId = new Map(doc.nodes.map((n) => [n.id, n]));
-  const activeNodes = new Set<string>([hoveredId]);
-  const activeEdges = new Set<string>();
-
-  for (const edge of doc.edges) {
-    if (edge.source === hoveredId || edge.target === hoveredId) {
-      activeEdges.add(edge.id);
-      activeNodes.add(edge.source);
-      activeNodes.add(edge.target);
-    }
-  }
-
-  // Keep ancestor labeledGroup frames readable around highlighted leaf cards.
-  const queue = [...activeNodes];
-  while (queue.length > 0) {
-    const cur = queue.pop()!;
-    const parentId = byId.get(cur)?.parentId;
-    if (parentId && byId.has(parentId) && !activeNodes.has(parentId)) {
-      activeNodes.add(parentId);
-      queue.push(parentId);
-    }
-  }
-
-  return { nodes: activeNodes, edges: activeEdges };
-}
-
-/**
- * Converts a schema-validated diagram document into React Flow nodes and edges.
- *
- * Sorts nodes by `parentId` depth (with groups before siblings) because React
- * Flow requires every parent node to precede its descendants.
- *
- * @param doc - Active diagram document from the build-time registry.
- * @returns Ordered `nodes` and styled `edges` ready for `<ReactFlow>`.
- */
-function buildFlowGraph(doc: DiagramDocument): { nodes: AppNode[]; edges: AppEdge[] } {
-  const byId = new Map(doc.nodes.map((n) => [n.id, n]));
-  const depthCache = new Map<string, number>();
-  const getDepth = (id: string, visiting = new Set<string>()): number => {
-    if (depthCache.has(id)) return depthCache.get(id)!;
-    if (visiting.has(id)) return 0;
-    visiting.add(id);
-    const parentId = byId.get(id)?.parentId;
-    const depth = parentId && byId.has(parentId) ? getDepth(parentId, visiting) + 1 : 0;
-    depthCache.set(id, depth);
-    return depth;
-  };
-  const orderedSpecs = [...doc.nodes].sort((a, b) => {
-    const dDiff = getDepth(a.id) - getDepth(b.id);
-    if (dDiff !== 0) return dDiff;
-    const aGroup = a.kind === 'labeledGroup' ? 0 : 1;
-    const bGroup = b.kind === 'labeledGroup' ? 0 : 1;
-    return aGroup - bGroup;
-  });
-
-  const nodes: AppNode[] = orderedSpecs.map((spec) => {
-    const isGroup = spec.kind === 'labeledGroup';
-    const depth = getDepth(spec.id);
-    return {
-      id: spec.id,
-      type: spec.kind,
-      position: spec.position ?? { x: 0, y: 0 },
-      parentId: spec.parentId,
-      extent: spec.parentId ? 'parent' : undefined,
-      zIndex: isGroup ? depth : depth + 2,
-      style: {
-        width: spec.width ?? (isGroup ? 360 : 230),
-        height: spec.height ?? (isGroup ? 200 : 96),
-      },
-      data: {
-        ...spec,
-        diagramDirection: doc.direction,
-      },
-    };
-  });
-
-  const edges: AppEdge[] = doc.edges.map((spec) => {
-    const toneStyle = getToneStyle(spec.tone);
-    const kind = spec.kind ?? 'standard';
-    const isStandard = kind === 'standard';
-    return {
-      id: spec.id,
-      source: spec.source,
-      target: spec.target,
-      sourceHandle: spec.sourceHandle,
-      targetHandle: spec.targetHandle,
-      type: isStandard ? 'smoothstep' : kind,
-      label: isStandard ? spec.label : undefined,
-      labelStyle: isStandard
-        ? { fontSize: 10, fontFamily: 'ui-monospace, monospace', fill: 'var(--dmd-edge-label-text)' }
-        : undefined,
-      labelBgStyle: isStandard
-        ? { fill: 'var(--dmd-edge-label-bg)', fillOpacity: 0.92 }
-        : undefined,
-      labelBgPadding: isStandard ? [4, 2] : undefined,
-      labelBgBorderRadius: isStandard ? 4 : undefined,
-      style: isStandard
-        ? {
-            stroke: toneStyle.stroke,
-            strokeWidth: 1.75,
-            strokeDasharray: spec.dashed ? '6 4' : undefined,
-          }
-        : undefined,
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        width: 14,
-        height: 14,
-        color: toneStyle.stroke,
-      },
-      data: { ...spec },
-    };
-  });
-
-  return { nodes, edges };
+function ownsArrowKeys(element: Element | null): boolean {
+  return Boolean(element?.closest('input, textarea, select, aside, [role="dialog"], [role="menu"]'));
 }
 
 /**
@@ -238,29 +124,26 @@ function DiagramWorkspace({
   returnTo: string | null;
   onOpenDiagram: (id: string, viaLink?: boolean) => void;
 }) {
-  const activeEntry =
-    REGISTERED_DIAGRAMS.find((entry) => entry.doc.id === request.diagramId) ?? REGISTERED_DIAGRAMS[0];
-  const activeDoc = activeEntry?.doc;
+  const activeDoc =
+    REGISTERED_DIAGRAMS.find((doc) => doc.id === request.diagramId) ?? REGISTERED_DIAGRAMS[0];
   const { preference, resolvedTheme, cyclePreference } = useTheme();
-
-  const initial = useMemo(
-    () => (activeDoc ? buildFlowGraph(activeDoc) : { nodes: [], edges: [] }),
-    [activeDoc]
-  );
+  const initial = useMemo(() => buildFlowGraph(activeDoc), [activeDoc]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState<AppNode>(initial.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<AppEdge>(initial.edges);
-  const [animationsEnabled, setAnimationsEnabled] = useState(() => !getPrefersReducedMotion());
-  const motionOverrideRef = useRef(false);
+  // `null` follows the system setting or the window width until the reader chooses.
+  const [motionChoice, setMotionChoice] = useState<boolean | null>(null);
+  const [miniMapChoice, setMiniMapChoice] = useState<boolean | null>(null);
+  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const isMotionOn = motionChoice ?? !prefersReducedMotion;
+  const isWideWindow = useMediaQuery('(min-width: 900px)');
+  const showMiniMap = miniMapChoice ?? isWideWindow;
   const [showDevTools, setShowDevTools] = useState(false);
   // The info and shortcuts popups share one corner, so only one can be open.
   const [openPopup, setOpenPopup] = useState<'shortcuts' | 'about' | null>(null);
-  const [showMiniMap, setShowMiniMap] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 900 : true
-  );
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DetailPayload | null>(null);
-  const slides = activeDoc?.slides ?? [];
+  const slides = useMemo(() => activeDoc.slides ?? [], [activeDoc]);
   const hasSlides = slides.length > 0;
   const [viewMode, setViewMode] = useState<ViewMode>(request.viewMode);
   const [position, setPosition] = useState<DeckPosition>(request.position);
@@ -271,127 +154,106 @@ function DiagramWorkspace({
     setViewMode(request.viewMode);
     setPosition(request.position);
   }
-  const activeSlideIndex = position.slide;
-  const { fitView } = useReactFlow();
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  const cancelCameraRef = useRef<() => void>(() => {});
+  const { fitView, getNodesBounds, getViewport, setViewport } = useReactFlow();
+  const switcherBlur = usePointerBlur();
 
-  // Keep animations synced with live OS prefers-reduced-motion until user overrides.
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mql = window.matchMedia(REDUCED_MOTION_QUERY);
-    const onChange = (event: MediaQueryListEvent) => {
-      if (!motionOverrideRef.current) {
-        setAnimationsEnabled(!event.matches);
-      }
-    };
-    mql.addEventListener('change', onChange);
-    return () => mql.removeEventListener('change', onChange);
-  }, []);
-
-  const animDuration = useCallback(
-    (ms: number) => (animationsEnabled ? ms : 0),
-    [animationsEnabled]
-  );
-
-  const handleToggleMotion = useCallback(() => {
-    motionOverrideRef.current = true;
-    setAnimationsEnabled((prev) => !prev);
-  }, []);
-
-  const focusSlide = useCallback(
-    (index: number, duration: number) => {
-      const targetSlide = slides[index];
-      if (!targetSlide) return;
-      fitView({
-        nodes: targetSlide.targetIds.map((id) => ({ id })),
-        padding: 0.24,
-        maxZoom: SLIDE_FIT_MAX_ZOOM,
-        duration: animDuration(duration),
+  const moveCamera = useCallback(
+    (
+      view: 'overview' | 'slide',
+      targetIds: string[],
+      { maxZoom, duration, settle = false }: { maxZoom?: number; duration: number; settle?: boolean }
+    ) => {
+      cancelCameraRef.current();
+      const move = () => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const size = { width: canvas.clientWidth, height: canvas.clientHeight };
+        void fitView({
+          nodes: targetIds.map((id) => ({ id })),
+          padding: getFitPadding(view, getNodesBounds(targetIds), size, showMiniMap),
+          maxZoom,
+          duration: isMotionOn ? duration : 0,
+        });
+      };
+      // Two frames let React Flow measure new cards and a canvas that the drawer narrowed.
+      let frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(move);
       });
+      // A newly opened diagram can need longer on a slow machine, so frame it once more.
+      const timer = settle ? window.setTimeout(move, 120) : 0;
+      cancelCameraRef.current = () => {
+        cancelAnimationFrame(frame);
+        window.clearTimeout(timer);
+      };
     },
-    [slides, fitView, animDuration]
+    [fitView, getNodesBounds, isMotionOn, showMiniMap]
   );
 
-  useEffect(() => {
-    const nextSlide =
-      request.viewMode === 'slides' ? activeDoc?.slides?.[request.position.slide] : undefined;
+  const frameSlide = useCallback(
+    (index: number, duration: number, settle = false) =>
+      moveCamera('slide', slides[index].targetIds, { maxZoom: SLIDE_MAX_ZOOM, duration, settle }),
+    [moveCamera, slides]
+  );
+  const frameOverview = useCallback(
+    (duration: number, settle = false) =>
+      moveCamera('overview', activeDoc.nodes.map((node) => node.id), { duration, settle }),
+    [moveCamera, activeDoc]
+  );
 
+  // Only a new request may reset the canvas. The ref keeps theme, motion, and minimap changes from doing it.
+  const frameRequestRef = useRef(() => {});
+  frameRequestRef.current = () => {
+    if (request.viewMode === 'slides' && hasSlides) frameSlide(request.position.slide, 0, true);
+    else frameOverview(0, true);
+  };
+  useEffect(() => {
     setNodes(initial.nodes);
     setEdges(initial.edges);
     setDetail(null);
     setHoveredNodeId(null);
-
-    // Double-rAF + short fallback lets React Flow measure newly switched nodes before focusing the slide.
-    let innerFrame = 0;
-    const outerFrame = requestAnimationFrame(() => {
-      innerFrame = requestAnimationFrame(() => {
-        if (nextSlide) {
-          fitView({
-            nodes: nextSlide.targetIds.map((id) => ({ id })),
-            padding: 0.24,
-            maxZoom: SLIDE_FIT_MAX_ZOOM,
-            duration: 0,
-          });
-        } else {
-          fitView({ padding: 0.14, duration: 0 });
-        }
-      });
-    });
-    const timer = window.setTimeout(() => {
-      if (nextSlide) {
-        fitView({
-          nodes: nextSlide.targetIds.map((id) => ({ id })),
-          padding: 0.24,
-          maxZoom: SLIDE_FIT_MAX_ZOOM,
-          duration: 0,
-        });
-      }
-    }, 120);
-    return () => {
-      cancelAnimationFrame(outerFrame);
-      cancelAnimationFrame(innerFrame);
-      window.clearTimeout(timer);
-    };
-  }, [activeDoc, initial, request, setNodes, setEdges, fitView]);
+    frameRequestRef.current();
+    // Following a link removes the button that had focus, so continue from the canvas.
+    if (document.activeElement === document.body) canvasRef.current?.focus();
+    return () => cancelCameraRef.current();
+  }, [initial, request, setNodes, setEdges]);
 
   // Moves inside a diagram update the address in place, so Back leaves the diagram in one press.
   useEffect(() => {
-    if (activeDoc) writeLocation('replace', { diagramId: activeDoc.id, viewMode, position });
+    writeLocation('replace', { diagramId: activeDoc.id, viewMode, position });
   }, [activeDoc, viewMode, position]);
 
   const reveal = useMemo(() => {
-    if (!activeDoc || viewMode !== 'slides') return null;
-    const slide = slides[position.slide];
-    if (!slide) return null;
-    return splitByReveal(slide, position.step, activeDoc.nodes, activeDoc.edges);
+    const slide = viewMode === 'slides' ? slides[position.slide] : undefined;
+    return slide ? splitByReveal(slide, position.step, activeDoc.nodes, activeDoc.edges) : null;
   }, [activeDoc, viewMode, slides, position]);
-  const activeNodeIds = reveal?.shown ?? null;
 
-  const hoverActive = useMemo(() => {
-    if (!activeDoc || viewMode !== 'overview' || !hoveredNodeId) return null;
-    return computeHoverActiveIds(hoveredNodeId, activeDoc);
-  }, [activeDoc, viewMode, hoveredNodeId]);
+  const hoverActive = useMemo(
+    () =>
+      viewMode === 'overview' && hoveredNodeId ? computeHoverActiveIds(hoveredNodeId, activeDoc) : null,
+    [activeDoc, viewMode, hoveredNodeId]
+  );
 
   useEffect(() => {
+    const pickOpacity = (slideDimmed: boolean, hoverDimmed: boolean) =>
+      slideDimmed ? SLIDE_DIMMED_OPACITY : hoverDimmed ? HOVER_DIMMED_OPACITY : 1;
     setNodes((prev) =>
       prev.map((node) => {
         const upcoming = reveal?.upcoming.has(node.id) ?? false;
         const slideDimmed = reveal !== null && !reveal.shown.has(node.id);
-        const hoverDimmed =
-          !slideDimmed && hoverActive !== null && !hoverActive.nodes.has(node.id);
-        const opacity = upcoming
-          ? 0
-          : slideDimmed
-            ? SLIDE_DIMMED_OPACITY
-            : hoverDimmed
-              ? HOVER_DIMMED_OPACITY
-              : 1;
+        const hoverDimmed = hoverActive !== null && !hoverActive.nodes.has(node.id);
         return {
           ...node,
+          focusable: !slideDimmed,
+          // Also removes the buttons inside a faded card from the Tab order.
+          domAttributes: { inert: slideDimmed },
           style: {
             ...node.style,
-            opacity,
-            // `visibility` also removes an upcoming card from focus and screen readers. The `hidden`
-            // flag would drop it from `fitView`, and the camera would then move at every step.
+            opacity: upcoming ? 0 : pickOpacity(slideDimmed, hoverDimmed),
+            // The `hidden` flag would drop an upcoming card from `fitView`, and the camera would
+            // then move at every step.
             visibility: upcoming ? 'hidden' : 'visible',
             pointerEvents: slideDimmed ? 'none' : 'auto',
           },
@@ -400,57 +262,53 @@ function DiagramWorkspace({
     );
     setEdges((prev) =>
       prev.map((edge) => {
-        const upcoming = reveal?.upcomingEdges.has(edge.id) ?? false;
         const slideDimmed =
           reveal !== null && (!reveal.shown.has(edge.source) || !reveal.shown.has(edge.target));
-        const hoverDimmed =
-          !slideDimmed && hoverActive !== null && !hoverActive.edges.has(edge.id);
-        const opacity = slideDimmed
-          ? SLIDE_DIMMED_OPACITY
-          : hoverDimmed
-            ? HOVER_DIMMED_OPACITY
-            : 1;
+        const hoverDimmed = hoverActive !== null && !hoverActive.edges.has(edge.id);
+        const opacity = pickOpacity(slideDimmed, hoverDimmed);
         const isStandard = (edge.data?.kind ?? 'standard') === 'standard';
         return {
           ...edge,
+          focusable: !slideDimmed,
           // Removes the line, its label, its button, and its moving dot together.
-          hidden: upcoming,
-          style: {
-            ...edge.style,
-            opacity,
-            pointerEvents: slideDimmed ? 'none' : 'auto',
-          },
-          // React Flow renders standard edge labels as sibling <g> elements outside the path opacity.
-          labelStyle: isStandard
-            ? {
-                ...edge.labelStyle,
-                opacity,
-              }
-            : edge.labelStyle,
+          hidden: reveal?.upcomingEdges.has(edge.id) ?? false,
+          style: { ...edge.style, opacity, pointerEvents: slideDimmed ? 'none' : 'auto' },
+          // React Flow draws standard labels beside the path, so they need their own opacity.
+          labelStyle: isStandard ? { ...edge.labelStyle, opacity } : edge.labelStyle,
           labelBgStyle: isStandard
-            ? {
-                ...edge.labelBgStyle,
-                fillOpacity: slideDimmed ? SLIDE_DIMMED_OPACITY : hoverDimmed ? 0.35 : 0.92,
-              }
+            ? { ...edge.labelBgStyle, fillOpacity: Math.min(opacity, EDGE_LABEL_BG_OPACITY) }
             : edge.labelBgStyle,
         };
       })
     );
-  }, [reveal, hoverActive, setNodes, setEdges]);
+  }, [initial, reveal, hoverActive, setNodes, setEdges]);
+
+  // Going full screen must not leave part of a slide outside the window.
+  useEffect(() => {
+    if (viewMode !== 'slides') return;
+    const onResize = () => frameSlide(position.slide, 0);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [viewMode, position.slide, frameSlide]);
 
   const goToPosition = useCallback(
-    (next: DeckPosition) => {
+    (wanted: DeckPosition) => {
       if (!hasSlides) return;
-      const slide = Math.max(0, Math.min(slides.length - 1, next.slide));
-      const step = Math.max(0, Math.min(countSteps(slides[slide]) - 1, next.step));
+      const next = clampPosition(slides, wanted);
       setDetail(null);
       setHoveredNodeId(null);
       setViewMode('slides');
-      setPosition({ slide, step });
-      requestAnimationFrame(() => focusSlide(slide, 350));
+      setPosition(next);
+      frameSlide(next.slide, SLIDE_MOVE_MS);
     },
-    [hasSlides, slides, focusSlide]
+    [hasSlides, slides, frameSlide]
   );
+
+  const showOverview = useCallback(() => {
+    setHoveredNodeId(null);
+    setViewMode('overview');
+    frameOverview(OVERVIEW_MOVE_MS);
+  }, [frameOverview]);
 
   const goToSlide = useCallback((slide: number) => goToPosition({ slide, step: 0 }), [goToPosition]);
 
@@ -463,177 +321,160 @@ function DiagramWorkspace({
     [viewMode, position, slides, goToPosition]
   );
 
-  const handleRequestOverview = useCallback(() => {
-    setViewMode('overview');
-  }, []);
-
   const handleToggleSlideMode = useCallback(() => {
-    if (!hasSlides) return;
     setDetail(null);
-    setHoveredNodeId(null);
-    if (viewMode === 'slides') {
-      setViewMode('overview');
-      requestAnimationFrame(() => fitView({ padding: 0.14, duration: animDuration(300) }));
-    } else {
-      setViewMode('slides');
-      requestAnimationFrame(() => focusSlide(activeSlideIndex, 350));
-    }
-  }, [hasSlides, viewMode, fitView, focusSlide, activeSlideIndex, animDuration]);
+    if (viewMode === 'slides') showOverview();
+    else goToPosition(position);
+  }, [viewMode, showOverview, goToPosition, position]);
 
   const handleFocusNode = useCallback(
     (nodeId: string) => {
-      if (!activeDoc || viewMode !== 'slides' || !hasSlides) return;
-      const slideIdx = slides.findIndex((slide) =>
-        expandTargetIds(slide.targetIds, activeDoc.nodes).has(nodeId)
-      );
-      if (slideIdx >= 0) {
-        setPosition({ slide: slideIdx, step: findRevealStep(nodeId, slides[slideIdx], activeDoc.nodes) });
-      } else {
-        setViewMode('overview');
+      const node = activeDoc.nodes.find((n) => n.id === nodeId);
+      if (!node) return;
+      setDetail(buildNodeDetail(node));
+      if (viewMode === 'slides') {
+        const next = findNodePosition(nodeId, slides, position, activeDoc.nodes);
+        if (next) setPosition(next);
+        else setViewMode('overview');
       }
+      moveCamera(viewMode === 'slides' ? 'slide' : 'overview', [nodeId], { maxZoom: 1.25, duration: SEARCH_MOVE_MS });
     },
-    [activeDoc, viewMode, hasSlides, slides]
+    [activeDoc, viewMode, slides, position, moveCamera]
   );
 
-  // Unified keyboard handler: layered Escape stack, search focus, fit view, help, and slide keys.
+  const selectNode = useCallback(
+    (nodeId: string) => {
+      const node = activeDoc.nodes.find((n) => n.id === nodeId);
+      if (node && (reveal === null || reveal.shown.has(nodeId))) setDetail(buildNodeDetail(node));
+    },
+    [activeDoc, reveal]
+  );
+
+  const selectEdge = useCallback(
+    (edgeId: string) => {
+      const edge = activeDoc.edges.find((e) => e.id === edgeId);
+      const isShown =
+        edge && (reveal === null || (reveal.shown.has(edge.source) && reveal.shown.has(edge.target)));
+      if (isShown) setDetail(buildEdgeDetail(edge, activeDoc.nodes));
+    },
+    [activeDoc, reveal]
+  );
+
+  // Runs before the click reaches its target, so a click on another card closes the old details
+  // and then opens the new ones. Keyboard presses count as clicks with `detail` 0 and keep the drawer.
+  const handleOutsideClick = (event: ReactMouseEvent) => {
+    const isInside = (event.target as Element).closest('[data-dmd-detail-drawer]');
+    if (!isInside && event.detail > 0) setDetail(null);
+  };
+
+  // React Flow brings a focused card into view, but not a focused line.
+  const handleCanvasFocus = (event: ReactFocusEvent) => {
+    const target = event.target as Element;
+    const canvas = canvasRef.current?.getBoundingClientRect();
+    if (!canvas || !target.matches('.react-flow__edge:focus-visible')) return;
+    const line = target.getBoundingClientRect();
+    const x = line.left + line.width / 2;
+    const y = line.top + line.height / 2;
+    if (x > canvas.left && x < canvas.right && y > canvas.top && y < canvas.bottom) return;
+    const view = getViewport();
+    void setViewport({
+      x: view.x + canvas.left + canvas.width / 2 - x,
+      y: view.y + canvas.top + canvas.height / 2 - y,
+      zoom: view.zoom,
+    });
+  };
+
+  // React Flow only selects on Enter and Space, so the canvas opens the details itself.
+  const handleCanvasKeyDown = (event: ReactKeyboardEvent) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const target = event.target as Element;
+    const id = target.getAttribute('data-id');
+    if (!id) return;
+    if (target.classList.contains('react-flow__node')) selectNode(id);
+    else if (target.classList.contains('react-flow__edge')) selectEdge(id);
+    else return;
+    event.preventDefault();
+  };
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const activeEl = document.activeElement as HTMLElement | null;
-      const tag = activeEl?.tagName;
-      const inFormControl =
-        tag === 'INPUT' ||
-        tag === 'TEXTAREA' ||
-        tag === 'SELECT' ||
-        Boolean(activeEl?.isContentEditable);
+      if (event.defaultPrevented) return;
+      const run = (action: () => void) => {
+        event.preventDefault();
+        action();
+      };
+      const focusSearch = () => searchRef.current?.focus();
+
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k') {
+        run(focusSearch);
+        return;
+      }
+      // Leave browser shortcuts such as Alt+Left and Cmd+0 alone.
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
 
       if (event.key === 'Escape') {
-        if (inFormControl) return;
-        if (openPopup) {
-          event.preventDefault();
-          setOpenPopup(null);
-        } else if (detail) {
-          event.preventDefault();
-          setDetail(null);
-        } else if (showDevTools) {
-          event.preventDefault();
-          setShowDevTools(false);
-        } else if (hasSlides && viewMode === 'slides') {
-          event.preventDefault();
-          setViewMode('overview');
-          requestAnimationFrame(() => fitView({ padding: 0.14, duration: animDuration(300) }));
-        }
+        if (openPopup) run(() => setOpenPopup(null));
+        else if (detail) run(() => setDetail(null));
+        else if (showDevTools) run(() => setShowDevTools(false));
+        else if (viewMode === 'slides') run(showOverview);
         return;
       }
 
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        const searchEl = document.querySelector<HTMLInputElement>('input[aria-label="Search nodes"]');
-        searchEl?.focus();
-        return;
-      }
-
-      if (inFormControl) return;
-
-      if (event.key === '/') {
-        event.preventDefault();
-        const searchEl = document.querySelector<HTMLInputElement>('input[aria-label="Search nodes"]');
-        searchEl?.focus();
-        return;
-      }
-
-      if (event.key === '?') {
-        event.preventDefault();
-        setOpenPopup((prev) => (prev === 'shortcuts' ? null : 'shortcuts'));
-        return;
-      }
-
-      if (event.key === '0') {
-        event.preventDefault();
-        setViewMode('overview');
-        requestAnimationFrame(() => fitView({ padding: 0.14, duration: animDuration(250) }));
-        return;
-      }
-
-      if (!hasSlides) return;
-
-      if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        moveBy(1);
-      } else if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        moveBy(-1);
-      } else if (event.key === 'Home') {
-        event.preventDefault();
-        goToSlide(0);
-      } else if (event.key === 'End') {
-        event.preventDefault();
-        goToSlide(slides.length - 1);
-      }
+      const active = document.activeElement;
+      if (active?.matches('textarea, input:not([type="range"])')) return;
+      if (event.key === '/') run(focusSearch);
+      else if (event.key === '?') run(() => setOpenPopup((prev) => (prev === 'shortcuts' ? null : 'shortcuts')));
+      else if (event.key === '0') run(showOverview);
+      else if (!hasSlides || ownsArrowKeys(active)) return;
+      else if (event.key === 'ArrowRight') run(() => moveBy(1));
+      else if (event.key === 'ArrowLeft') run(() => moveBy(-1));
+      else if (event.key === 'Home') run(() => goToSlide(0));
+      else if (event.key === 'End') run(() => goToSlide(slides.length - 1));
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    openPopup,
-    detail,
-    showDevTools,
-    hasSlides,
-    viewMode,
-    slides.length,
-    goToSlide,
-    moveBy,
-    fitView,
-    animDuration,
-  ]);
-
-  const onNodeClick = useCallback(
-    (_: unknown, node: AppNode) => {
-      if (activeNodeIds !== null && !activeNodeIds.has(node.id)) return;
-      setDetail(buildNodeDetail(node.data));
-    },
-    [activeNodeIds]
-  );
+  }, [openPopup, detail, showDevTools, hasSlides, viewMode, slides.length, goToSlide, moveBy, showOverview]);
 
   const contextValue = useMemo(
     () => ({
-      animationsEnabled,
+      animationsEnabled: isMotionOn,
       onSelectDetail: setDetail,
-      selectedDetailTitle: detail?.title ?? null,
-      onRequestOverview: handleRequestOverview,
+      onSelectEdge: selectEdge,
+      onShowOverview: showOverview,
       onFocusNode: handleFocusNode,
       onOpenDiagram: (id: string) => onOpenDiagram(id, true),
     }),
-    [animationsEnabled, detail, handleRequestOverview, handleFocusNode, onOpenDiagram]
+    [isMotionOn, selectEdge, showOverview, handleFocusNode, onOpenDiagram]
   );
 
-  const activeSlide = hasSlides ? slides[activeSlideIndex] : null;
-  const liveAnnouncement =
-    viewMode === 'slides' && activeSlide
-      ? [
-          `Slide ${activeSlideIndex + 1} of ${slides.length}: ${activeSlide.title}`,
-          activeSlide.steps ? `Step ${position.step + 1} of ${activeSlide.steps.length}` : '',
-          activeSlide.steps?.[position.step]?.caption ?? '',
-        ]
-          .filter(Boolean)
-          .join('. ')
-      : '';
-
-  if (!activeDoc) return null;
+  const activeSlide = viewMode === 'slides' ? slides[position.slide] : undefined;
+  const liveAnnouncement = activeSlide
+    ? [
+        `Slide ${position.slide + 1} of ${slides.length}: ${activeSlide.title}`,
+        activeSlide.steps ? `Step ${position.step + 1} of ${activeSlide.steps.length}` : '',
+        activeSlide.steps?.[position.step]?.caption ?? activeSlide.caption ?? '',
+      ]
+        .filter(Boolean)
+        .join('. ')
+    : '';
+  const returnTitle = returnTo ? getDiagramTitle(returnTo) : null;
 
   return (
     <InteractionContext.Provider value={contextValue}>
       <div
+        onClickCapture={handleOutsideClick}
         className={[
           'flex h-full w-full flex-col overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100',
-          animationsEnabled ? '' : 'dmd-paused',
+          isMotionOn ? '' : 'dmd-paused',
         ].join(' ')}
       >
         <div className="sr-only" aria-live="polite" data-dmd-live-region="true">
           {liveAnnouncement}
         </div>
 
-        <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex min-w-0 flex-1 basis-80 items-center gap-3">
             <span className="font-mono text-xs font-bold tracking-tight text-slate-900 dark:text-slate-100">
               DrawMyDiagram
             </span>
@@ -641,55 +482,54 @@ function DiagramWorkspace({
             <select
               aria-label="Select diagram"
               value={activeDoc.id}
-              onChange={(e) => onOpenDiagram(e.target.value)}
-              className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-800 focus-visible:border-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+              {...switcherBlur.props}
+              onChange={(e) => {
+                onOpenDiagram(e.target.value);
+                switcherBlur.afterChange(e.currentTarget);
+              }}
+              className="min-w-0 max-w-72 truncate rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-800 focus-visible:border-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
             >
-              {REGISTERED_DIAGRAMS.map(({ doc }) => (
+              {REGISTERED_DIAGRAMS.map((doc) => (
                 <option key={doc.id} value={doc.id}>
                   {doc.title}
                 </option>
               ))}
             </select>
             {activeDoc.subtitle ? (
-              <span className="hidden truncate text-xs text-slate-500 lg:inline dark:text-slate-400">
+              <span className="hidden min-w-0 truncate text-xs text-slate-600 lg:inline dark:text-slate-400">
                 {activeDoc.subtitle}
               </span>
             ) : null}
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <NodeSearch nodes={activeDoc.nodes} />
+          <div className="flex max-w-full flex-wrap items-center gap-2">
+            <NodeSearch key={activeDoc.id} nodes={activeDoc.nodes} inputRef={searchRef} />
             <button
               type="button"
-              aria-label="Cycle color theme"
+              data-dmd-theme="true"
               onClick={cyclePreference}
-              className="shrink-0 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className={`${HEADER_BUTTON} ${QUIET_BUTTON}`}
             >
               {THEME_LABELS[preference]}
             </button>
             <button
               type="button"
-              aria-label="Toggle animations"
-              onClick={handleToggleMotion}
-              className={[
-                'shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
-                animationsEnabled
-                  ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
-                  : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-400/60 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30',
-              ].join(' ')}
+              data-dmd-motion="true"
+              onClick={() => setMotionChoice(!isMotionOn)}
+              className={`${HEADER_BUTTON} ${
+                isMotionOn
+                  ? QUIET_BUTTON
+                  : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-400/60 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30'
+              }`}
             >
-              {animationsEnabled ? 'Pause Motion' : 'Resume Motion'}
+              {isMotionOn ? 'Pause Motion' : 'Resume Motion'}
             </button>
             <button
               type="button"
-              aria-label="Toggle DevTools"
+              data-dmd-devtools="true"
+              aria-pressed={showDevTools}
               onClick={() => setShowDevTools((prev) => !prev)}
-              className={[
-                'shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1 font-mono text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
-                showDevTools
-                  ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
-                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700',
-              ].join(' ')}
+              className={`${HEADER_BUTTON} font-mono ${showDevTools ? PRESSED_BUTTON : QUIET_BUTTON}`}
             >
               DevTools
             </button>
@@ -697,7 +537,13 @@ function DiagramWorkspace({
         </header>
 
         <div className="relative flex min-h-0 flex-1">
-          <div className="@container relative h-full min-w-0 flex-1">
+          <div
+            ref={canvasRef}
+            tabIndex={-1}
+            onFocus={handleCanvasFocus}
+            onKeyDown={handleCanvasKeyDown}
+            className="@container relative h-full min-w-0 flex-1 outline-none"
+          >
             <ReactFlow
               colorMode={resolvedTheme}
               nodes={nodes}
@@ -706,22 +552,21 @@ function DiagramWorkspace({
               edgeTypes={edgeTypes}
               onNodesChange={onNodesChange}
               onEdgesChange={onEdgesChange}
-              onNodeClick={onNodeClick}
+              onNodeClick={(_, node) => selectNode(node.id)}
+              onEdgeClick={(_, edge) => selectEdge(edge.id)}
               onNodeMouseEnter={(_, node) => {
                 if (node.data.kind !== 'labeledGroup') setHoveredNodeId(node.id);
               }}
               onNodeMouseLeave={() => setHoveredNodeId(null)}
-              onPaneClick={() => {
-                setDetail(null);
-                setOpenPopup(null);
-              }}
-              disableKeyboardA11y={viewMode === 'slides'}
+              onPaneClick={() => setOpenPopup(null)}
+              // Arrow keys always move the deck, so a presenter never shifts a selected card by accident.
+              disableKeyboardA11y={hasSlides}
               ariaLabelConfig={ARIA_LABEL_CONFIG}
-              minZoom={hasSlides ? 0.1 : 0.2}
-              maxZoom={hasSlides ? 2.5 : 2.0}
-              fitView
-              fitViewOptions={{ padding: 0.14 }}
-              proOptions={{ hideAttribution: true }}
+              // The viewer changes nothing in the file, so readers cannot delete or connect anything.
+              deleteKeyCode={null}
+              nodesConnectable={false}
+              minZoom={MIN_ZOOM}
+              maxZoom={MAX_ZOOM}
             >
               <Background
                 variant={BackgroundVariant.Dots}
@@ -735,15 +580,13 @@ function DiagramWorkspace({
                   zoomable
                   nodeColor={(n) => {
                     const data = n.data as AppNode['data'];
-                    if (data.kind === 'labeledGroup') {
-                      return resolvedTheme === 'dark' ? '#334155' : '#e2e8f0';
-                    }
+                    if (data.kind === 'labeledGroup') return 'var(--dmd-minimap-group)';
                     return getToneStyle(data.tone).stroke;
                   }}
                   className="!border !border-slate-200 !bg-white/90 dark:!border-slate-700 dark:!bg-slate-900/90"
                 />
               ) : null}
-              {returnTo && getDiagramTitle(returnTo) ? (
+              {returnTitle ? (
                 <Panel position="top-left">
                   <button
                     type="button"
@@ -751,83 +594,32 @@ function DiagramWorkspace({
                     onClick={() => window.history.back()}
                     className="max-w-60 truncate rounded-md border border-slate-300 bg-white/95 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-800/95 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
-                    &lsaquo; Back to {getDiagramTitle(returnTo)}
+                    &lsaquo; Back to {returnTitle}
                   </button>
                 </Panel>
               ) : null}
               <Panel
                 position="bottom-left"
-                className="flex flex-col items-start gap-1.5"
+                // An open popup must stay above the slide title and the slide bar in a low window.
+                className={`flex flex-col items-start gap-1.5 ${openPopup ? '!z-20' : ''}`}
               >
                 {openPopup === 'about' ? <AboutPanel onClose={() => setOpenPopup(null)} /> : null}
-                {openPopup === 'shortcuts' ? (
-                  <div
-                    role="dialog"
-                    aria-label="Keyboard shortcuts"
-                    data-dmd-shortcuts-popover="true"
-                    className="w-64 rounded-lg border border-slate-200 bg-white/95 p-3 text-xs shadow-lg backdrop-blur-xs dark:border-slate-700 dark:bg-slate-900/95"
-                  >
-                    <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-1.5 dark:border-slate-800">
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-                        Shortcuts
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Close keyboard shortcuts"
-                        onClick={() => setOpenPopup(null)}
-                        className="rounded px-1 font-mono text-xs text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-400 dark:hover:bg-slate-800"
-                      >
-                        x
-                      </button>
-                    </div>
-                    <dl className="space-y-1 text-[11px] text-slate-700 dark:text-slate-300">
-                      <div className="flex justify-between gap-2">
-                        <dt>Search nodes</dt>
-                        <dd className="font-mono text-slate-500 dark:text-slate-400">/ or Cmd/Ctrl+K</dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt>Fit view</dt>
-                        <dd className="font-mono text-slate-500 dark:text-slate-400">0</dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt>Step slides</dt>
-                        <dd className="font-mono text-slate-500 dark:text-slate-400">← / →</dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt>First / last slide</dt>
-                        <dd className="font-mono text-slate-500 dark:text-slate-400">Home / End</dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt>Show shortcuts</dt>
-                        <dd className="font-mono text-slate-500 dark:text-slate-400">?</dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt>Close layer / exit</dt>
-                        <dd className="font-mono text-slate-500 dark:text-slate-400">Esc</dd>
-                      </div>
-                    </dl>
-                  </div>
-                ) : null}
+                {openPopup === 'shortcuts' ? <ShortcutsPanel onClose={() => setOpenPopup(null)} /> : null}
 
                 <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white/95 px-2 py-1.5 shadow-xs dark:border-slate-700 dark:bg-slate-900/95">
                   {/* On a narrow canvas the slider would run under the slide bar; ZoomSelect still covers zooming. */}
                   <div className="hidden items-center gap-2 @min-[1180px]:flex">
                     <ZoomSlider />
-                    <span className="h-4 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
+                    {BAR_DIVIDER}
                   </div>
                   <ZoomSelect />
-                  <span className="h-4 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
+                  {BAR_DIVIDER}
                   <button
                     type="button"
-                    aria-label="Toggle minimap"
+                    data-dmd-map="true"
                     aria-pressed={showMiniMap}
-                    onClick={() => setShowMiniMap((prev) => !prev)}
-                    className={[
-                      'h-6 rounded border px-2 font-mono text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
-                      showMiniMap
-                        ? 'border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200 dark:border-slate-500 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
-                    ].join(' ')}
+                    onClick={() => setMiniMapChoice(!showMiniMap)}
+                    className={`${BAR_BUTTON} ${showMiniMap ? PRESSED_BUTTON : QUIET_BUTTON}`}
                   >
                     Map
                   </button>
@@ -836,12 +628,7 @@ function DiagramWorkspace({
                     aria-label="Toggle keyboard shortcuts"
                     aria-expanded={openPopup === 'shortcuts'}
                     onClick={() => setOpenPopup((prev) => (prev === 'shortcuts' ? null : 'shortcuts'))}
-                    className={[
-                      'flex h-6 w-6 items-center justify-center rounded border font-mono text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
-                      openPopup === 'shortcuts'
-                        ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
-                    ].join(' ')}
+                    className={`${BAR_BUTTON} ${openPopup === 'shortcuts' ? PRESSED_BUTTON : QUIET_BUTTON}`}
                   >
                     ?
                   </button>
@@ -850,12 +637,7 @@ function DiagramWorkspace({
                     aria-label="Toggle about panel"
                     aria-expanded={openPopup === 'about'}
                     onClick={() => setOpenPopup((prev) => (prev === 'about' ? null : 'about'))}
-                    className={[
-                      'flex h-6 w-6 items-center justify-center rounded border font-mono text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
-                      openPopup === 'about'
-                        ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
-                    ].join(' ')}
+                    className={`${BAR_BUTTON} ${openPopup === 'about' ? PRESSED_BUTTON : QUIET_BUTTON}`}
                   >
                     i
                   </button>
@@ -866,6 +648,7 @@ function DiagramWorkspace({
                   slides={slides}
                   position={position}
                   viewMode={viewMode}
+                  hasBackButton={returnTitle !== null}
                   onPrev={() => moveBy(-1)}
                   onNext={() => moveBy(1)}
                   onToggleMode={handleToggleSlideMode}
@@ -874,7 +657,7 @@ function DiagramWorkspace({
                 />
               ) : null}
             </ReactFlow>
-            {showDevTools ? <DevTools onClose={() => setShowDevTools(false)} /> : null}
+            {showDevTools ? <DevTools key={activeDoc.id} onClose={() => setShowDevTools(false)} /> : null}
           </div>
           <DetailDrawer payload={detail} onClose={() => setDetail(null)} />
         </div>
@@ -889,16 +672,15 @@ function DiagramWorkspace({
  * @returns Requested location, or `null` when no diagram is bundled.
  */
 function readRequest(): ViewerLocation | null {
-  const docs = REGISTERED_DIAGRAMS.map((entry) => entry.doc);
-  const fallback = docs[0];
+  const [fallback] = REGISTERED_DIAGRAMS;
   if (!fallback) return null;
-  return parseLocation(window.location.hash, docs) ?? getDefaultLocation(fallback);
+  return readLocation(REGISTERED_DIAGRAMS) ?? getDefaultLocation(fallback);
 }
 
 /**
  * Root application component connecting browser history to the workspace.
  *
- * @returns Provider-wrapped {@link DiagramWorkspace}.
+ * @returns The {@link DiagramWorkspace}, or a short message when `030-diagrams/` holds no diagram.
  */
 export function App() {
   const [request, setRequest] = useState(readRequest);
@@ -917,9 +699,9 @@ export function App() {
   const currentId = request?.diagramId ?? null;
   const openDiagram = useCallback(
     (id: string, viaLink = false) => {
-      const entry = REGISTERED_DIAGRAMS.find(({ doc }) => doc.id === id);
-      if (!entry) return;
-      const next = getDefaultLocation(entry.doc);
+      const doc = REGISTERED_DIAGRAMS.find((candidate) => candidate.id === id);
+      if (!doc) return;
+      const next = getDefaultLocation(doc);
       const nextReturnTo = viaLink ? currentId : null;
       writeLocation('push', next, nextReturnTo);
       setRequest(next);

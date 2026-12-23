@@ -6,8 +6,8 @@
  *   and page address all agree on what each position shows.
  *
  * Approach & Invariants:
- *   A slide without `steps` has exactly one position, so older decks behave as
- *   they always did. A slide with `steps` opens on its first step. A target that
+ *   A slide without `steps` has exactly one position, so older decks need no
+ *   changes. A slide with `steps` opens on its first step. A target that
  *   no step lists shows from the start. A card inside a listed group follows
  *   that group unless a step lists the card itself. An edge shows with its cards
  *   unless a later step lists it in `showEdges`.
@@ -122,4 +122,47 @@ export function movePosition(
   const slide = from.slide + direction;
   if (slide < 0 || slide >= slides.length) return null;
   return { slide, step: direction === 1 ? 0 : countSteps(slides[slide]) - 1 };
+}
+
+/**
+ * Moves an out-of-range position to the nearest valid one.
+ *
+ * @param slides - Ordered slides; must not be empty.
+ * @param wanted - Requested position.
+ * @returns Position that exists in the deck.
+ */
+export function clampPosition(slides: SlideSpec[], wanted: DeckPosition): DeckPosition {
+  const clamp = (value: number, count: number) => Math.max(0, Math.min(count - 1, value));
+  const slide = clamp(wanted.slide, slides.length);
+  return { slide, step: clamp(wanted.step, countSteps(slides[slide])) };
+}
+
+/**
+ * Finds the deck position that shows a searched node.
+ *
+ * Keeps the current slide when it targets the node, and never hides cards that
+ * the presenter already revealed there.
+ *
+ * @param nodeId - Node to show.
+ * @param slides - Ordered slides.
+ * @param from - Current position.
+ * @param nodes - All node specifications in the diagram.
+ * @returns Position that shows the node, or `null` when no slide targets it.
+ */
+export function findNodePosition(
+  nodeId: string,
+  slides: SlideSpec[],
+  from: DeckPosition,
+  nodes: DiagramNodeSpec[]
+): DeckPosition | null {
+  const targets = (slide: SlideSpec | undefined) =>
+    slide !== undefined && expandTargetIds(slide.targetIds, nodes).has(nodeId);
+  if (targets(slides[from.slide])) {
+    return {
+      slide: from.slide,
+      step: Math.max(from.step, findRevealStep(nodeId, slides[from.slide], nodes)),
+    };
+  }
+  const slide = slides.findIndex(targets);
+  return slide < 0 ? null : { slide, step: findRevealStep(nodeId, slides[slide], nodes) };
 }

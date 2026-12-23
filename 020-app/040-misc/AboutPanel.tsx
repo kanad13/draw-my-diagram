@@ -5,7 +5,8 @@
  * creator, source link, and license notices inside the file. Links open only on
  * click; the viewer itself never loads anything from the network.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useReturnFocus } from '../useReturnFocus';
 
 const LINK_CLASS =
   'break-all text-blue-700 underline underline-offset-2 hover:text-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-300 dark:hover:text-blue-200';
@@ -19,15 +20,19 @@ const LINK_CLASS =
  */
 export function AboutPanel({ onClose }: { onClose: () => void }) {
   const [showLicenses, setShowLicenses] = useState(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useReturnFocus(panelRef, 'always');
   const { tool, creator, website, repository, version, license } = __DMD_ABOUT__;
   const notices = document.getElementById('dmd-licenses')?.textContent ?? '';
 
   return (
     <div
+      ref={panelRef}
+      tabIndex={-1}
       role="dialog"
       aria-label={`About ${tool}`}
       data-dmd-about="true"
-      className="w-80 rounded-lg border border-slate-200 bg-white/95 p-3 text-xs text-slate-700 shadow-lg backdrop-blur-xs dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-300"
+      className="max-h-[65cqh] w-80 max-w-[85cqw] overflow-y-auto rounded-lg border border-slate-200 bg-white/95 p-3 text-xs focus:outline-none text-slate-700 shadow-lg backdrop-blur-xs dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-300"
     >
       <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-1.5 dark:border-slate-800">
         <span className="font-mono text-[10px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
@@ -37,13 +42,13 @@ export function AboutPanel({ onClose }: { onClose: () => void }) {
           type="button"
           aria-label="Close about panel"
           onClick={onClose}
-          className="rounded px-1 font-mono text-xs text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-400 dark:hover:bg-slate-800"
+          className="rounded px-1 font-mono text-xs text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-400 dark:hover:bg-slate-800"
         >
           x
         </button>
       </div>
       <p className="font-semibold text-slate-900 dark:text-slate-100">
-        Made with {tool} by {creator}
+        Made with {tool}, a tool by {creator}
       </p>
       <p className="mt-1 leading-relaxed">
         Interactive diagrams and walkthrough decks that an AI coding agent builds from plain-English requests.

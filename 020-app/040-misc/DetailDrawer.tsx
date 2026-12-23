@@ -1,19 +1,22 @@
 /**
- * Right-side drawer displaying metadata for clicked nodes, handles, or edges.
+ * Right-side drawer with the details of a clicked card, port, or line.
  *
  * Keeps card faces uncluttered by moving runbooks, SLAs, owners, and policy
  * notes into this on-demand inspection pane. Offers the linked diagram when the
  * selected node names one.
  */
+import { useRef } from 'react';
 import type { DetailPayload } from '../types';
 import { getDiagramTitle } from '../diagramRegistry';
 import { useInteraction } from '../interactionContext';
 import { getToneStyle } from '../tones';
+import { useReturnFocus } from '../useReturnFocus';
 import { StatusIndicator } from '../010-nodes/nodeUtilities';
 
 /**
  * Renders the drawer, or nothing while no item is selected.
  *
+ * @param props - Component props.
  * @param props.payload - Item to describe, or `null` to hide the drawer.
  * @param props.onClose - Clears the selection.
  */
@@ -24,8 +27,16 @@ export function DetailDrawer({
   payload: DetailPayload | null;
   onClose: () => void;
 }) {
-  const { onOpenDiagram } = useInteraction();
   if (!payload) return null;
+  // A new key per item runs the focus rule again, so closing returns to the item opened last.
+  const key = [payload.category, payload.title, payload.subtitle].join('|');
+  return <DrawerPanel key={key} payload={payload} onClose={onClose} />;
+}
+
+function DrawerPanel({ payload, onClose }: { payload: DetailPayload; onClose: () => void }) {
+  const { onOpenDiagram } = useInteraction();
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  useReturnFocus(closeRef, 'keyboard');
   const linkedId = payload.opensDiagram;
   const linkedTitle = linkedId ? getDiagramTitle(linkedId) : null;
   const toneStyle = getToneStyle(payload.tone);
@@ -34,14 +45,15 @@ export function DetailDrawer({
     <aside
       aria-label="Detail drawer"
       data-dmd-detail-drawer="true"
-      className="flex h-full w-80 shrink-0 flex-col border-l border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900"
+      className="absolute inset-y-0 right-0 z-20 flex h-full w-80 max-w-full shrink-0 flex-col break-words lg:static border-l border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900"
     >
       <div className={['border-b px-4 py-3', toneStyle.border, toneStyle.headerBg].join(' ')}>
         <div className="flex items-start justify-between gap-2">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
             {payload.category}
           </span>
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Close detail drawer"
@@ -91,8 +103,10 @@ export function DetailDrawer({
           </button>
         ) : null}
 
+        {payload.tooltip ? <p className="leading-relaxed">{payload.tooltip}</p> : null}
+
         <div>
-          <h3 className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <h3 className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
             Details
           </h3>
           {Array.isArray(payload.details) ? (
@@ -104,7 +118,7 @@ export function DetailDrawer({
           ) : payload.details ? (
             <p className="leading-relaxed">{payload.details}</p>
           ) : (
-            <p className="italic text-slate-400">No extra details attached to this item.</p>
+            <p className="italic text-slate-600 dark:text-slate-400">No extra details.</p>
           )}
         </div>
       </div>

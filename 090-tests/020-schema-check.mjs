@@ -1,566 +1,310 @@
 /**
- * Closed JSON schema, handle-integrity, nesting, and bounds validator for diagrams.
+ * Validates every diagram against the schema and the rules a schema cannot express.
  *
- * Mirrors every structural constraint declared in `030-diagrams/010-schema.json`
- * plus cross-reference invariants that pure JSON Schema cannot express (unique
- * IDs, handle matching, group cycles, group depth <= 2, raw JSON child bounds,
- * `textCard` items, `initialView`/`slides` target references, reveal `steps`,
- * `opensDiagram` links, and
- * `edgeWithNodeData` endpoint metadata prerequisites).
+ * Architectural Purpose:
+ *   Gives an author one clear message per mistake before layout, build, or browser
+ *   checks run.
+ *
+ * Approach & Invariants:
+ *   Applies `030-diagrams/010-schema.json` itself, so a limit lives in one place.
+ *   The small evaluator below supports only the keywords that the schema uses and
+ *   stops on any other, so a new keyword can never pass unchecked. Rules that
+ *   compare two parts of a file, such as an edge and its nodes, follow as code.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { DIAGRAMS_DIR, SCHEMA_FILE, isCommand, listDiagramIds } from '../040-scripts/060-project-files.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
-const DIAGRAMS_DIR = path.join(ROOT, '030-diagrams');
-const SCHEMA_PATH = path.join(DIAGRAMS_DIR, '010-schema.json');
+const schema = JSON.parse(fs.readFileSync(path.join(DIAGRAMS_DIR, SCHEMA_FILE), 'utf8'));
 
-const schema = JSON.parse(fs.readFileSync(SCHEMA_PATH, 'utf8'));
-const TONES = new Set(schema.$defs.tone.enum);
-const STATUSES = new Set(schema.$defs.status.enum);
-const SIDES = new Set(schema.$defs.side.enum);
-const NODE_KINDS = new Set(schema.$defs.node.properties.kind.enum);
-const HANDLE_KINDS = new Set(schema.$defs.handle.properties.kind.enum);
-const HANDLE_TYPES = new Set(schema.$defs.handle.properties.type.enum);
-const LABEL_POSITIONS = new Set(schema.$defs.node.properties.labelPosition.enum);
-const EDGE_KINDS = new Set(schema.$defs.edge.properties.kind.enum);
-const DIRECTIONS = new Set(schema.properties.direction.enum);
-const INITIAL_VIEWS = new Set(schema.properties.initialView.enum);
+const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+const TYPE_TESTS = {
+  object: isObject,
+  array: Array.isArray,
+  string: (value) => typeof value === 'string',
+  number: Number.isFinite,
+  boolean: (value) => typeof value === 'boolean',
+};
+const ANNOTATIONS = new Set(['$schema', '$id', '$comment', '$defs', 'title', 'description']);
 
-const DOC_ALLOWED_KEYS = new Set(Object.keys(schema.properties));
-const SLIDE_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.slide.properties));
-const STEP_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.slideStep.properties));
-const NODE_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.node.properties));
-const EDGE_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.edge.properties));
-const HANDLE_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.handle.properties));
-const FIELD_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.schemaField.properties));
-const APPENDIX_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.appendix.properties));
+// Characters, not UTF-16 units, so an emoji counts once as the JSON Schema standard requires.
+const countChars = (text) => [...text].length;
 
-const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const DOC_ID_RE = /^[0-9]{3}-[a-z0-9]+(-[a-z0-9]+)*$/;
+/** One test per schema keyword. Each returns a message, or nothing when the value passes. */
+const KEYWORDS = {
+  type: (value, type) => !TYPE_TESTS[type](value) && `must be ${type === 'object' || type === 'array' ? 'an' : 'a'} ${type}`,
+  const: (value, wanted) => !isDeepStrictEqual(value, wanted) && `must equal ${JSON.stringify(wanted)}`,
+  enum: (value, allowed) => !allowed.includes(value) && `must be one of ${allowed.join(', ')}; got ${JSON.stringify(value)}`,
+  pattern: (value, pattern) =>
+    typeof value === 'string' &&
+    !new RegExp(pattern, 'u').test(value) &&
+    (pattern === '\\S' ? 'must not be blank' : `must match ${pattern}; got "${value}"`),
+  minLength: (value, min) => typeof value === 'string' && countChars(value) < min && `must have at least ${min} characters`,
+  maxLength: (value, max) =>
+    typeof value === 'string' && countChars(value) > max && `must have at most ${max} characters; got ${countChars(value)}`,
+  minimum: (value, min) => typeof value === 'number' && value < min && `must be at least ${min}`,
+  maximum: (value, max) => typeof value === 'number' && value > max && `must be at most ${max}`,
+  minItems: (value, min) => Array.isArray(value) && value.length < min && `must have at least ${min} entries`,
+  maxItems: (value, max) => Array.isArray(value) && value.length > max && `must have at most ${max} entries`,
+  uniqueItems: (value, on) =>
+    on && Array.isArray(value) && new Set(value.map((v) => JSON.stringify(v))).size < value.length && 'must not repeat an entry',
+};
 
-function getValidHandlesForNode(node) {
-  const sourceHandles = new Set();
-  const targetHandles = new Set();
-
-  if (node.kind === 'databaseSchema') {
-    for (const f of node.fields ?? []) {
-      if (f.handle === 'source' || f.handle === 'both') sourceHandles.add(`${f.name}-out`);
-      if (f.handle === 'target' || f.handle === 'both') targetHandles.add(`${f.name}-in`);
+/**
+ * Applies one schema to one value.
+ *
+ * @param {object | boolean} rule Schema, or `false` for a property that this kind ignores.
+ * @param {unknown} value Value to test.
+ * @param {(string | number)[]} at Path from the document root.
+ * @returns {{ at: (string | number)[], message: string, structural?: boolean }[]} One entry per problem.
+ * @throws {Error} When the schema uses a keyword that this evaluator does not support.
+ */
+export function applySchema(rule, value, at = []) {
+  if (rule === false) return [{ at, message: 'has no effect on this kind; remove it' }];
+  const problems = [];
+  const passes = (sub) => applySchema(sub, value, at).length === 0;
+  for (const [keyword, arg] of Object.entries(rule)) {
+    if (ANNOTATIONS.has(keyword)) continue;
+    if (KEYWORDS[keyword]) {
+      const message = KEYWORDS[keyword](value, arg);
+      if (message) problems.push({ at, message, structural: keyword === 'type' });
+      if (message && keyword === 'type') return problems;
+    } else if (keyword === '$ref') {
+      problems.push(...applySchema(schema.$defs[arg.replace('#/$defs/', '')], value, at));
+    } else if (keyword === 'required') {
+      for (const key of arg) {
+        if (isObject(value) && !(key in value)) problems.push({ at, message: `needs "${key}"`, structural: true });
+      }
+    } else if (keyword === 'properties') {
+      for (const [key, sub] of Object.entries(arg)) {
+        if (isObject(value) && key in value) problems.push(...applySchema(sub, value[key], [...at, key]));
+      }
+    } else if (keyword === 'additionalProperties' && arg === false) {
+      for (const key of isObject(value) ? Object.keys(value) : []) {
+        if (!(key in rule.properties)) problems.push({ at, message: `unexpected property "${key}"` });
+      }
+    } else if (keyword === 'items') {
+      if (Array.isArray(value)) value.forEach((entry, i) => problems.push(...applySchema(arg, entry, [...at, i])));
+    } else if (keyword === 'allOf') {
+      for (const sub of arg) problems.push(...applySchema(sub, value, at));
+    } else if (keyword === 'anyOf' || keyword === 'oneOf') {
+      const matches = arg.filter(passes).length;
+      if (keyword === 'anyOf' ? matches === 0 : matches !== 1) {
+        const names = arg.map((sub) => (sub.required ? `"${sub.required.join('" and "')}"` : `a non-empty ${sub.type}`));
+        problems.push({ at, message: `needs ${names.join(' or ')}` });
+      }
+    } else if (keyword === 'not') {
+      if (passes(arg)) problems.push({ at, message: 'has a combination that is not allowed' });
+    } else if (keyword === 'if') {
+      const branch = passes(arg) ? rule.then : rule.else;
+      if (branch) problems.push(...applySchema(branch, value, at));
+    } else if (keyword !== 'then' && keyword !== 'else') {
+      throw new Error(`010-schema.json uses "${keyword}", which 090-tests/020-schema-check.mjs does not support yet`);
     }
   }
+  return problems;
+}
 
-  if (node.handles && node.handles.length > 0) {
-    for (const h of node.handles) {
-      if (h.type === 'source') sourceHandles.add(h.id);
-      if (h.type === 'target') targetHandles.add(h.id);
-    }
-  } else if (node.kind === 'baseCard' || node.kind === 'placeholder' || node.kind === 'textCard') {
-    sourceHandles.add('out');
-    targetHandles.add('in');
-  }
+const LIST_NAMES = { nodes: 'node', edges: 'edge', slides: 'slide' };
 
-  return { sourceHandles, targetHandles };
+/** Names the broken part by ID, because authors search a file by ID and not by index. */
+function describePath(doc, [list, index, ...rest]) {
+  const entry = LIST_NAMES[list] && index !== undefined ? doc[list][index] : undefined;
+  const parts = LIST_NAMES[list] && index !== undefined ? rest : [list, index, ...rest].filter((part) => part !== undefined);
+  const name = LIST_NAMES[list] && index !== undefined ? ` ${LIST_NAMES[list]} "${typeof entry?.id === 'string' ? entry.id : `#${index + 1}`}"` : '';
+  const tail = parts.map((part) => (typeof part === 'number' ? `[${part + 1}]` : `.${part}`)).join('');
+  return `${name}${name ? tail : tail.replace(/^\./, ' ')}`;
 }
 
 /**
- * Validates a slide's reveal steps against the slide's own targets.
+ * Lists the ports of a node in the order that the viewer draws them.
  *
- * @param {object} slide Slide with a valid `targetIds` array.
- * @param {string} sctx Slide label used in error messages.
- * @param {Map<string, object>} nodeMap Diagram nodes by ID.
- * @param {object[]} edges Diagram edges that `showEdges` may name.
- * @param {string[]} errors List that receives each problem.
+ * React Flow connects an edge without a named port to the first one drawn.
+ *
+ * @param {object} node Valid node.
+ * @returns {{ source: string[], target: string[] }} Port IDs by direction.
  */
-function checkSteps(slide, sctx, nodeMap, edges, errors) {
-  if (slide.steps === undefined) return;
-  if (!Array.isArray(slide.steps) || slide.steps.length < 2) {
-    errors.push(`${sctx}: steps needs at least 2 entries, because the slide opens on the first one`);
-    return;
+export function listPorts(node) {
+  const ports = { source: [], target: [] };
+  for (const field of node.fields ?? []) {
+    if (field.handle === 'target' || field.handle === 'both') ports.target.push(`${field.name}-in`);
+    if (field.handle === 'source' || field.handle === 'both') ports.source.push(`${field.name}-out`);
   }
-  const isTargeted = (id) => {
-    const seen = new Set();
-    for (let cur = id; cur && !seen.has(cur); cur = nodeMap.get(cur)?.parentId) {
-      if (slide.targetIds.includes(cur)) return true;
-      seen.add(cur);
+  if (node.handles?.length) {
+    for (const side of ['left', 'right', 'top', 'bottom']) {
+      for (const handle of node.handles) if (handle.position === side) ports[handle.type]?.push(handle.id);
     }
-    return false;
-  };
-  const stepOf = new Map();
-  const edgeStepOf = new Map();
-  slide.steps.forEach((step, index) => {
-    const ctx = `${sctx} step ${index + 1}`;
-    if (!step || typeof step !== 'object' || Array.isArray(step)) {
-      errors.push(`${ctx}: step must be an object such as { "show": ["node-id"] }`);
-      return;
-    }
-    for (const key of Object.keys(step)) {
-      if (!STEP_ALLOWED_KEYS.has(key)) errors.push(`${ctx}: unexpected property "${key}"`);
-    }
-    if (step.caption !== undefined && (typeof step.caption !== 'string' || step.caption.trim().length === 0 || step.caption.length > 180)) {
-      errors.push(`${ctx}: caption must be a non-empty string <= 180 chars`);
-    }
-    if (step.show === undefined && step.showEdges === undefined) {
-      errors.push(`${ctx}: needs show (node IDs), showEdges (edge IDs), or both`);
-    }
-    for (const key of ['show', 'showEdges']) {
-      if (step[key] !== undefined && (!Array.isArray(step[key]) || step[key].length === 0)) {
-        errors.push(`${ctx}: ${key} must be a non-empty array of ${key === 'show' ? 'node' : 'edge'} IDs`);
-      }
-    }
-    for (const id of Array.isArray(step.showEdges) ? step.showEdges : []) {
-      const edge = edges.find((e) => e?.id === id);
-      if (!edge) errors.push(`${ctx}: edge "${id}" does not exist in edges`);
-      else if (!isTargeted(edge.source) || !isTargeted(edge.target)) errors.push(`${ctx}: edge "${id}" needs both of its nodes in this slide's targetIds`);
-      else if (edgeStepOf.has(id)) errors.push(`${ctx}: edge "${id}" already appears in step ${edgeStepOf.get(id) + 1}; list each edge once`);
-      else edgeStepOf.set(id, index);
-    }
-    for (const id of Array.isArray(step.show) ? step.show : []) {
-      if (!nodeMap.has(id)) errors.push(`${ctx}: "${id}" does not exist in nodes`);
-      else if (!isTargeted(id)) errors.push(`${ctx}: "${id}" is not in this slide's targetIds; add it there too`);
-      else if (stepOf.has(id)) errors.push(`${ctx}: "${id}" already appears in step ${stepOf.get(id) + 1}; list each node once, because revealed nodes stay visible`);
-      else stepOf.set(id, index);
-    }
-  });
-  // Mirrors findRevealStep in 020-app/slideNavigation.ts: a card without its own step follows its group.
-  const revealStepOf = (nodeId) => {
-    const seen = new Set();
-    for (let cur = nodeId; cur && !seen.has(cur); cur = nodeMap.get(cur)?.parentId) {
-      if (stepOf.has(cur)) return stepOf.get(cur);
-      seen.add(cur);
-    }
-    return 0;
-  };
-  for (const [id, step] of edgeStepOf) {
-    const edge = edges.find((e) => e.id === id);
-    for (const nodeId of [edge.source, edge.target]) {
-      if (revealStepOf(nodeId) > step) {
-        errors.push(`${sctx}: step ${step + 1} shows edge "${id}" before its node "${nodeId}" in step ${revealStepOf(nodeId) + 1}`);
-      }
-    }
+  } else if (node.kind !== 'databaseSchema' && node.kind !== 'labeledGroup') {
+    ports.source.push('out');
+    ports.target.push('in');
   }
-  for (const [id, step] of stepOf) {
-    const seen = new Set([id]);
-    for (let parent = nodeMap.get(id)?.parentId; parent && !seen.has(parent); parent = nodeMap.get(parent)?.parentId) {
-      seen.add(parent);
-      if (stepOf.get(parent) > step) {
-        errors.push(`${sctx}: step ${step + 1} shows "${id}" before its group "${parent}" in step ${stepOf.get(parent) + 1}`);
-      }
-    }
+  return ports;
+}
+
+/** Lists a node and its groups from the inside out, and stops when groups form a loop. */
+function listAncestry(id, nodeMap) {
+  const chain = [];
+  for (let current = id; current !== undefined && !chain.includes(current); current = nodeMap.get(current)?.parentId) {
+    chain.push(current);
+  }
+  return chain;
+}
+
+function checkIds(list, report, noun) {
+  const seen = new Set();
+  for (const entry of list) {
+    if (seen.has(entry.id)) report(`${noun} "${entry.id}"`, `duplicate ${noun} id`);
+    seen.add(entry.id);
   }
 }
 
-/**
- * Validates one parsed DrawMyDiagram document against schema and cross-reference rules.
- *
- * @param {object} doc Parsed diagram object.
- * @param {string} fileName Filename (e.g. `090-smoke-fixture.json`) used for stem matching and error context.
- * @param {Set<string>} [seenDocIds] Tracks document IDs across a multi-file validation run.
- * @returns {string[]} List of validation error messages (empty when valid).
- */
-export function validateDiagramObject(doc, fileName, seenDocIds = new Set()) {
-  const errors = [];
-  const stem = fileName.slice(0, -5);
+function checkNode(node, doc, nodeMap, report) {
+  const ctx = `node "${node.id}"`;
+  if (node.kind !== 'labeledGroup' && node.title.trim().split(/\s+/).length > 8) report(ctx, 'title exceeds 8 words');
+  for (const key of ['position', 'width', 'height']) {
+    if (node[key] === undefined) report(ctx, `has no ${key}; run npm run layout`);
+  }
+  if (node.opensDiagram === doc.id) report(ctx, 'opensDiagram must name another diagram, not its own');
 
-  const checkAllowedKeys = (obj, allowed, ctx) => {
-    for (const key of Object.keys(obj)) {
-      if (!allowed.has(key)) errors.push(`${ctx}: unexpected property "${key}"`);
-    }
-  };
-
-  const checkDetails = (details, ctx) => {
-    if (details === undefined) return;
-    if (typeof details === 'string') {
-      if (details.trim().length === 0) errors.push(`${ctx}: details string must not be empty`);
-      return;
-    }
-    if (Array.isArray(details) && details.length > 0 && details.every((x) => typeof x === 'string' && x.trim().length > 0)) {
-      return;
-    }
-    errors.push(`${ctx}: details must be a non-empty string or non-empty string array`);
-  };
-
-  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
-    return [`${fileName}: document root must be an object`];
+  const ports = listPorts(node);
+  const portIds = [...ports.source, ...ports.target];
+  for (const id of new Set(portIds.filter((id, i) => portIds.indexOf(id) !== i))) {
+    report(ctx, `has two ports with the id "${id}"`);
   }
-  checkAllowedKeys(doc, DOC_ALLOWED_KEYS, fileName);
-
-  for (const req of schema.required) {
-    if (!(req in doc)) errors.push(`${fileName}: missing required field "${req}"`);
-  }
-  if (typeof doc.id !== 'string' || !DOC_ID_RE.test(doc.id)) {
-    errors.push(`${fileName}: invalid doc id "${doc.id}"`);
-  } else {
-    if (doc.id !== stem) errors.push(`${fileName}: doc id "${doc.id}" must match filename stem "${stem}"`);
-    if (seenDocIds.has(doc.id)) errors.push(`${fileName}: duplicate doc id "${doc.id}"`);
-    seenDocIds.add(doc.id);
-  }
-  if (typeof doc.title !== 'string' || doc.title.length < 2 || doc.title.length > 64) {
-    errors.push(`${fileName}: title must be 2-64 chars`);
-  }
-  if (doc.subtitle !== undefined && (typeof doc.subtitle !== 'string' || doc.subtitle.length > 120)) {
-    errors.push(`${fileName}: subtitle must be string <= 120 chars`);
-  }
-  if (doc.madeWith !== undefined && !isDeepStrictEqual(doc.madeWith, schema.properties.madeWith.const)) {
-    errors.push(`${fileName}: madeWith must match the tool credit in 010-schema.json; run "npm run layout -- ${stem}" to rewrite it`);
-  }
-  if (!DIRECTIONS.has(doc.direction)) {
-    errors.push(`${fileName}: invalid direction "${doc.direction}"`);
-  }
-  if (doc.initialView !== undefined && !INITIAL_VIEWS.has(doc.initialView)) {
-    errors.push(`${fileName}: invalid initialView "${doc.initialView}"`);
-  }
-  if (!Array.isArray(doc.nodes) || doc.nodes.length === 0) {
-    errors.push(`${fileName}: nodes must be a non-empty array`);
-    return errors;
-  }
-  if (!Array.isArray(doc.edges)) {
-    errors.push(`${fileName}: edges must be an array`);
-    return errors;
+  const fieldNames = (node.fields ?? []).map((field) => field.name);
+  for (const name of new Set(fieldNames.filter((name, i) => fieldNames.indexOf(name) !== i))) {
+    report(ctx, `has two fields named "${name}"`);
   }
 
-  const nodeMap = new Map();
-  for (const node of doc.nodes) {
-    const ctx = `${fileName} node "${node?.id}"`;
-    if (!node || typeof node !== 'object') {
-      errors.push(`${fileName}: node entry must be an object`);
-      continue;
-    }
-    checkAllowedKeys(node, NODE_ALLOWED_KEYS, ctx);
-    if (typeof node.id !== 'string' || !ID_RE.test(node.id)) {
-      errors.push(`${ctx}: invalid node id`);
-    } else if (nodeMap.has(node.id)) {
-      errors.push(`${ctx}: duplicate node id`);
-    } else {
-      nodeMap.set(node.id, node);
-    }
-
-    if (!NODE_KINDS.has(node.kind)) errors.push(`${ctx}: invalid kind "${node.kind}"`);
-    if (typeof node.title !== 'string' || node.title.trim().length === 0 || node.title.length > 64) {
-      errors.push(`${ctx}: title must be 1-64 chars`);
-    } else if (node.kind !== 'labeledGroup' && node.title.trim().split(/\s+/).length > 8) {
-      errors.push(`${ctx}: title exceeds 8 words`);
-    }
-    if (node.subtitle !== undefined && (typeof node.subtitle !== 'string' || node.subtitle.length > 80)) {
-      errors.push(`${ctx}: subtitle must be <= 80 chars`);
-    }
-    if (node.tag !== undefined && (typeof node.tag !== 'string' || node.tag.length > 16)) {
-      errors.push(`${ctx}: tag must be <= 16 chars`);
-    }
-    if (node.tone !== undefined && !TONES.has(node.tone)) errors.push(`${ctx}: invalid tone "${node.tone}"`);
-    if (node.status !== undefined && !STATUSES.has(node.status)) errors.push(`${ctx}: invalid status "${node.status}"`);
-    if (node.labelPosition !== undefined && !LABEL_POSITIONS.has(node.labelPosition)) {
-      errors.push(`${ctx}: invalid labelPosition "${node.labelPosition}"`);
-    }
-    if (node.tooltip !== undefined && (typeof node.tooltip !== 'string' || node.tooltip.length > 160)) {
-      errors.push(`${ctx}: tooltip must be <= 160 chars`);
-    }
-    if (node.metric !== undefined && (typeof node.metric !== 'string' || node.metric.length > 24)) {
-      errors.push(`${ctx}: metric must be <= 24 chars`);
-    }
-    checkDetails(node.details, ctx);
-    if (node.opensDiagram !== undefined) {
-      if (typeof node.opensDiagram !== 'string' || !DOC_ID_RE.test(node.opensDiagram)) {
-        errors.push(`${ctx}: opensDiagram must be a diagram ID such as "030-ticket-management"`);
-      } else if (node.opensDiagram === doc.id) {
-        errors.push(`${ctx}: opensDiagram must name another diagram, not its own`);
-      }
-    }
-
-    if (node.appendix !== undefined) {
-      if (!node.appendix || typeof node.appendix !== 'object') {
-        errors.push(`${ctx}: appendix must be an object`);
-      } else {
-        checkAllowedKeys(node.appendix, APPENDIX_ALLOWED_KEYS, `${ctx}.appendix`);
-        if (!SIDES.has(node.appendix.position)) errors.push(`${ctx}.appendix: invalid position "${node.appendix.position}"`);
-        if (typeof node.appendix.text !== 'string' || node.appendix.text.length === 0 || node.appendix.text.length > 40) {
-          errors.push(`${ctx}.appendix: text must be 1-40 chars`);
-        }
-      }
-    }
-
-    if (node.items !== undefined) {
-      if (!Array.isArray(node.items) || node.items.length === 0 || node.items.length > 6) {
-        errors.push(`${ctx}: items must be an array of 1-6 strings`);
-      } else {
-        for (const item of node.items) {
-          if (typeof item !== 'string' || item.trim().length === 0 || item.length > 120) {
-            errors.push(`${ctx}: each item must be a non-empty string <= 120 chars`);
-          }
-        }
-      }
-    }
-
-    if (node.kind === 'textCard') {
-      if (!Array.isArray(node.items) || node.items.length === 0) {
-        errors.push(`${ctx}: textCard requires non-empty items array`);
-      }
-    }
-
-    if (node.kind === 'databaseSchema') {
-      if (!Array.isArray(node.fields) || node.fields.length === 0) {
-        errors.push(`${ctx}: databaseSchema requires non-empty fields array`);
-      } else {
-        const fieldNames = new Set();
-        for (const f of node.fields) {
-          checkAllowedKeys(f, FIELD_ALLOWED_KEYS, `${ctx}.fields`);
-          if (typeof f.name !== 'string' || f.name.length === 0 || f.name.length > 32) {
-            errors.push(`${ctx}.fields: invalid field name "${f.name}"`);
-          } else if (fieldNames.has(f.name)) {
-            errors.push(`${ctx}.fields: duplicate field name "${f.name}"`);
-          } else {
-            fieldNames.add(f.name);
-          }
-          if (typeof f.type !== 'string' || f.type.length === 0 || f.type.length > 24) {
-            errors.push(`${ctx}.fields: invalid field type "${f.type}"`);
-          }
-          if (f.handle !== undefined && !['source', 'target', 'both'].includes(f.handle)) {
-            errors.push(`${ctx}.fields: invalid handle "${f.handle}"`);
-          }
-        }
-      }
-    }
-
-    if (node.handles !== undefined) {
-      if (!Array.isArray(node.handles)) {
-        errors.push(`${ctx}: handles must be an array`);
-      } else {
-        const handleIds = new Set();
-        for (const h of node.handles) {
-          checkAllowedKeys(h, HANDLE_ALLOWED_KEYS, `${ctx}.handles`);
-          if (typeof h.id !== 'string' || h.id.length === 0 || h.id.length > 40) {
-            errors.push(`${ctx}.handles: invalid handle id "${h.id}"`);
-          } else if (handleIds.has(h.id)) {
-            errors.push(`${ctx}.handles: duplicate handle id "${h.id}"`);
-          } else {
-            handleIds.add(h.id);
-          }
-          if (!HANDLE_TYPES.has(h.type)) errors.push(`${ctx}.handles "${h.id}": invalid type "${h.type}"`);
-          if (!SIDES.has(h.position)) errors.push(`${ctx}.handles "${h.id}": invalid position "${h.position}"`);
-          if (h.kind !== undefined && !HANDLE_KINDS.has(h.kind)) {
-            errors.push(`${ctx}.handles "${h.id}": invalid kind "${h.kind}"`);
-          }
-          if (h.label !== undefined && (typeof h.label !== 'string' || h.label.length > 18)) {
-            errors.push(`${ctx}.handles "${h.id}": label must be <= 18 chars`);
-          }
-          if (h.actionNote !== undefined && (typeof h.actionNote !== 'string' || h.actionNote.length > 400)) {
-            errors.push(`${ctx}.handles "${h.id}": actionNote must be <= 400 chars`);
-          }
-          if (h.kind === 'labeled' && !h.label) {
-            errors.push(`${ctx}.handles "${h.id}": labeled handle requires label`);
-          }
-          if (h.kind === 'button' && !h.actionNote) {
-            errors.push(`${ctx}.handles "${h.id}": button handle requires actionNote`);
-          }
-        }
-      }
-    }
-
-    for (const key of Object.keys(node.position ?? {})) {
-      if (key !== 'x' && key !== 'y') errors.push(`${ctx}: unexpected position property "${key}"`);
-    }
-    if (node.pinned !== undefined && typeof node.pinned !== 'boolean') errors.push(`${ctx}: pinned must be true or false`);
-    if (!node.position || typeof node.position.x !== 'number' || typeof node.position.y !== 'number' || node.position.x < 0 || node.position.y < 0) {
-      errors.push(`${ctx}: missing valid non-negative position (run npm run layout)`);
-    }
-    if (typeof node.width !== 'number' || node.width < 80) {
-      errors.push(`${ctx}: missing valid width >= 80 (run npm run layout)`);
-    }
-    if (typeof node.height !== 'number' || node.height < 48) {
-      errors.push(`${ctx}: missing valid height >= 48 (run npm run layout)`);
-    }
+  if (node.parentId === undefined) return;
+  if (node.parentId === node.id) return report(ctx, 'cannot be its own parent');
+  const parent = nodeMap.get(node.parentId);
+  if (!parent) return report(ctx, `parentId "${node.parentId}" does not exist`);
+  if (parent.kind !== 'labeledGroup') return report(ctx, `parentId "${node.parentId}" must name a labeledGroup`);
+  const chain = listAncestry(node.id, nodeMap);
+  if (nodeMap.get(chain.at(-1))?.parentId !== undefined && nodeMap.has(nodeMap.get(chain.at(-1)).parentId)) {
+    return report(ctx, 'parentId forms a cycle');
   }
+  const depth = chain.filter((id) => nodeMap.get(id)?.kind === 'labeledGroup').length;
+  if (depth > 2) report(ctx, `sits in ${depth} levels of groups; the maximum is 2`);
 
-  for (const node of doc.nodes) {
-    if (!node.parentId) continue;
-    const ctx = `${fileName} node "${node.id}"`;
-    if (node.parentId === node.id) {
-      errors.push(`${ctx}: cannot parent itself`);
-      continue;
-    }
-    const parent = nodeMap.get(node.parentId);
-    if (!parent) {
-      errors.push(`${ctx}: parentId "${node.parentId}" does not exist`);
-      continue;
-    }
-    if (parent.kind !== 'labeledGroup') {
-      errors.push(`${ctx}: parentId "${node.parentId}" must reference a labeledGroup`);
-      continue;
-    }
-
-    // Include the node itself when it is a labeledGroup so empty 3-level group chains fail immediately.
-    const visited = new Set([node.id]);
-    let cursor = parent;
-    let groupDepth = node.kind === 'labeledGroup' ? 2 : 1;
-    let cycleFound = false;
-    while (cursor?.parentId) {
-      if (visited.has(cursor.id)) {
-        cycleFound = true;
-        break;
-      }
-      visited.add(cursor.id);
-      const next = nodeMap.get(cursor.parentId);
-      if (!next) break;
-      if (next.kind === 'labeledGroup') groupDepth += 1;
-      cursor = next;
-    }
-    if (cycleFound) {
-      errors.push(`${ctx}: parentId cycle detected`);
-    } else if (groupDepth > 2) {
-      errors.push(`${ctx}: labeledGroup nesting depth ${groupDepth} exceeds maximum of 2 (allow outerGroup -> innerGroup -> leaf)`);
-    }
-
-    // Check raw JSON child bounds because React Flow extent: 'parent' clamps escapes silently at runtime.
-    if (
-      node.position &&
-      typeof node.width === 'number' &&
-      typeof node.height === 'number' &&
-      typeof parent.width === 'number' &&
-      typeof parent.height === 'number'
-    ) {
-      if (
-        node.position.x < 0 ||
-        node.position.y < 0 ||
-        node.position.x + node.width > parent.width + 1 ||
-        node.position.y + node.height > parent.height + 1
-      ) {
-        errors.push(
-          `${ctx}: child bounds (${node.position.x},${node.position.y} ${node.width}x${node.height}) exceed parent "${parent.id}" (${parent.width}x${parent.height})`
-        );
-      }
-    }
+  // The viewer silently moves a child that leaves its group, so the file must be right.
+  const isPlaced = [node, parent].every((n) => n.position && n.width !== undefined && n.height !== undefined);
+  if (isPlaced && (node.position.x + node.width > parent.width + 1 || node.position.y + node.height > parent.height + 1)) {
+    report(ctx, `leaves its group "${parent.id}"; run npm run layout, or remove "pinned" if that does not help`);
   }
+}
 
-  const edgeIds = new Set();
+const hasLiveData = (node) => Boolean(node.metric || (node.status && node.status !== 'none'));
+
+function checkEdges(doc, nodeMap, report) {
   const edgeByRoute = new Map();
   for (const edge of doc.edges) {
-    const ctx = `${fileName} edge "${edge?.id}"`;
-    if (!edge || typeof edge !== 'object') {
-      errors.push(`${fileName}: edge entry must be an object`);
-      continue;
-    }
-    checkAllowedKeys(edge, EDGE_ALLOWED_KEYS, ctx);
-    if (typeof edge.id !== 'string' || !ID_RE.test(edge.id)) {
-      errors.push(`${ctx}: invalid edge id`);
-    } else if (edgeIds.has(edge.id)) {
-      errors.push(`${ctx}: duplicate edge id`);
+    const ctx = `edge "${edge.id}"`;
+    if (edge.source === edge.target) report(ctx, 'must join two different nodes');
+    const route = ['source', 'target'].map((end) => {
+      const node = nodeMap.get(edge[end]);
+      if (!node) return report(ctx, `${end} "${edge[end]}" does not exist`);
+      if (node.kind === 'labeledGroup') return report(ctx, `${end} "${node.id}" cannot be a labeledGroup`);
+      const ports = listPorts(node)[end];
+      const wanted = edge[`${end}Handle`];
+      if (ports.length === 0) return report(ctx, `${end} "${node.id}" has no ${end} port`);
+      if (wanted !== undefined && !ports.includes(wanted)) {
+        return report(ctx, `${end}Handle "${wanted}" is not a port of "${node.id}" (valid: ${ports.join(', ')})`);
+      }
+      if (edge.kind === 'edgeWithNodeData' && !hasLiveData(node)) {
+        report(ctx, `edgeWithNodeData needs a metric or status on ${end} "${node.id}"`);
+      }
+      return `${node.id} ${wanted ?? ports[0]}`;
+    });
+    if (route.includes(undefined)) continue;
+    // Two edges between the same ports draw on top of each other, so readers see only one.
+    const key = route.join(' -> ');
+    if (edgeByRoute.has(key)) {
+      report(ctx, `hides edge "${edgeByRoute.get(key)}", which joins the same ports; merge them or give one its own handles`);
     } else {
-      edgeIds.add(edge.id);
+      edgeByRoute.set(key, edge.id);
     }
+  }
+}
 
-    const src = nodeMap.get(edge.source);
-    const tgt = nodeMap.get(edge.target);
-    if (!src) errors.push(`${ctx}: source "${edge.source}" does not exist`);
-    if (!tgt) errors.push(`${ctx}: target "${edge.target}" does not exist`);
-    if (src?.kind === 'labeledGroup') errors.push(`${ctx}: source "${edge.source}" cannot be a labeledGroup`);
-    if (tgt?.kind === 'labeledGroup') errors.push(`${ctx}: target "${edge.target}" cannot be a labeledGroup`);
-
-    if (edge.kind !== undefined && !EDGE_KINDS.has(edge.kind)) {
-      errors.push(`${ctx}: invalid edge kind "${edge.kind}"`);
+function checkSteps(slide, doc, nodeMap, report) {
+  const isTargeted = (id) => listAncestry(id, nodeMap).some((ancestor) => slide.targetIds.includes(ancestor));
+  const nodeStep = new Map();
+  const edgeStep = new Map();
+  slide.steps.forEach((step, index) => {
+    const ctx = `slide "${slide.id}" step ${index + 1}`;
+    const place = (map, id) => {
+      if (map.has(id)) report(ctx, `"${id}" already appears in step ${map.get(id) + 1}; list it once, because it stays visible`);
+      else map.set(id, index);
+    };
+    for (const id of step.show ?? []) {
+      if (!nodeMap.has(id)) report(ctx, `"${id}" does not exist in nodes`);
+      else if (!isTargeted(id)) report(ctx, `"${id}" is not in this slide's targetIds; add it there too`);
+      else place(nodeStep, id);
     }
-    if (edge.tone !== undefined && !TONES.has(edge.tone)) errors.push(`${ctx}: invalid tone "${edge.tone}"`);
-    if (edge.label !== undefined && (typeof edge.label !== 'string' || edge.label.length > 28)) {
-      errors.push(`${ctx}: label must be <= 28 chars`);
+    for (const id of step.showEdges ?? []) {
+      const edge = doc.edges.find((e) => e.id === id);
+      if (!edge) report(ctx, `edge "${id}" does not exist in edges`);
+      else if (!isTargeted(edge.source) || !isTargeted(edge.target)) {
+        report(ctx, `edge "${id}" needs both of its nodes in this slide's targetIds`);
+      } else place(edgeStep, id);
     }
-    if (edge.buttonLabel !== undefined && (typeof edge.buttonLabel !== 'string' || edge.buttonLabel.length > 24)) {
-      errors.push(`${ctx}: buttonLabel must be <= 24 chars`);
-    }
-    if (edge.durationSec !== undefined && (typeof edge.durationSec !== 'number' || edge.durationSec < 0.6 || edge.durationSec > 10)) {
-      errors.push(`${ctx}: durationSec must be between 0.6 and 10`);
-    }
-    if (edge.kind === 'edgeWithButton' && !edge.buttonLabel && !edge.label) {
-      errors.push(`${ctx}: edgeWithButton requires buttonLabel or label`);
-    }
-    if (edge.kind === 'edgeWithButton' && !edge.details) {
-      errors.push(`${ctx}: edgeWithButton requires details`);
-    }
-    if (edge.kind === 'edgeWithNodeData' && src && tgt) {
-      const srcHasData = Boolean(src.metric || (src.status && src.status !== 'none'));
-      const tgtHasData = Boolean(tgt.metric || (tgt.status && tgt.status !== 'none'));
-      if (!srcHasData || !tgtHasData) {
-        errors.push(`${ctx}: edgeWithNodeData requires both source "${src.id}" and target "${tgt.id}" to define metric or non-none status`);
-      }
-    }
-    checkDetails(edge.details, ctx);
-    if (edge.dashed !== undefined && typeof edge.dashed !== 'boolean') errors.push(`${ctx}: dashed must be true or false`);
-
-    if (src && tgt) {
-      // Two edges between the same ports draw on top of each other, so readers see only one.
-      const [firstSource] = getValidHandlesForNode(src).sourceHandles;
-      const [firstTarget] = getValidHandlesForNode(tgt).targetHandles;
-      const route = [edge.source, edge.sourceHandle ?? firstSource, edge.target, edge.targetHandle ?? firstTarget].join(' ');
-      if (edgeByRoute.has(route)) {
-        errors.push(`${ctx}: hides edge "${edgeByRoute.get(route)}", which joins the same ports; merge them or give one its own handles`);
-      } else {
-        edgeByRoute.set(route, edge.id);
-      }
-    }
-    if (src && edge.sourceHandle !== undefined) {
-      const { sourceHandles } = getValidHandlesForNode(src);
-      if (!sourceHandles.has(edge.sourceHandle)) {
-        errors.push(`${ctx}: sourceHandle "${edge.sourceHandle}" not declared on node "${src.id}" (valid: ${[...sourceHandles].join(', ') || 'none'})`);
-      }
-    }
-    if (tgt && edge.targetHandle !== undefined) {
-      const { targetHandles } = getValidHandlesForNode(tgt);
-      if (!targetHandles.has(edge.targetHandle)) {
-        errors.push(`${ctx}: targetHandle "${edge.targetHandle}" not declared on node "${tgt.id}" (valid: ${[...targetHandles].join(', ') || 'none'})`);
+  });
+  // Same rule as findRevealStep in 020-app/slideNavigation.ts: a card without its own step follows its group.
+  const findStep = (id) => nodeStep.get(listAncestry(id, nodeMap).find((ancestor) => nodeStep.has(ancestor))) ?? 0;
+  for (const [id, step] of edgeStep) {
+    const edge = doc.edges.find((e) => e.id === id);
+    for (const nodeId of [edge.source, edge.target]) {
+      if (findStep(nodeId) > step) {
+        report(`slide "${slide.id}" step ${step + 1}`, `shows edge "${id}" before its node "${nodeId}" in step ${findStep(nodeId) + 1}`);
       }
     }
   }
-
-  if (doc.initialView === 'slides' && (!Array.isArray(doc.slides) || doc.slides.length === 0)) {
-    errors.push(`${fileName}: initialView "slides" requires a non-empty slides array`);
-  }
-  if (doc.slides !== undefined) {
-    if (!Array.isArray(doc.slides) || doc.slides.length === 0) {
-      errors.push(`${fileName}: slides must be a non-empty array`);
-    } else {
-      const slideIds = new Set();
-      for (const slide of doc.slides) {
-        const sctx = `${fileName} slide "${slide?.id}"`;
-        if (!slide || typeof slide !== 'object' || Array.isArray(slide)) {
-          errors.push(`${fileName}: slide entry must be an object`);
-          continue;
-        }
-        checkAllowedKeys(slide, SLIDE_ALLOWED_KEYS, sctx);
-        if (typeof slide.id !== 'string' || !ID_RE.test(slide.id)) {
-          errors.push(`${sctx}: invalid slide id`);
-        } else if (slideIds.has(slide.id)) {
-          errors.push(`${sctx}: duplicate slide id`);
-        } else {
-          slideIds.add(slide.id);
-        }
-        if (typeof slide.title !== 'string' || slide.title.trim().length === 0 || slide.title.length > 64) {
-          errors.push(`${sctx}: title must be 1-64 chars`);
-        }
-        if (slide.caption !== undefined && (typeof slide.caption !== 'string' || slide.caption.trim().length === 0 || slide.caption.length > 180)) {
-          errors.push(`${sctx}: caption must be a non-empty string <= 180 chars`);
-        }
-        if (!Array.isArray(slide.targetIds) || slide.targetIds.length === 0) {
-          errors.push(`${sctx}: targetIds must be a non-empty array`);
-        } else {
-          const seenTargets = new Set();
-          for (const targetId of slide.targetIds) {
-            if (typeof targetId !== 'string' || !ID_RE.test(targetId)) {
-              errors.push(`${sctx}: invalid targetId "${targetId}"`);
-            } else if (seenTargets.has(targetId)) {
-              errors.push(`${sctx}: duplicate targetId "${targetId}"`);
-            } else if (!nodeMap.has(targetId)) {
-              errors.push(`${sctx}: targetId "${targetId}" does not exist in nodes`);
-            } else {
-              seenTargets.add(targetId);
-            }
-          }
-          checkSteps(slide, sctx, nodeMap, Array.isArray(doc.edges) ? doc.edges : [], errors);
-        }
+  for (const [id, step] of nodeStep) {
+    for (const group of listAncestry(id, nodeMap).slice(1)) {
+      if (nodeStep.get(group) > step) {
+        report(`slide "${slide.id}" step ${step + 1}`, `shows "${id}" before its group "${group}" in step ${nodeStep.get(group) + 1}`);
       }
     }
   }
+}
 
+/**
+ * Validates one parsed diagram.
+ *
+ * @param {object} doc Parsed diagram JSON.
+ * @param {string} fileName File name, such as `090-smoke-fixture.json`.
+ * @returns {string[]} One message per problem; empty when the diagram is valid.
+ */
+export function validateDiagramObject(doc, fileName) {
+  const problems = applySchema(schema, doc);
+  const stem = path.basename(fileName, '.json');
+  const errors = problems.map(({ at, message }) =>
+    at[0] === 'madeWith'
+      ? `${fileName}: madeWith must match the tool credit in ${SCHEMA_FILE}; run "npm run layout -- ${stem}" to rewrite it`
+      : `${fileName}${describePath(doc, at)}: ${message}`
+  );
+  // The rules below read nested values, so they wait until every value has the right type.
+  if (problems.some((problem) => problem.structural)) return errors;
+
+  const report = (ctx, message) => {
+    errors.push(`${fileName} ${ctx}: ${message}`);
+  };
+  if (doc.id !== stem) errors.push(`${fileName}: id "${doc.id}" must match the file name "${stem}"`);
+  checkIds(doc.nodes, report, 'node');
+  checkIds(doc.edges, report, 'edge');
+  checkIds(doc.slides ?? [], report, 'slide');
+  const nodeMap = new Map(doc.nodes.map((node) => [node.id, node]));
+  for (const node of doc.nodes) checkNode(node, doc, nodeMap, report);
+  checkEdges(doc, nodeMap, report);
+  for (const slide of doc.slides ?? []) {
+    for (const id of slide.targetIds) {
+      if (!nodeMap.has(id)) report(`slide "${slide.id}"`, `targetId "${id}" does not exist in nodes`);
+    }
+    if (slide.steps) checkSteps(slide, doc, nodeMap, report);
+  }
   return errors;
 }
 
@@ -571,9 +315,9 @@ export function validateDiagramObject(doc, fileName, seenDocIds = new Set()) {
  * @returns {string[]} One message per broken link.
  */
 export function validateDiagramLinks(docs) {
-  const ids = new Set(docs.map((doc) => doc.id));
+  const ids = new Set(docs.map((doc) => doc?.id));
   return docs.flatMap((doc) =>
-    (Array.isArray(doc.nodes) ? doc.nodes : [])
+    (Array.isArray(doc?.nodes) ? doc.nodes : [])
       .filter((node) => node?.opensDiagram !== undefined && !ids.has(node.opensDiagram))
       .map(
         (node) =>
@@ -582,41 +326,34 @@ export function validateDiagramLinks(docs) {
   );
 }
 
-function main() {
-  const files = fs
-    .readdirSync(DIAGRAMS_DIR)
-    .filter((f) => f.endsWith('.json') && f !== '010-schema.json')
-    .sort();
-
-  const errors = [];
-  if (files.length === 0) {
-    errors.push('No diagram JSON files found in 030-diagrams/.');
-  }
-
-  const seenDocIds = new Set();
+/**
+ * Validates every diagram in one folder.
+ *
+ * @param {string} dir Folder that holds the diagram JSON files.
+ * @returns {{ count: number, errors: string[] }} Number of files and one message per problem.
+ */
+export function checkDiagramFolder(dir) {
+  const ids = listDiagramIds(dir);
+  const errors = ids.length === 0 ? ['No diagram JSON files found.'] : [];
   const docs = [];
-  for (const file of files) {
-    let doc;
+  for (const id of ids) {
     try {
-      doc = JSON.parse(fs.readFileSync(path.join(DIAGRAMS_DIR, file), 'utf8'));
+      docs.push(JSON.parse(fs.readFileSync(path.join(dir, `${id}.json`), 'utf8')));
+      errors.push(...validateDiagramObject(docs.at(-1), `${id}.json`));
     } catch (err) {
-      errors.push(`${file}: invalid JSON (${err.message})`);
-      continue;
+      if (!(err instanceof SyntaxError)) throw err;
+      errors.push(`${id}.json: invalid JSON (${err.message})`);
     }
-    errors.push(...validateDiagramObject(doc, file, seenDocIds));
-    docs.push(doc);
   }
-  errors.push(...validateDiagramLinks(docs));
+  return { count: ids.length, errors: [...errors, ...validateDiagramLinks(docs)] };
+}
 
+if (isCommand(import.meta.url)) {
+  const { count, errors } = checkDiagramFolder(process.argv[2] ?? DIAGRAMS_DIR);
   if (errors.length > 0) {
     console.error('Schema check failed:');
     for (const err of errors) console.error(`  - ${err}`);
     process.exit(1);
   }
-  console.log(`Schema check passed (${files.length} diagram(s)).`);
-}
-
-// Guard CLI execution so unit tests can import validateDiagramObject directly.
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main();
+  console.log(`Schema check passed (${count} diagram(s)).`);
 }

@@ -7,7 +7,7 @@
     "repository": "https://github.com/kanad13/draw-my-diagram"
   },
   "title": "Multi-Cloud Active-Passive Deployment",
-  "subtitle": "Global DNS failover, AWS primary region, GCP standby replica, and future Azure DR",
+  "subtitle": "DNS failover from AWS to a warm GCP standby",
   "direction": "LR",
   "nodes": [
     {
@@ -22,11 +22,11 @@
       "tooltip": "Geo-DNS edge balancing live traffic to AWS and shifting to GCP on failure.",
       "appendix": {
         "position": "top",
-        "text": "Anycast · TTL 30s"
+        "text": "DNS TTL 30s"
       },
       "details": [
         "Routes 100% of production HTTPS traffic to the active AWS primary region under normal health.",
-        "Holds a weighted 0% standby record targeting GCP us-central1 with a 30-second DNS TTL.",
+        "Holds a weighted 0% standby record targeting GCP us-central1 with a 30-second time to live (TTL) for DNS answers.",
         "Shifts ingress weight to GCP automatically when the Failover Controller confirms an AWS outage."
       ],
       "handles": [
@@ -59,11 +59,11 @@
       ],
       "position": {
         "x": 40,
-        "y": 80
+        "y": 150
       },
       "pinned": true,
-      "width": 281,
-      "height": 116
+      "width": 321,
+      "height": 124
     },
     {
       "id": "health-controller",
@@ -74,14 +74,14 @@
       "tone": "amber",
       "status": "idle",
       "metric": "10s probe",
-      "tooltip": "Multi-region probe engine gating automated DNS failover to prevent split-brain.",
+      "tooltip": "Allows a DNS cutover only when most outside probe regions report that AWS is down.",
       "appendix": {
         "position": "bottom",
-        "text": "Quorum 3/3 Regions"
+        "text": "Quorum: 2 of 3"
       },
       "details": [
-        "Runs synthetic TLS and database readiness probes every 10 seconds from three independent vantage points.",
-        "Requires three consecutive quorum failures before authorizing an automated DNS cutover.",
+        "Three probe regions outside AWS check its TLS and database readiness every 10 seconds and report here.",
+        "Requires 2 of 3 probe regions to fail three checks in a row before it allows a cutover.",
         "Verifies GCP standby readiness continuously so failover capacity is never stale."
       ],
       "handles": [
@@ -91,7 +91,7 @@
           "position": "top",
           "kind": "button",
           "label": "auto-cutover",
-          "actionNote": "Triggers a 30-second DNS cutover to GCP when three quorum probes fail consecutive checks."
+          "actionNote": "Starts a 30-second DNS cutover to GCP after 2 of 3 probe regions fail three checks in a row."
         },
         {
           "id": "probe-gcp",
@@ -106,7 +106,7 @@
         "y": 515
       },
       "pinned": true,
-      "width": 290,
+      "width": 301,
       "height": 138
     },
     {
@@ -137,11 +137,11 @@
       "metric": "p99 22ms",
       "tooltip": "Regional ingress gateway validating tokens, rate limits, and mTLS upstream calls.",
       "appendix": {
-        "position": "bottom",
+        "position": "top",
         "text": "WAF · TLS 1.3"
       },
       "details": [
-        "Terminates public TLS 1.3 connections and applies OWASP WAF rules at the AWS perimeter.",
+        "Terminates public TLS 1.3 connections and applies web application firewall (WAF) rules at the AWS perimeter.",
         "Validates OAuth2 JWT signatures before forwarding requests into the private service mesh.",
         "Initiates mutual TLS (mTLS) sessions to App Workers using short-lived SPIFFE certificates."
       ],
@@ -157,16 +157,15 @@
           "id": "mtls-out",
           "type": "source",
           "position": "right",
-          "kind": "labeled",
-          "label": "mTLS"
+          "kind": "base"
         }
       ],
       "position": {
         "x": 40,
-        "y": 108
+        "y": 96
       },
-      "width": 296,
-      "height": 116
+      "width": 240,
+      "height": 124
     },
     {
       "id": "aws-app-workers",
@@ -199,16 +198,15 @@
           "id": "db-write",
           "type": "source",
           "position": "right",
-          "kind": "labeled",
-          "label": "SQL R/W"
+          "kind": "base"
         }
       ],
       "position": {
-        "x": 556,
-        "y": 108
+        "x": 500,
+        "y": 96
       },
-      "width": 314,
-      "height": 116
+      "width": 240,
+      "height": 124
     },
     {
       "id": "aws-primary-db",
@@ -221,7 +219,7 @@
       "metric": "4ms write",
       "tooltip": "Primary multi-AZ PostgreSQL instance streaming WAL logs to GCP standby.",
       "appendix": {
-        "position": "top",
+        "position": "bottom",
         "text": "Postgres 16 HA"
       },
       "details": [
@@ -234,7 +232,7 @@
         {
           "name": "id",
           "type": "uuid PK",
-          "handle": "target"
+          "handle": "both"
         },
         {
           "name": "tenant_id",
@@ -245,22 +243,17 @@
           "type": "enum state"
         },
         {
-          "name": "wal_lsn",
-          "type": "pg_lsn",
-          "handle": "source"
-        },
-        {
           "name": "snapshot_uri",
           "type": "text",
           "handle": "source"
         }
       ],
       "position": {
-        "x": 1090,
-        "y": 96
+        "x": 960,
+        "y": 70
       },
       "width": 373,
-      "height": 204
+      "height": 176
     },
     {
       "id": "gcp-standby",
@@ -270,7 +263,7 @@
       "tag": "GCP",
       "tone": "emerald",
       "labelPosition": "top-left",
-      "details": "Warm standby GCP region holding pre-scaled compute and a streaming PostgreSQL replica.",
+      "details": "Warm standby GCP region with a small API tier and a streaming PostgreSQL replica.",
       "position": {
         "x": 480,
         "y": 440
@@ -318,16 +311,15 @@
           "id": "read-db",
           "type": "source",
           "position": "right",
-          "kind": "labeled",
-          "label": "reads"
+          "kind": "base"
         }
       ],
       "position": {
         "x": 40,
-        "y": 65
+        "y": 90
       },
-      "width": 362,
-      "height": 116
+      "width": 301,
+      "height": 124
     },
     {
       "id": "gcp-replica-db",
@@ -351,11 +343,6 @@
       "parentId": "gcp-standby",
       "fields": [
         {
-          "name": "wal_lsn",
-          "type": "pg_lsn",
-          "handle": "target"
-        },
-        {
           "name": "id",
           "type": "uuid PK",
           "handle": "target"
@@ -365,22 +352,33 @@
           "type": "uuid"
         },
         {
-          "name": "replicated_at",
-          "type": "timestamptz"
+          "name": "status",
+          "type": "enum state"
+        },
+        {
+          "name": "snapshot_uri",
+          "type": "text"
         }
       ],
       "position": {
-        "x": 622,
+        "x": 561,
         "y": 64
       },
       "width": 373,
-      "height": 176
+      "height": 176,
+      "handles": [
+        {
+          "id": "replica-in",
+          "type": "target",
+          "position": "top"
+        }
+      ]
     },
     {
       "id": "azure-dr",
       "kind": "placeholder",
       "title": "Azure DR Region",
-      "subtitle": "Planned active-active eastus2 expansion",
+      "subtitle": "Planned passive region (eastus2)",
       "tag": "TBD",
       "tone": "neutral",
       "tooltip": "Future third-cloud disaster recovery region for cross-continental compliance.",
@@ -389,9 +387,9 @@
         "text": "Phase 3 Roadmap"
       },
       "details": [
-        "Reserved deployment footprint in Azure eastus2 for future three-cloud active-active resilience.",
+        "Reserved footprint in Azure eastus2 for a second disaster recovery (DR) region.",
         "Will receive asynchronous object snapshots and logical replication streams in Phase 3.",
-        "Remains unprovisioned in production until cross-cloud KMS federation completes."
+        "Remains unprovisioned in production until the clouds share a key management service (KMS)."
       ],
       "position": {
         "x": 2163,
@@ -399,7 +397,7 @@
       },
       "pinned": true,
       "width": 224,
-      "height": 92
+      "height": 95
     }
   ],
   "edges": [
@@ -424,10 +422,10 @@
       "kind": "edgeWithButton",
       "label": "DNS Failover Policy",
       "buttonLabel": "failover policy",
-      "tone": "amber",
+      "tone": "rose",
       "dashed": true,
       "details": [
-        "Failover activates only after 3 consecutive 10-second quorum probe failures on AWS.",
+        "Failover starts only after 2 of 3 probe regions fail three 10-second checks in a row.",
         "Weighted DNS flips from 100/0 to 0/100 within a 30-second TTL window.",
         "Manual operator confirmation is required before failing traffic back to AWS."
       ]
@@ -441,9 +439,9 @@
       "kind": "edgeWithButton",
       "label": "Quorum Cutover Rule",
       "buttonLabel": "cutover rule",
-      "tone": "amber",
+      "tone": "rose",
       "details": [
-        "Requires 2 of 3 external probe regions to report HTTP 5xx or timeout for 30 seconds.",
+        "Requires 2 of 3 probe regions to report HTTP 5xx or a timeout for 30 seconds.",
         "Fences AWS primary database credentials before promoting orders_replica in GCP."
       ]
     },
@@ -454,7 +452,7 @@
       "sourceHandle": "probe-gcp",
       "targetHandle": "probe-in",
       "kind": "standard",
-      "label": "health probe",
+      "label": "readiness probe",
       "tone": "emerald",
       "dashed": true,
       "details": "Continuous synthetic readiness checks confirming Standby API can accept traffic."
@@ -490,8 +488,8 @@
       "id": "e-awsdb-gcpdb",
       "source": "aws-primary-db",
       "target": "gcp-replica-db",
-      "sourceHandle": "wal_lsn-out",
-      "targetHandle": "wal_lsn-in",
+      "sourceHandle": "id-out",
+      "targetHandle": "replica-in",
       "kind": "animatedSvg",
       "label": "WAL replication",
       "tone": "violet",
@@ -504,8 +502,8 @@
       "target": "gcp-replica-db",
       "sourceHandle": "read-db",
       "targetHandle": "id-in",
-      "kind": "edgeWithNodeData",
-      "label": "standby",
+      "kind": "standard",
+      "label": "standby reads",
       "tone": "emerald",
       "dashed": true,
       "details": "Read-only standby health verification path; switches to read-write only after replica promotion."

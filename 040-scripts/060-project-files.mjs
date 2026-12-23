@@ -1,0 +1,103 @@
+/**
+ * Shared paths, diagram list, and build check for every script and test.
+ *
+ * Architectural Purpose:
+ *   Keeps one definition of "which files are diagrams" and "is the build current",
+ *   so the layout, the exporter, and the checks never disagree.
+ *
+ * Approach & Invariants:
+ *   Compares file times, because reading them is instant and needs no manifest. A
+ *   copied or checked-out build can look stale; a new build always clears that.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const DIAGRAMS_DIR = path.join(ROOT, '030-diagrams');
+export const DIST_HTML = path.join(ROOT, 'dist', 'index.html');
+export const SCHEMA_FILE = '010-schema.json';
+
+const BUILD_INPUTS = [
+  '020-app',
+  '030-diagrams',
+  '040-scripts/040-credits.mjs',
+  'index.html',
+  'LICENSE',
+  'package.json',
+  'tsconfig.json',
+  'vite.config.ts',
+];
+
+/**
+ * Lists the diagrams in file order, which is also the order in the viewer.
+ *
+ * @param {string} [dir] Folder that holds the diagram JSON files.
+ * @returns {string[]} Diagram IDs, such as `050-incident-walkthrough`.
+ */
+export function listDiagramIds(dir = DIAGRAMS_DIR) {
+  return fs
+    .readdirSync(dir)
+    .filter((file) => file.endsWith('.json') && file !== SCHEMA_FILE)
+    .map((file) => path.basename(file, '.json'))
+    .sort();
+}
+
+/**
+ * Reads one diagram.
+ *
+ * @param {string} id Diagram ID, such as `050-incident-walkthrough`.
+ * @returns {object} Parsed diagram.
+ * @throws {Error} When the file is not valid JSON; the message names the file.
+ */
+export function readDiagram(id) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(DIAGRAMS_DIR, `${id}.json`), 'utf8'));
+  } catch (err) {
+    throw new Error(`030-diagrams/${id}.json: ${err.message}`);
+  }
+}
+
+/**
+ * Reads every diagram.
+ *
+ * @returns {object[]} Parsed diagrams in file order.
+ */
+export function readDiagrams() {
+  return listDiagramIds().map(readDiagram);
+}
+
+/** Includes the time of each folder, which changes when a file is added or deleted. */
+function newestTime(target) {
+  const stat = fs.statSync(target);
+  if (!stat.isDirectory()) return stat.mtimeMs;
+  return Math.max(stat.mtimeMs, ...fs.readdirSync(target).map((name) => newestTime(path.join(target, name))));
+}
+
+/**
+ * Stops a script that would read a missing or outdated viewer.
+ *
+ * @param {string} [root] Repository root.
+ * @throws {Error} When `dist/index.html` is missing or older than a file it is built from.
+ */
+export function assertFreshBuild(root = ROOT) {
+  const html = path.join(root, 'dist', 'index.html');
+  if (!fs.existsSync(html)) throw new Error('No dist/index.html. Run "npm run build" first.');
+  const built = fs.statSync(html).mtimeMs;
+  const newer = BUILD_INPUTS.filter((name) => newestTime(path.join(root, name)) > built);
+  if (newer.length > 0) {
+    throw new Error(`dist/index.html is older than ${newer.join(', ')}. Run "npm run build" first.`);
+  }
+}
+
+/**
+ * Tells whether Node.js started this module as a command.
+ *
+ * Resolves symbolic links, because `import.meta.url` always names the real file.
+ *
+ * @param {string} moduleUrl Value of `import.meta.url` in the calling module.
+ * @returns {boolean} `false` when another module imported it.
+ */
+export function isCommand(moduleUrl) {
+  return Boolean(process.argv[1]) && fs.realpathSync(process.argv[1]) === fileURLToPath(moduleUrl);
+}

@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import type { NodeProps } from '@xyflow/react';
 import type { AppNode } from './BaseCardNode';
+import { getPillPadding } from '../cardMetrics.mjs';
 import { renderNodeHandles } from './handles';
 import { BaseNodeFrame, NodeAppendix, NodeDiagramLink, NodeTooltip } from './nodeUtilities';
 
@@ -18,6 +19,7 @@ import { BaseNodeFrame, NodeAppendix, NodeDiagramLink, NodeTooltip } from './nod
  */
 export function PlaceholderNode({ data, selected }: NodeProps<AppNode>) {
   const [hovered, setHovered] = useState(false);
+  const pad = getPillPadding(data.handles);
 
   return (
     <div
@@ -25,18 +27,26 @@ export function PlaceholderNode({ data, selected }: NodeProps<AppNode>) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       data-dmd-node={data.id}
-      data-dmd-kind={data.kind}
     >
       <NodeTooltip text={data.tooltip} visible={hovered && !selected} />
-      <NodeAppendix appendix={data.appendix} tone={data.tone} />
+      <NodeAppendix appendix={data.appendix} tone={data.tone} belowLink={Boolean(data.opensDiagram)} />
       <BaseNodeFrame tone={data.tone ?? 'neutral'} selected={selected} dashed>
-        <div className="flex h-full flex-col items-center justify-center px-3 py-2 text-center">
-          <span className="rounded border border-dashed border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400">
-            {data.tag ?? 'Placeholder'}
+        <div
+          data-dmd-card-body="true"
+          style={{
+            paddingLeft: pad.left || 12,
+            paddingRight: pad.right || 12,
+            paddingTop: 8 + pad.top,
+            paddingBottom: 8 + pad.bottom,
+          }}
+          className="flex h-full flex-col items-center justify-center overflow-hidden text-center"
+        >
+          <span className="rounded border border-dashed border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wide text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400">
+            {data.tag ?? 'Planned'}
           </span>
-          <div className="mt-1.5 text-[12px] font-semibold text-slate-600 dark:text-slate-300">{data.title}</div>
+          <div className="mt-1.5 max-w-full break-words text-[12px] font-semibold text-slate-600 dark:text-slate-300">{data.title}</div>
           {data.subtitle ? (
-            <div className="mt-0.5 text-[10px] leading-snug text-slate-500 dark:text-slate-400">{data.subtitle}</div>
+            <div className="mt-0.5 max-w-full break-words text-[10px] leading-snug text-slate-600 dark:text-slate-400">{data.subtitle}</div>
           ) : null}
         </div>
         {renderNodeHandles(data.handles, data.title, data.tone ?? 'neutral', data.diagramDirection)}

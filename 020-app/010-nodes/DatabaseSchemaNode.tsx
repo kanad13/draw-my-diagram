@@ -4,12 +4,13 @@
  * Renders a two-line header (title/tag/status row plus subtitle) above fixed-height
  * monospace field rows with optional `<field>-in` and `<field>-out` handles so
  * edges attach directly to specific columns. Uses `overflow-hidden` on the card
- * frame so row dividers clip cleanly to rounded corners.
+ * frame so row dividers follow the rounded corners.
  */
 import { useState } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
 import type { AppNode } from './BaseCardNode';
+import { getPillPadding } from '../cardMetrics.mjs';
 import { getToneStyle } from '../tones';
 import { BaseNodeFrame, NodeAppendix, NodeDiagramLink, NodeTooltip, StatusIndicator } from './nodeUtilities';
 import { renderNodeHandles } from './handles';
@@ -24,6 +25,8 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
   const [hovered, setHovered] = useState(false);
   const toneStyle = getToneStyle(data.tone);
   const fields = data.fields ?? [];
+  const pad = getPillPadding(data.handles);
+  const sidePadding = { paddingLeft: pad.left || 12, paddingRight: pad.right || 12 };
 
   return (
     <div
@@ -31,22 +34,26 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       data-dmd-node={data.id}
-      data-dmd-kind={data.kind}
     >
       <NodeTooltip text={data.tooltip} visible={hovered && !selected} />
-      <NodeAppendix appendix={data.appendix} tone={data.tone} />
+      <NodeAppendix appendix={data.appendix} tone={data.tone} belowLink={Boolean(data.opensDiagram)} />
       <BaseNodeFrame tone={data.tone} selected={selected} className="overflow-hidden">
-        <div className="flex h-full flex-col">
+        <div
+          data-dmd-card-body="true"
+          style={{ paddingBottom: pad.bottom }}
+          className="flex h-full flex-col overflow-hidden"
+        >
           <div
+            style={{ ...sidePadding, paddingTop: 8 + pad.top }}
             className={[
-              'border-b px-3 py-2',
+              'border-b pb-2',
               toneStyle.border,
               toneStyle.headerBg,
             ].join(' ')}
           >
             <div className="flex items-center justify-between gap-2">
               <div
-                data-dmd-schema-title="true"
+                data-dmd-no-truncate="table title"
                 className={['truncate font-mono text-[12px] font-bold', toneStyle.headerText].join(' ')}
               >
                 {data.title}
@@ -67,7 +74,7 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
               </div>
             </div>
             {data.subtitle ? (
-              <div className="mt-0.5 truncate text-[10px] text-slate-600 dark:text-slate-300">{data.subtitle}</div>
+              <div data-dmd-no-truncate="table subtitle" className="mt-0.5 truncate text-[10px] text-slate-600 dark:text-slate-300">{data.subtitle}</div>
             ) : null}
           </div>
 
@@ -75,7 +82,8 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
             {fields.map((field) => (
               <div
                 key={field.name}
-                className="relative flex h-[28px] items-center justify-between gap-3 px-3 font-mono text-[11px]"
+                style={sidePadding}
+                className="relative flex h-[28px] items-center justify-between gap-3 font-mono text-[11px]"
               >
                 {(field.handle === 'target' || field.handle === 'both') && (
                   <Handle
@@ -88,8 +96,8 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
                     }}
                   />
                 )}
-                <span className="truncate font-medium text-slate-800 dark:text-slate-100">{field.name}</span>
-                <span className="shrink-0 text-[10px] text-slate-500 dark:text-slate-400">{field.type}</span>
+                <span data-dmd-no-truncate="field name" className="truncate font-medium text-slate-800 dark:text-slate-100">{field.name}</span>
+                <span className="shrink-0 text-[10px] text-slate-600 dark:text-slate-400">{field.type}</span>
                 {(field.handle === 'source' || field.handle === 'both') && (
                   <Handle
                     id={`${field.name}-out`}

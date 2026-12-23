@@ -2,19 +2,19 @@
 
 ## Purpose
 
-Implements custom React Flow edge renderers: `EdgeWithButton`, `EdgeWithNodeData`, and `AnimatedSvgEdge`.
+Draws the lines that need more than React Flow's standard edge.
 
 ## Start Here
 
-Read [index.ts](index.ts) for registered `edgeTypes`.
+Read [index.ts](index.ts) for the registered edge kinds.
 
 ## Contents
 
-- [AGENTS.md](AGENTS.md) — Scope guard and rules for edge components.
-- [EdgeWithButton.tsx](EdgeWithButton.tsx) — Smooth-step edge with clickable midpoint button opening the detail drawer.
-- [EdgeWithNodeData.tsx](EdgeWithNodeData.tsx) — Smooth-step edge displaying combined data read from connected nodes via `useNodesData`.
-- [AnimatedSvgEdge.tsx](AnimatedSvgEdge.tsx) — Smooth-step edge with true SVG `<animateMotion>` packet animation respecting the global pause toggle.
-- [index.ts](index.ts) — Exports `edgeTypes` map for `<ReactFlow />`.
+- [AGENTS.md](AGENTS.md): Scope guard and rules for edge components.
+- [index.ts](index.ts): Maps each edge kind to its component.
+- [AnimatedSvgEdge.tsx](AnimatedSvgEdge.tsx): Line with a moving dot.
+- [EdgeWithButton.tsx](EdgeWithButton.tsx): Line with a button that opens its details.
+- [EdgeWithNodeData.tsx](EdgeWithNodeData.tsx): Line with a value from each of its two cards.
 
 ## Navigation
 

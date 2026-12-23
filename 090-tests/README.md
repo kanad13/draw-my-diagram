@@ -2,54 +2,60 @@
 
 ## Purpose
 
-Owns the repository's testing strategy, executable checks, and manual verification gates proving structure, diagram contracts, layout invariants, offline single-file HTML packaging, zero external network usage, and interactive browser behavior.
+Holds every automated check, and names the few points that a person or agent must check by eye.
 
 ## Start Here
 
-Run the full verification suite from the repository root:
+Run the full suite from the repository root:
 
 ```bash
 npm run verify
 ```
 
-Prerequisites: Node.js 20+, installed `node_modules` (`npm install`), and the matching Chromium (`npm run setup:browser`). Without the matching build, checks warn and use an older cached Chromium or installed Chrome.
+It needs Node.js 22 or newer, `npm install`, and one run of `npm run setup:browser`. On Linux, run `npx playwright install --with-deps chromium` instead. Without the matching Chromium, the checks print a warning and use an older download or an installed Chrome.
 
-The [verify workflow](../.github/workflows/verify.yml) runs the same command in GitHub Actions on every pull request and on every push to `main`.
+The [verify workflow](../.github/workflows/verify.yml) runs the same command on GitHub for every pull request and every push to `main`.
 
-## Workflow Verification Map
+## What Each Check Proves
 
-| Caller and Start | Action | Expected Result | Boundaries | Evidence & Trigger |
-| :--- | :--- | :--- | :--- | :--- |
-| Maintainer or agent after moving files or editing docs | `npm run check:structure` | Ten-step numbering holds, every folder has `README.md` + `AGENTS.md`, relative links and `#heading` anchors resolve, every diagram JSON is indexed, and no forbidden banners appear. | Filesystem & Markdown | `010-structure-check.mjs` exits 0; run on every doc/structure edit. |
-| Authoring agent after editing `030-diagrams/*.json` | `npm run check:schema` | Closed schema, conditional handle/edge/field rules, `textCard` items, `initialView`/`slides` references, unique IDs, 2-level nesting cap, cycle check, `opensDiagram` targets, `edgeWithNodeData` metadata prerequisites, and raw JSON child bounds all pass. | Diagram JSON contract | `020-schema-check.mjs` exits 0; run before build. |
-| Maintainer modifying layout, schema, or structure logic | `npm run check:unit` | All regression tests pass for handle padding, `databaseSchema` header width, `textCard` sizing, disconnected slide-row layout, corner-label min width, pinned preservation, 2-level nesting, `TB` layout, negative schema boundaries, reveal `steps` rules, links between diagrams, structure checker rules, and matching creator credits. | Pure Node.js logic + `elkjs` + temp dirs | `040-regression-tests.mjs` exits 0 (0 failures, 0 skips); run on every logic/contract change. |
-| Maintainer or agent before release or commit | `npm run build` | `tsc --noEmit` passes and Vite emits exactly one self-contained `dist/index.html` with no split chunks. | TypeScript & Vite singlefile bundler | Zero TS errors; `dist/` contains only `index.html`. |
-| Reviewer verifying the delivered offline artifact | `npm run check:visual` | Playwright opens `dist/index.html` via `file://`, aborts any non-`file://` request, checks zero errors/overlaps/truncations, verifies Slide View boot/zoom/dimming/`ArrowLeft`/`ArrowRight`/`NodeSearch` focus guard/`textCard` non-overflow/top-banner visibility and non-overlap/fixed-button coordinate stability/Overview restore, verifies dual-theme toggling and OS `prefers-color-scheme: dark` + `prefers-reduced-motion: reduce` emulation, checks `Escape` layering, `/` search focus, `?` shortcuts popover, MiniMap toggle, slide-jump picker, and 1-hop hover dimming, and saves light and dark PNGs to `.verify-artifacts/`. | Headless Chromium, `file://` CORS, OS media queries, DOM layout & events | `030-visual-verify.mjs` exits 0 and writes `.verify-artifacts/<id>.png`, `<id>-slide-1.png`, and dark-mode snapshots. |
-| Reviewer checking interactive features in the delivered file | `npm run check:navigation` | Each scenario runs on its own `file://` page. Reveal steps move forward and back with a still camera, and upcoming cards stay hidden, unfocusable, and unclickable. A line in `showEdges` waits for its own step. Drill-down opens a linked diagram and Back restores the slide and step. The guided tour runs to its end. Page addresses reopen a position and survive bad input. The info popup shows safe links and licenses and closes by layer, the built HTML carries the credit and every license text, and the bottom bars never overlap while the drawer is open. | Headless Chromium, DOM events, packaged HTML | `050-navigation-verify.mjs` exits 0; run on every UI, build, or diagram change. |
-| Reader who wants a printed copy | `npm run check:export` | Every deck and one plain diagram export to real PDF files. Each page holds selectable text, its slide title, and exactly the cards of that slide, with all steps revealed and no controls. | Playwright print & filesystem | `060-export-verify.mjs` exits 0; runs inside `npm run verify`. |
+| Command | Run it after | It proves that |
+| :--- | :--- | :--- |
+| `npm run check:structure` | Moving a file or editing a document | Names and numbers follow the rules, every folder has its two files, each README lists its folder, links and heading links work, and no document has a banner such as `Status: Draft` or `Last updated:`. |
+| `npm run check:schema` | Editing a diagram | Every diagram follows the schema, and every reference between nodes, ports, edges, slides, steps, and files is valid. |
+| `npm run check:unit` | Changing a script, a rule, or a checker | The layout, deck rules, page addresses, and both checkers give the right result, also for broken input. |
+| `npm run build` | Changing the viewer | The viewer code in `020-app/` has no type errors, and the build works. |
+| `npm run check:visual` | Changing a diagram or the viewer | In every diagram, slide, and step, everything in the file appears, no text is hidden or cut off, and nothing overlaps. |
+| `npm run check:navigation` | Changing the viewer | The controls, shortcuts, and page addresses of the viewer work, and the file carries its credit and licenses. |
+| `npm run check:export` | Changing the viewer or the export | Each diagram prints to a PDF with the right pages, cards, lines, and text. A failed export writes no file. |
 
-## Cadence and Triggers
+- The last three commands need a current build, and stop when the build is older than its sources.
+- They open the built file over `file://` and fail on any network request.
+- `npm run verify` runs all seven in this order.
 
-- **Fast checks (every edit):** `npm run check:structure`, `npm run check:schema`, and `npm run check:unit`.
-- **Delivered-artifact check (every diagram/UI/build change and before commit):** `npm run verify`.
-- **Documentation asset refresh (whenever UI visuals or sample diagrams change):** `npm run capture:docs` after `npm run build`.
+## When to Run
 
-## Known Limits and Manual Verification Gates
+- **While you work:** Run the checks that the table names for your change.
+- **Before you complete any change:** Run `npm run verify`, also for a change to documents only.
+- **After the viewer or a sample changes:** Refresh the screenshots as [../010-docs/010-assets/README.md](../010-docs/010-assets/README.md) describes.
 
-- **Edge-label-on-edge collisions:** `030-visual-verify.mjs` checks node, appendix, group-bound, and header-truncation geometry, not orthogonal edge segments crossing edge labels. Always open `.verify-artifacts/<diagram-id>.png` visually after authoring or layout changes.
-- **Two-click cold start:** Starting from root [../README.md](../README.md), a zero-context reader reaches decisions, authoring rules, user guide, tool comparison, and this verification suite in at most two clicks and runs `npm run verify`.
+## What the Checks Cannot See
 
-- **Deleted samples:** `check:navigation` drives the bundled samples. It names and skips each scenario whose sample is missing.
+- **Label and line:** A label can sit closer to another line than to its own. Look at the pictures in `.verify-artifacts/` after every diagram change.
+- **Words in the guide:** No check compares a button name in the user guide with the viewer. Search the guide when you rename a control.
+- **Other browsers:** The checks run in Chromium only.
+- **Deleted samples:** `check:navigation` uses the bundled samples. It skips a scenario whose sample is missing, and prints how many it skipped.
+- **Scripts and tests:** TypeScript checks only `020-app/`.
 
 ## Contents
 
-- [AGENTS.md](AGENTS.md) — Verification rules and completion gate.
-- [010-structure-check.mjs](010-structure-check.mjs) — Numbering, paired-file, link, anchor, diagram-index, and banner checker.
-- [020-schema-check.mjs](020-schema-check.mjs) — Diagram JSON schema, handle integrity, nesting, bounds, and copy-cap validator.
-- [030-visual-verify.mjs](030-visual-verify.mjs) — Playwright `file://` runtime, zero-network, non-truncation, interaction, overlap, and PNG snapshot check.
-- [040-regression-tests.mjs](040-regression-tests.mjs) — Built-in `node:test` unit and contract regression suite.
-- [050-navigation-verify.mjs](050-navigation-verify.mjs) — Playwright scenarios for interactive features, run on parallel pages.
-- [060-export-verify.mjs](060-export-verify.mjs) — Exports real PDF files and checks their pages, cards, and text.
+- [AGENTS.md](AGENTS.md): Scope guard and rules for checks.
+- [010-structure-check.mjs](010-structure-check.mjs): Names, required files, indexes, links, and banners.
+- [020-schema-check.mjs](020-schema-check.mjs): Schema evaluation and references inside and between diagrams.
+- [030-visual-verify.mjs](030-visual-verify.mjs): Rendered result of every diagram, slide, and step.
+- [040-unit-tests.mjs](040-unit-tests.mjs): Layout, deck rules, page addresses, and shared helpers.
+- [050-navigation-verify.mjs](050-navigation-verify.mjs): Controls, shortcuts, addresses, and licenses.
+- [060-export-verify.mjs](060-export-verify.mjs): PDF export and its failure cases.
+- [070-contract-tests.mjs](070-contract-tests.mjs): Accepted and rejected input for both checkers.
 
 ## Navigation
 

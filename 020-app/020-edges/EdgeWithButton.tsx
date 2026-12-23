@@ -1,10 +1,9 @@
 /**
  * Smooth-step edge with an interactive midpoint button (`edgeWithButton`).
  *
- * Surfaces protocol, SLA, or failover policies directly on the connector path,
- * opens `DetailDrawer` on click, and disables pointer events and focus
- * (`tabIndex={-1}`) only during Slide View dimming (`opacity <= 0.1`) so
- * Overview hover softening (`0.35`) leaves policy buttons interactive.
+ * The button names a rule and opens its details. A line that a slide fades cannot be
+ * clicked or focused. Hover softening keeps the button live, because its opacity
+ * stays above the `0.1` limit.
  */
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath } from '@xyflow/react';
 import type { Edge, EdgeProps } from '@xyflow/react';
@@ -35,7 +34,7 @@ export function EdgeWithButton({
   data,
   style,
 }: EdgeProps<AppEdge>) {
-  const { onSelectDetail } = useInteraction();
+  const { onSelectEdge } = useInteraction();
   const toneStyle = getToneStyle(data?.tone);
   const opacity = style?.opacity !== undefined ? Number(style.opacity) : 1;
   const slideDimmed = opacity <= 0.1;
@@ -50,7 +49,7 @@ export function EdgeWithButton({
     borderRadius: 10,
   });
 
-  const btnText = data?.buttonLabel ?? data?.label ?? 'Inspect';
+  const btnText = data?.buttonLabel || data?.label || 'Details';
 
   return (
     <>
@@ -81,18 +80,10 @@ export function EdgeWithButton({
             tabIndex={slideDimmed ? -1 : 0}
             onClick={(e) => {
               e.stopPropagation();
-              onSelectDetail({
-                title: data?.label ?? btnText,
-                category: 'Edge Policy',
-                tone: data?.tone,
-                tag: `${data?.source ?? ''} → ${data?.target ?? ''}`,
-                details:
-                  data?.details ??
-                  `Connection "${id}" carries label "${btnText}". Add details in diagram JSON to document protocol, SLA, or failover rules.`,
-              });
+              onSelectEdge?.(id);
             }}
             className={[
-              'rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
+              'whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
               toneStyle.border,
               toneStyle.bg,
               toneStyle.badgeText,

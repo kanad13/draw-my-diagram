@@ -1,8 +1,15 @@
+/**
+ * Global styles: theme colors, React Flow overrides, and status animations.
+ *
+ * SVG lines and markers cannot use Tailwind classes, so their colors live here as
+ * `--dmd-*` properties. Each property has one light and one dark value.
+ */
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 @import "@xyflow/react/dist/style.css";
 
 :root {
+  color-scheme: light;
   --dmd-canvas: #f8fafc;
   --dmd-grid-dot: #cbd5e1;
   --dmd-handle-bg: #ffffff;
@@ -16,8 +23,8 @@
   --dmd-tone-blue-dot: #1d4ed8;
   --dmd-tone-emerald-stroke: #059669;
   --dmd-tone-emerald-dot: #047857;
-  --dmd-tone-amber-stroke: #d97706;
-  --dmd-tone-amber-dot: #b45309;
+  --dmd-tone-amber-stroke: #b45309;
+  --dmd-tone-amber-dot: #92400e;
   --dmd-tone-rose-stroke: #e11d48;
   --dmd-tone-rose-dot: #be123c;
   --dmd-tone-violet-stroke: #7c3aed;
@@ -25,6 +32,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --dmd-canvas: #0f172a;
   --dmd-grid-dot: #334155;
   --dmd-handle-bg: #1e293b;
@@ -60,8 +68,21 @@ body,
   --xy-background-color: var(--dmd-canvas);
 }
 
-.react-flow__node {
+.react-flow__node,
+.react-flow__edge {
   cursor: pointer;
+}
+
+/* React Flow removes the browser outline, so keyboard users need a visible replacement. */
+.react-flow__node:focus-visible {
+  outline: 3px solid var(--dmd-tone-blue-stroke);
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+
+.react-flow__edge:focus-visible .react-flow__edge-path,
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke-width: 4 !important;
 }
 
 .react-flow__handle {
@@ -118,15 +139,4 @@ body,
 .dmd-paused .dmd-status-pulse::after,
 .dmd-paused .dmd-status-spin {
   animation-play-state: paused;
-}
-
-.dmd-paused .react-flow__edge-path {
-  animation: none !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dmd-status-pulse::after,
-  .dmd-status-spin {
-    animation: none !important;
-  }
 }

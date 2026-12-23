@@ -10,12 +10,12 @@ New readers start with [030-user-guide.md](030-user-guide.md) and [040-tool-comp
 
 ## Contents
 
-- [AGENTS.md](AGENTS.md) — Scope guard and rules for plan and decision records.
-- [010-assets/README.md](010-assets/README.md) — Local Retina PNG screenshots captured from `dist/index.html`.
-- [010-plan.md](010-plan.md) — Active milestone, acceptance checks, and next runnable action.
-- [020-decisions.md](020-decisions.md) — Fixed project context and active architectural decisions.
-- [030-user-guide.md](030-user-guide.md) — Illustrated guide for viewing, navigating, and authoring diagrams.
-- [040-tool-comparison.md](040-tool-comparison.md) — Fair steelman comparison against draw.io, Excalidraw, Mermaid/D2, and tldraw.
+- [AGENTS.md](AGENTS.md): Scope guard and rules for plan and decision records.
+- [010-assets/README.md](010-assets/README.md): Local Retina PNG screenshots captured from `dist/index.html`.
+- [010-plan.md](010-plan.md): Active milestone, acceptance checks, and next runnable action.
+- [020-decisions.md](020-decisions.md): Fixed project context and active architectural decisions.
+- [030-user-guide.md](030-user-guide.md): Illustrated guide for viewing, navigating, and authoring diagrams.
+- [040-tool-comparison.md](040-tool-comparison.md): Comparison with draw.io, Excalidraw, Mermaid, D2, and tldraw, including where each is stronger.
 
 ## Navigation
 

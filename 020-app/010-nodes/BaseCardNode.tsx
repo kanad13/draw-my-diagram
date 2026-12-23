@@ -1,13 +1,13 @@
 /**
  * Standard rectangular process, service, or gateway card node (`baseCard`).
  *
- * Composes node utilities with symmetric per-side inner padding whenever
- * labeled or button handles occupy the left, right, top, or bottom edges so
- * port pills never overlap card copy.
+ * Each side gets its own inner padding. A side with a labeled or button port gets
+ * more, so a port label never covers the text of the card.
  */
 import { useState } from 'react';
 import type { Node, NodeProps } from '@xyflow/react';
 import type { DiagramNodeSpec } from '../types';
+import { getPillPadding } from '../cardMetrics.mjs';
 import { getToneStyle } from '../tones';
 import { renderNodeHandles } from './handles';
 import { BaseNodeFrame, NodeAppendix, NodeDiagramLink, NodeTooltip, StatusIndicator } from './nodeUtilities';
@@ -19,19 +19,6 @@ export type FlowNodeData = DiagramNodeSpec & {
 
 export type AppNode = Node<FlowNodeData>;
 
-function getSidePadPx(handles: AppNode['data']['handles'], side: 'left' | 'right'): number {
-  let maxLen = 0;
-  for (const h of handles ?? []) {
-    if ((h.kind === 'labeled' || h.kind === 'button') && h.position === side) {
-      const labelLen = (h.label ?? (h.kind === 'button' ? '+' : '')).length;
-      if (labelLen > maxLen) maxLen = labelLen;
-    }
-  }
-  if (maxLen === 0) return 12;
-  // Match 040-scripts/010-layout.mjs so even 18-char side handle labels never touch card copy.
-  return Math.max(56, Math.round(maxLen * 6.6 + 28));
-}
-
 /**
  * Renders one card with its status, copy, metric, and ports.
  *
@@ -41,14 +28,8 @@ function getSidePadPx(handles: AppNode['data']['handles'], side: 'left' | 'right
 export function BaseCardNode({ data, selected }: NodeProps<AppNode>) {
   const [hovered, setHovered] = useState(false);
   const toneStyle = getToneStyle(data.tone);
-  const leftPadPx = getSidePadPx(data.handles, 'left');
-  const rightPadPx = getSidePadPx(data.handles, 'right');
-  const hasBottomLabel = (data.handles ?? []).some(
-    (h) => (h.kind === 'labeled' || h.kind === 'button') && h.position === 'bottom'
-  );
-  const hasTopLabel = (data.handles ?? []).some(
-    (h) => (h.kind === 'labeled' || h.kind === 'button') && h.position === 'top'
-  );
+  const pad = getPillPadding(data.handles);
+  const hasHeader = Boolean(data.tag || (data.status && data.status !== 'none'));
 
   return (
     <div
@@ -56,42 +37,48 @@ export function BaseCardNode({ data, selected }: NodeProps<AppNode>) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       data-dmd-node={data.id}
-      data-dmd-kind={data.kind}
     >
       <NodeTooltip text={data.tooltip} visible={hovered && !selected} />
-      <NodeAppendix appendix={data.appendix} tone={data.tone} />
+      <NodeAppendix appendix={data.appendix} tone={data.tone} belowLink={Boolean(data.opensDiagram)} />
       <BaseNodeFrame tone={data.tone} selected={selected}>
         <div
-          style={{ paddingLeft: `${leftPadPx}px`, paddingRight: `${rightPadPx}px` }}
+          data-dmd-card-body="true"
+          style={{
+            paddingLeft: pad.left || 16,
+            paddingRight: pad.right || 16,
+            paddingTop: 10 + pad.top,
+            paddingBottom: 10 + pad.bottom,
+          }}
           className={[
-            'flex h-full flex-col justify-between gap-1.5',
-            hasTopLabel ? 'pt-6' : 'pt-2.5',
-            hasBottomLabel ? 'pb-7.5' : 'pb-2.5',
+            'flex h-full flex-col gap-1.5 overflow-hidden',
+            hasHeader || data.metric ? 'justify-between' : 'justify-center',
           ].join(' ')}
         >
-          <div className="flex items-start justify-between gap-2">
-            {data.tag ? (
-              <span
-                className={[
-                  'inline-block rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wide',
-                  toneStyle.badgeBg,
-                  toneStyle.badgeText,
-                ].join(' ')}
-              >
-                {data.tag}
-              </span>
-            ) : (
-              <span />
-            )}
-            <StatusIndicator status={data.status} />
-          </div>
+          {hasHeader ? (
+            <div className="flex items-start justify-between gap-2">
+              {data.tag ? (
+                <span
+                  className={[
+                    'inline-block rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wide',
+                    toneStyle.badgeBg,
+                    toneStyle.badgeText,
+                  ].join(' ')}
+                >
+                  {data.tag}
+                </span>
+              ) : (
+                <span />
+              )}
+              <StatusIndicator status={data.status} />
+            </div>
+          ) : null}
 
           <div className="min-w-0">
-            <div className="truncate text-[13px] font-semibold leading-tight text-slate-900 dark:text-slate-50">
+            <div className="break-words text-[13px] font-semibold leading-tight text-slate-900 dark:text-slate-50">
               {data.title}
             </div>
             {data.subtitle ? (
-              <div className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-600 dark:text-slate-300">
+              <div className="mt-0.5 break-words text-[11px] leading-snug text-slate-600 dark:text-slate-300">
                 {data.subtitle}
               </div>
             ) : null}

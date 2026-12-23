@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Holds all diagram source JSON files, the closed JSON schema, and the deterministic authoring playbook that governs how AI agents draw and revise diagrams.
+Holds every diagram file, the schema that they follow, and the rules for writing them.
 
 ## Start Here
 
@@ -10,15 +10,15 @@ Read [AGENTS.md](AGENTS.md) and [010-schema.json](010-schema.json) before creati
 
 ## Contents
 
-- [AGENTS.md](AGENTS.md) — Deterministic component-selection matrix, handle rules, animation restraint rules, and authoring workflow.
-- [010-schema.json](010-schema.json) — Closed JSON Schema validating every diagram file.
-- [020-guided-tour.json](020-guided-tour.json) — Bundled sample: five-slide tour of the viewer that uses reveal steps and a linked diagram. The viewer opens it first.
-- [030-ticket-management.json](030-ticket-management.json) — Bundled sample: ticket intake, schema, tiered L1–L3 support groups, SLA breach escalation, resolution, and future Auto-Triage.
-- [040-multi-cloud-deployment.json](040-multi-cloud-deployment.json) — Bundled sample: global Edge DNS failover, AWS primary region, GCP standby replica, mTLS/failover policies, and future Azure DR.
-- [050-incident-walkthrough.json](050-incident-walkthrough.json) — Bundled sample: slide-camera walkthrough pairing plain-text `textCard` slides with a hybrid timeline and root-cause sub-diagram.
-- [090-smoke-fixture.json](090-smoke-fixture.json) — Bundled sample and minimal reference fixture exercising every node, utility, handle, and edge kind.
+- [AGENTS.md](AGENTS.md): How to choose an outcome, write each field, and check the result.
+- [010-schema.json](010-schema.json): Closed JSON Schema validating every diagram file.
+- [020-guided-tour.json](020-guided-tour.json): Bundled sample: five-slide tour of the viewer that uses reveal steps and a linked diagram. The viewer opens it first.
+- [030-ticket-management.json](030-ticket-management.json): Bundled sample: a support ticket on its way through three support levels, with a link to the incident deck.
+- [040-multi-cloud-deployment.json](040-multi-cloud-deployment.json): Bundled sample: an AWS region, its GCP standby, the failover rules between them, and a planned Azure region.
+- [050-incident-walkthrough.json](050-incident-walkthrough.json): Bundled sample: a four-slide incident review with text cards, a timeline that reveals step by step, and a root-cause diagram.
+- [090-smoke-fixture.json](090-smoke-fixture.json): Reference file with one of every node, port, and edge kind, and a group that opens a diagram. Keep it when you delete the samples.
 
-To replace the samples with your own diagrams, follow [Starting a Clean User Workspace](AGENTS.md#starting-a-clean-user-workspace).
+To delete the samples, follow [Starting a Clean User Workspace](AGENTS.md#starting-a-clean-user-workspace).
 
 ## Navigation
 

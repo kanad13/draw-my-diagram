@@ -4,13 +4,13 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `020-app/010-nodes/`.
 
 ## Scope Guard
 
-- Keep only node utilities, handle primitives, and custom node renderers here. Never place edge, control, or devtools components here; link to [../020-edges/README.md](../020-edges/README.md), [../030-controls/README.md](../030-controls/README.md), or [../040-misc/README.md](../040-misc/README.md).
+- Keep only cards, groups, ports, and their shared parts here. Lines belong in [../020-edges/README.md](../020-edges/README.md), and controls in [../030-controls/README.md](../030-controls/README.md).
 
 ## Local Rules
 
-- **Deterministic sizing:** Respect `style.width` and `style.height` passed by `App.tsx` so Playwright bounding-box overlap checks match rendered output exactly.
-- **Appendix data attribute:** Render `NodeAppendix` elements with `data-dmd-appendix="true"` so `090-tests/030-visual-verify.mjs` includes appendix boxes in overlap checks.
-- **Diagram links:** Render `NodeDiagramLink` in every node kind, because `opensDiagram` is valid on all of them.
-- **Group label clearance:** Render `LabeledGroupNode` corner labels inside the reserved top/bottom padding (`<= 32px` height) so child nodes never collide with group headers.
-- **Text overflow attribute:** Mark `TextCardNode` bullet containers with `data-dmd-text-body="true"` so `090-tests/030-visual-verify.mjs` verifies `scrollHeight <= clientHeight`.
-- **Articulation:** Write component comments that explain non-obvious invariants (~Fog 10) per root [AGENTS.md](../../AGENTS.md).
+- **Fixed size:** Fill the width and height that the diagram file gives. Never let content change the size of a card.
+- **Room for port labels:** Take the inner padding from `getPillPadding` in [../cardMetrics.mjs](../cardMetrics.mjs). The layout script reserves the same space.
+- **Text area:** Mark the area that holds the card's text with `data-dmd-card-body`. The visual check fails when text overflows it or a label covers it.
+- **Text:** Never cut off text with an ellipsis. The visual check rejects it. Mark text outside the card's text area with `data-dmd-no-truncate="<name>"`, so the check covers it too.
+- **Links:** Render `NodeDiagramLink` in every node kind, because `opensDiagram` is valid on all of them.
+- **Articulation:** Write comments for maintainers who change one component without reading the others.

@@ -4,14 +4,14 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `040-scripts/`.
 
 ## Scope Guard
 
-- Keep only dev-time Node.js helper scripts here. Never import these scripts inside `020-app/`, and never place test suites here; verification belongs in [../090-tests/README.md](../090-tests/README.md).
+- Keep only Node.js scripts for development here. The viewer never imports them. Tests belong in [../090-tests/README.md](../090-tests/README.md).
 
 ## Local Rules
 
-- **Preserve manual pins:** Never overwrite `position` on any node with `"pinned": true`. Grow a pinned group only when an unpinned child no longer fits.
-- **Stable samples:** Re-run `npm run layout` after changing a sizing rule. A regression test fails when any diagram file differs from fresh layout output.
-- **Deterministic sizing:** Compute node width and height from node content (handles, schema rows, wrapped `textCard` bullets, appendix clearance, group corner-label padding) before invoking `elkjs`, and lay out disconnected slide roots left-to-right only when no un-slided top-level nodes exist.
-- **One browser launcher:** Open Chromium only through `launchChromium` in [030-browser.mjs](030-browser.mjs), so checks, screenshots, and PDF exports use the same engine.
-- **Exports stay outside Git:** Write generated files for users to `exports/`, which Git ignores.
-- **Zero external network:** Scripts operate strictly on local repository files. The one exception is `npm run setup:browser`, which downloads Chromium.
-- **Articulation:** Explain layout spacing constants with brief rationale comments (~Fog 10) per root [AGENTS.md](../AGENTS.md).
+- **Shared helpers:** Take paths, the diagram list, and the build check from [060-project-files.mjs](060-project-files.mjs). Open Chromium only through [030-browser.mjs](030-browser.mjs).
+- **Pinned nodes:** Follow [ADR-020](../010-docs/020-decisions.md#adr-020---offline-elkjs-layout-that-never-moves-a-pinned-card). Never change the position of a pinned node.
+- **After a size change:** Run `npm run layout` and commit the changed diagrams. A unit test fails when a bundled diagram differs from a fresh layout.
+- **All or nothing:** Write a file only after the whole result is ready, and exit with an error when anything fails.
+- **No network:** Scripts read and write local files only. The one exception is `npm run setup:browser`, which downloads Chromium.
+- **Generated files:** Write files for users to `exports/`, which Git ignores.
+- **Articulation:** Write error messages for a user who does not know the script. Name the file and the next step.

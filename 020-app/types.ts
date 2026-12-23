@@ -127,6 +127,7 @@ export interface DetailPayload {
   status?: StatusKind;
   tag?: string;
   metric?: string;
+  tooltip?: string;
   details?: string | string[];
   opensDiagram?: string;
 }

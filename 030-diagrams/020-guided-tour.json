@@ -25,7 +25,6 @@
       "targetIds": [
         "screen"
       ],
-      "caption": "The view bar is in the bottom-left corner.",
       "steps": [
         {
           "show": [
@@ -68,7 +67,7 @@
       "targetIds": [
         "drill-in"
       ],
-      "caption": "Select Open on the card. Then select Back to return here."
+      "caption": "Select Open on the card, then Back to return."
     },
     {
       "id": "make-yours",
@@ -78,7 +77,6 @@
         "generate",
         "share"
       ],
-      "caption": "Start by describing what you want.",
       "steps": [
         {
           "show": [
@@ -102,7 +100,7 @@
           "showEdges": [
             "e-share-describe"
           ],
-          "caption": "Ask for changes at any time. The agent updates the same file."
+          "caption": "Ask for changes at any time, and the agent updates the same file."
         }
       ]
     }
@@ -119,7 +117,7 @@
         "This file is one web page. It works without a network connection.",
         "Press the right arrow or select Next to continue.",
         "Press the left arrow or select Prev to go back.",
-        "Press Escape to see the whole canvas at any time."
+        "Press Escape to leave the slides. Press 0 to see the whole canvas."
       ],
       "position": {
         "x": 480,
@@ -127,7 +125,7 @@
       },
       "pinned": true,
       "width": 380,
-      "height": 296
+      "height": 242
     },
     {
       "id": "screen",
@@ -148,7 +146,7 @@
       "id": "top-bar",
       "kind": "baseCard",
       "title": "Top Bar",
-      "subtitle": "Switch diagrams, search cards, and change the theme.",
+      "subtitle": "Switch diagrams, search, or change theme.",
       "tag": "TOP",
       "tone": "blue",
       "parentId": "screen",
@@ -163,19 +161,19 @@
       },
       "pinned": true,
       "width": 240,
-      "height": 94
+      "height": 102
     },
     {
       "id": "slide-bar",
       "kind": "baseCard",
       "title": "Slide Bar",
-      "subtitle": "Move between slides. Select the counter to pick one.",
+      "subtitle": "Move between slides or pick one.",
       "tag": "BOTTOM CENTER",
-      "tone": "violet",
+      "tone": "neutral",
       "parentId": "screen",
       "details": [
         "Prev and Next move one step or one slide.",
-        "Overview shows the whole canvas. Present returns to the slides."
+        "Overview shows the whole canvas. Present Slides returns to the deck."
       ],
       "position": {
         "x": 380,
@@ -189,9 +187,9 @@
       "id": "view-bar",
       "kind": "baseCard",
       "title": "View Bar",
-      "subtitle": "Zoom, open help with ?, and read credits with i.",
+      "subtitle": "Zoom, get help, and see credits.",
       "tag": "BOTTOM LEFT",
-      "tone": "amber",
+      "tone": "neutral",
       "parentId": "screen",
       "details": [
         "Map shows or hides the small overview map.",
@@ -210,9 +208,9 @@
       "id": "mini-map",
       "kind": "baseCard",
       "title": "Small Map",
-      "subtitle": "Shows your place on the full canvas.",
+      "subtitle": "Shows your place on the canvas.",
       "tag": "BOTTOM RIGHT",
-      "tone": "emerald",
+      "tone": "neutral",
       "parentId": "screen",
       "details": "Drag inside the map to move around a large diagram.",
       "position": {
@@ -243,9 +241,9 @@
       "id": "click-me",
       "kind": "baseCard",
       "title": "Select This Card",
-      "subtitle": "A panel with more detail opens on the right.",
+      "subtitle": "More detail opens on the right.",
       "tag": "TRY IT",
-      "tone": "violet",
+      "tone": "neutral",
       "details": [
         "This panel holds facts that would crowd the card.",
         "Press Escape once to close the panel and stay on the slide."
@@ -264,7 +262,7 @@
       "title": "Support Desk",
       "subtitle": "See how a support ticket moves.",
       "tag": "OPEN ME",
-      "tone": "rose",
+      "tone": "neutral",
       "opensDiagram": "030-ticket-management",
       "details": "The Open button shows a more detailed diagram. Select Back to return to this slide.",
       "position": {
@@ -279,7 +277,7 @@
       "id": "describe",
       "kind": "baseCard",
       "title": "Describe It",
-      "subtitle": "Tell your AI agent what to explain and to whom.",
+      "subtitle": "Say what to explain, and to whom.",
       "tag": "STEP 1",
       "tone": "blue",
       "details": [
@@ -292,7 +290,6 @@
       },
       "pinned": true,
       "width": 240,
-      "height": 94,
       "handles": [
         {
           "id": "out",
@@ -304,15 +301,16 @@
           "type": "target",
           "position": "bottom"
         }
-      ]
+      ],
+      "height": 94
     },
     {
       "id": "generate",
       "kind": "baseCard",
       "title": "Agent Builds It",
-      "subtitle": "The agent writes the diagram file and checks the result.",
+      "subtitle": "It writes and checks the diagram.",
       "tag": "STEP 2",
-      "tone": "violet",
+      "tone": "neutral",
       "details": "The agent runs npm run layout and npm run verify.",
       "position": {
         "x": 1800,
@@ -336,7 +334,6 @@
       },
       "pinned": true,
       "width": 240,
-      "height": 94,
       "handles": [
         {
           "id": "in",
@@ -348,7 +345,8 @@
           "type": "source",
           "position": "bottom"
         }
-      ]
+      ],
+      "height": 94
     }
   ],
   "edges": [
@@ -379,10 +377,9 @@
       "target": "share",
       "sourceHandle": "out",
       "targetHandle": "in",
-      "kind": "animatedSvg",
+      "kind": "standard",
       "label": "one file",
-      "tone": "violet",
-      "durationSec": 2
+      "tone": "neutral"
     },
     {
       "id": "e-share-describe",

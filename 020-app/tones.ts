@@ -3,7 +3,7 @@
  *
  * Centralizes light/dark Tailwind class sets and CSS-variable SVG strokes so
  * diagram JSON stays restricted to named semantic tones rather than raw hexes.
- * Dark mode keeps card bodies opaque (`slate-800` on `slate-950`) while using
+ * Dark mode keeps card bodies opaque (`slate-800` on a `slate-900` canvas) while using
  * translucent tints on headers, badges, and group containers.
  */
 import type { Tone } from './types';
