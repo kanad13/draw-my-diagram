@@ -273,6 +273,38 @@ describe('offline layout sizing and invariants (040-scripts/010-layout.mjs)', ()
     assert.deepEqual(c1.position, { x: 25, y: 70 });
   });
 
+  it('grows a pinned group around a re-sized unpinned child without moving the group', async () => {
+    const doc = makeValidDoc({
+      nodes: [
+        { id: 'g1', kind: 'labeledGroup', title: 'Tier', pinned: true, position: { x: 100, y: 80 }, width: 200, height: 120 },
+        {
+          id: 'c1',
+          kind: 'baseCard',
+          title: 'Wide Child Card',
+          parentId: 'g1',
+          handles: [{ id: 'ok', type: 'source', position: 'right', kind: 'labeled', label: 'long side label' }],
+        },
+      ],
+      edges: [],
+    });
+    const once = await computeDiagramLayout(doc);
+    const group = once.nodes.find((n) => n.id === 'g1');
+    assert.deepEqual(group.position, { x: 100, y: 80 });
+    assert.ok(group.width > 200 && group.height > 120);
+    assert.deepEqual(validateDiagramObject(once, '099-sample.json'), []);
+    assert.deepEqual(await computeDiagramLayout(once), once);
+  });
+
+  it('keeps every diagram file valid and unchanged when layout runs again', async () => {
+    const dir = new URL('../030-diagrams/', import.meta.url);
+    for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json') && f !== '010-schema.json')) {
+      const doc = JSON.parse(fs.readFileSync(new URL(file, dir), 'utf8'));
+      const next = await computeDiagramLayout(doc);
+      assert.deepEqual(validateDiagramObject(next, file), [], `${file} fails after layout`);
+      assert.deepEqual(next, doc, `${file} is stale; run npm run layout`);
+    }
+  });
+
   it('lays out 2-level nested groups (outer -> inner -> leaf) and validates cleanly', async () => {
     const doc = {
       id: '099-nested',

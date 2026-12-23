@@ -34,7 +34,7 @@ Build the viewer with React, `@xyflow/react` (MIT), Tailwind CSS (MIT), Vite (MI
 
 ### Selected approach
 
-Run `elkjs` (EPL-2.0) strictly offline inside [040-scripts/010-layout.mjs](../040-scripts/010-layout.mjs). Compute node dimensions before calling ELK, support up to two nested `labeledGroup` levels (`outerGroup -> innerGroup -> leaf`), and place disconnected top-level slide roots left-to-right without colliding with pinned or un-slided top-level nodes. Write computed `position`, `width`, and `height` back to JSON while preserving authored coordinates and sizes on any node marked `"pinned": true`.
+Run `elkjs` (EPL-2.0) strictly offline inside [040-scripts/010-layout.mjs](../040-scripts/010-layout.mjs). Compute node dimensions before calling ELK, support up to two nested `labeledGroup` levels (`outerGroup -> innerGroup -> leaf`), and place disconnected top-level slide roots left-to-right without colliding with pinned or un-slided top-level nodes. Write computed `position`, `width`, and `height` back to JSON while preserving authored coordinates and sizes on any node marked `"pinned": true`. Grow a pinned group only when an unpinned child no longer fits inside it.
 
 ### Rejected approaches
 
