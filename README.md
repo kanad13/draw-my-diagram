@@ -21,7 +21,8 @@ Every diagram compiles into one local HTML file you can open, inspect, and prese
   - Hover a card in Overview mode to dim unrelated boxes and highlight direct neighbors.
   - Search by title, tag, subtitle, or ID with `/` or `Cmd/Ctrl+K` to jump straight to any component.
   - Switch between `System`, `Light`, and `Dark` themes at any time.
-  - Toggle the MiniMap to navigate wide diagrams.
+  - Zoom with the slider or a preset, press `0` to fit everything, and select **Map** for a small overview of wide diagrams.
+  - Press `?` to list every keyboard shortcut.
   - Pause motion during reviews or screen shares.
 - **Built-in walkthrough presentations:**
   - Say what you want in plain words. Your agent picks a diagram, a deck, a step-by-step reveal, or linked diagrams.
@@ -32,7 +33,7 @@ Every diagram compiles into one local HTML file you can open, inspect, and prese
   - Dim inactive nodes and edges to 6% opacity so viewers focus on the active slide.
   - Step through slides with `Prev`, `Next`, the slide-jump picker, or keyboard arrows.
 - **Private, local, one-file delivery:**
-  - Build output is a single offline `dist/index.html` file (about 603 KB with all bundled diagrams).
+  - Build output is a single offline `dist/index.html` file (about 604 KB with all bundled diagrams).
   - Double-click the file to open every diagram behind one switcher dropdown with zero web server.
   - Export any deck or diagram to a PDF with selectable text through one command.
   - Zero diagram data leaves your machine.
@@ -43,12 +44,13 @@ Every diagram compiles into one local HTML file you can open, inspect, and prese
 
 ## Try It in 60 Seconds
 
-You need Node.js 20+ and npm to install dependencies and build the viewer locally.
+You need two things: [Node.js 20 or newer](https://nodejs.org), which includes the `npm` command, and an AI coding agent. An AI coding agent is a tool such as Claude Code, Codex, or Cursor that reads and edits files in a folder.
 
 - **Run on a fresh clone:**
   - Run `npm install` to download the local packages.
   - Run `npm run build` to compile `dist/index.html`.
   - Double-click `dist/index.html` to open the guided tour. Press the right arrow to learn the viewer in five slides.
+  - Run `npm run setup:browser` once before you export a PDF or run the checks. It downloads the browser that both use.
   - Run `npm run dev` if you prefer live reload during local editing.
 - **Use for your own project:**
   - Create a new Git branch to keep `main` clean for upstream updates.
@@ -103,13 +105,14 @@ flowchart LR
 | `npm run build` | Type-checks with TypeScript and compiles `dist/index.html`. |
 | `npm run capture:docs` | Refreshes the Retina screenshots in `010-docs/010-assets/` from `dist/index.html`. |
 | `npm run export:pdf -- <id>` | Rebuilds the viewer and writes `exports/<id>.pdf` with one page per slide. |
+| `npm run setup:browser` | Downloads the Chromium browser that PDF export and `npm run verify` use. Run it once. |
 | `npm run verify` | Runs structure, schema, unit regression, build, visual, navigation, and PDF export checks. |
 
 - **Under the hood:**
   - The viewer runs on React, `@xyflow/react`, Tailwind CSS, Vite, and `vite-plugin-singlefile`.
   - Diagrams load at build time via `import.meta.glob`, so the browser never calls `fetch()` over `file://`.
-  - Layout runs offline in Node.js with `elkjs` and preserves coordinates on nodes marked `"pinned": true`.
-  - Playwright opens `dist/index.html` over `file://`, aborts external requests, checks geometry, and writes PNG snapshots.
+  - Layout runs offline in Node.js with `elkjs`, a graph layout library, and preserves coordinates on nodes marked `"pinned": true`.
+  - Playwright, a browser automation tool, opens `dist/index.html` over `file://`, aborts external requests, checks geometry, and writes PNG snapshots.
   - Visual components use typography, borders, and inline SVG paths without icon packs or external fonts.
 
 ## Where to Go Next

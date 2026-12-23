@@ -1,5 +1,5 @@
 /**
- * Slide-in right drawer displaying metadata for clicked nodes, handles, or edges.
+ * Right-side drawer displaying metadata for clicked nodes, handles, or edges.
  *
  * Keeps card faces uncluttered by moving runbooks, SLAs, owners, and policy
  * notes into this on-demand inspection pane. Offers the linked diagram when the

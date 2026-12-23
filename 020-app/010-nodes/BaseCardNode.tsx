@@ -60,7 +60,7 @@ export function BaseCardNode({ data, selected }: NodeProps<AppNode>) {
           className={[
             'flex h-full flex-col justify-between gap-1.5',
             hasTopLabel ? 'pt-6' : 'pt-2.5',
-            hasBottomLabel ? 'pb-6' : 'pb-2.5',
+            hasBottomLabel ? 'pb-7.5' : 'pb-2.5',
           ].join(' ')}
         >
           <div className="flex items-start justify-between gap-2">

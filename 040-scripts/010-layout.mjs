@@ -496,7 +496,8 @@ async function main() {
       : allFiles;
 
   if (targets.length === 0) {
-    console.error('No matching diagram JSON files found.');
+    const names = allFiles.map((f) => f.replace('.json', '')).join(', ');
+    console.error(`No diagram matches "${args.join(' ')}" in 030-diagrams/. Available: ${names || 'none'}`);
     process.exit(1);
   }
 

@@ -57,7 +57,14 @@ export function listPageAddresses(doc) {
  */
 export async function exportPdf(browser, diagramId, outFile) {
   const jsonFile = path.join(DIAGRAMS_DIR, `${diagramId}.json`);
-  if (!fs.existsSync(jsonFile)) throw new Error(`No diagram "${diagramId}" in 030-diagrams/.`);
+  if (!fs.existsSync(jsonFile)) {
+    const names = fs
+      .readdirSync(DIAGRAMS_DIR)
+      .filter((f) => f.endsWith('.json') && f !== '010-schema.json')
+      .map((f) => f.replace('.json', ''))
+      .sort();
+    throw new Error(`No diagram "${diagramId}" in 030-diagrams/. Available: ${names.join(', ') || 'none'}`);
+  }
   if (!fs.existsSync(DIST_HTML)) throw new Error('No dist/index.html. Run "npm run build" first.');
   const doc = JSON.parse(fs.readFileSync(jsonFile, 'utf8'));
 

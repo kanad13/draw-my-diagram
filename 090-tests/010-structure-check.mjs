@@ -126,7 +126,7 @@ export function runStructureCheck(rootDir = ROOT) {
       const full = path.join(dir, entry.name);
       if (entry.name.startsWith('.')) {
         if (isRoot && entry.name !== '.gitignore' && entry.name !== '.env.example' && !IGNORED_DIRS.has(entry.name)) {
-          errors.push(`Unexpected dot entry at root: ${entry.name}`);
+          errors.push(`Unexpected dot entry at root: ${entry.name} (put scratch files in .verify-artifacts/)`);
         }
         continue;
       }
@@ -145,7 +145,7 @@ export function runStructureCheck(rootDir = ROOT) {
       } else if (entry.isFile()) {
         if (isRoot) {
           if (!ROOT_ALLOWED_FILES.has(entry.name)) {
-            errors.push(`Disallowed file at repository root: ${entry.name}`);
+            errors.push(`Disallowed file at repository root: ${entry.name} (put scratch files in .verify-artifacts/)`);
           }
         } else if (entry.name.endsWith('.md') && entry.name !== 'README.md' && entry.name !== 'AGENTS.md') {
           const stem = entry.name.slice(0, -3);

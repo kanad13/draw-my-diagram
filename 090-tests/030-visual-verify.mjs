@@ -556,7 +556,13 @@ async function main() {
       const handleBtn = page.locator('[data-dmd-button-handle]').first();
       if ((await handleBtn.count()) > 0) {
         await handleBtn.click({ force: true });
-        await page.locator('[data-dmd-detail-drawer="true"]').waitFor({ state: 'visible', timeout: 3000 });
+        const drawer = page.locator('[data-dmd-detail-drawer="true"]');
+        await drawer.waitFor({ state: 'visible', timeout: 3000 });
+        const drawerText = await drawer.innerText();
+        const notes = doc.nodes.flatMap((n) => n.handles ?? []).flatMap((h) => h.actionNote ?? []);
+        if (!notes.some((note) => drawerText.includes(note))) {
+          errors.push(`${doc.id}: port button drawer does not show its actionNote`);
+        }
         await page.locator('button[aria-label="Close detail drawer"]').click();
       }
 
@@ -704,26 +710,35 @@ async function main() {
       }
     }
 
-    // Exercise 1-hop hover dimming in Overview mode on 090-smoke-fixture when present.
+    // Exercise 1-hop hover dimming in Overview mode on the smoke fixture, or on the first diagram without it.
     const hoverDoc = docs.find((d) => d.id === '090-smoke-fixture') ?? docs[0];
     await switcher.selectOption(hoverDoc.id);
     await page.waitForTimeout(350);
     await zoomSelect.selectOption('fit');
     await page.waitForTimeout(250);
-    const hoverLeaf = page.locator('[data-dmd-node="svc-ingest"]');
-    if ((await hoverLeaf.count()) > 0) {
-      await hoverLeaf.hover({ position: { x: 40, y: 30 } });
-      await page.waitForTimeout(150);
-      const hoverState = await page.evaluate(() => {
-        const dimmed = [];
-        for (const w of document.querySelectorAll('.react-flow__node')) {
-          const op = Number(getComputedStyle(w).opacity);
-          if (op < 0.5 && op > 0.2) dimmed.push(w.getAttribute('data-id'));
+    const hoverCards = hoverDoc.nodes.filter((n) => n.kind !== 'labeledGroup');
+    const linkedTo = (id) =>
+      new Set(hoverDoc.edges.flatMap((e) => (e.source === id ? [e.target] : e.target === id ? [e.source] : [])).concat(id));
+    const candidates = hoverCards.filter((n) => linkedTo(n.id).size > 1 && linkedTo(n.id).size < hoverCards.length);
+    // A card with lines in both directions proves that the highlight follows each direction.
+    const hoverCard =
+      candidates.find((n) => hoverDoc.edges.some((e) => e.source === n.id) && hoverDoc.edges.some((e) => e.target === n.id)) ??
+      candidates[0];
+    if (!hoverCard) {
+      console.warn(`Warning: hover check skipped; ${hoverDoc.id} has no card with both linked and unlinked cards`);
+    } else {
+      await page.locator(`[data-dmd-node="${hoverCard.id}"]`).hover({ position: { x: 40, y: 30 } });
+      await page.waitForTimeout(300);
+      const softened = await page.evaluate(() =>
+        [...document.querySelectorAll('.react-flow__node')]
+          .filter((w) => Math.abs(Number(getComputedStyle(w).opacity) - 0.35) < 0.05)
+          .map((w) => w.getAttribute('data-id'))
+      );
+      for (const card of hoverCards) {
+        const shouldSoften = !linkedTo(hoverCard.id).has(card.id);
+        if (softened.includes(card.id) !== shouldSoften) {
+          errors.push(`Hovering ${hoverCard.id} should ${shouldSoften ? 'soften' : 'keep'} card ${card.id}`);
         }
-        return dimmed;
-      });
-      if (hoverState.length === 0) {
-        errors.push('Overview 1-hop hover on svc-ingest did not soften any unrelated nodes to ~0.35');
       }
       await page.mouse.move(10, 10);
       await page.waitForTimeout(150);
@@ -767,10 +782,6 @@ async function main() {
       });
     }
 
-    if (blockedRequests.length > 0) {
-      errors.push(`Blocked non-file:// network requests: ${blockedRequests.join(', ')}`);
-    }
-
     // Verify OS prefers-color-scheme: dark and prefers-reduced-motion: reduce on fresh file:// context.
     const osCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
@@ -805,6 +816,10 @@ async function main() {
       errors.push(`OS prefers-reduced-motion: reduce did not pause animated dots (found ${osResult.animatedDotCount})`);
     }
     await osCtx.close();
+
+    if (blockedRequests.length > 0) {
+      errors.push(`Blocked non-file:// network requests: ${blockedRequests.join(', ')}`);
+    }
   } finally {
     await browser.close();
   }

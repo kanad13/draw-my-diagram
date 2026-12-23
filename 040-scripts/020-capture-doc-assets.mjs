@@ -21,6 +21,8 @@ const ASSETS_DIR = path.join(ROOT, '010-docs', '010-assets');
  * @param {import('playwright').Page} page Page that shows the viewer.
  */
 async function fitCanvas(page) {
+  // A pointer left on a card would fade the rest of the diagram and show a tooltip.
+  await page.mouse.move(5, 5);
   // An opening drawer narrows the canvas a moment later, and an early fit would use the old width.
   await page.waitForTimeout(250);
   await page.locator('select[aria-label="Zoom preset"]').selectOption('fit');

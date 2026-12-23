@@ -68,7 +68,7 @@ export function parseLocation(hash: string, docs: DiagramDocument[]): ViewerLoca
  * Formats a location as the `#` part of an address.
  *
  * @param location - Diagram, view, and deck position.
- * @returns Address that {@link parseLocation} reads back to the same location.
+ * @returns Address that {@link parseLocation} reads back. An Overview address omits the deck position.
  */
 export function formatLocation({ diagramId, viewMode, position }: ViewerLocation): string {
   if (viewMode === 'overview') return `#/${diagramId}/overview`;
