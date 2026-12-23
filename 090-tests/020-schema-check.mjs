@@ -4,7 +4,7 @@
  * Mirrors every structural constraint declared in `030-diagrams/010-schema.json`
  * plus cross-reference invariants that pure JSON Schema cannot express (unique
  * IDs, handle matching, group cycles, group depth <= 2, raw JSON child bounds,
- * `textCard` items, `initialView`/`slides` target references, and
+ * `textCard` items, `initialView`/`slides` target references, reveal `steps`, and
  * `edgeWithNodeData` endpoint metadata prerequisites).
  */
 import fs from 'node:fs';
@@ -31,6 +31,7 @@ const INITIAL_VIEWS = new Set(schema.properties.initialView.enum);
 
 const DOC_ALLOWED_KEYS = new Set(Object.keys(schema.properties));
 const SLIDE_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.slide.properties));
+const STEP_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.slideStep.properties));
 const NODE_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.node.properties));
 const EDGE_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.edge.properties));
 const HANDLE_ALLOWED_KEYS = new Set(Object.keys(schema.$defs.handle.properties));
@@ -62,6 +63,63 @@ function getValidHandlesForNode(node) {
   }
 
   return { sourceHandles, targetHandles };
+}
+
+/**
+ * Validates a slide's reveal steps against the slide's own targets.
+ *
+ * @param {object} slide Slide with a valid `targetIds` array.
+ * @param {string} sctx Slide label used in error messages.
+ * @param {Map<string, object>} nodeMap Diagram nodes by ID.
+ * @param {string[]} errors List that receives each problem.
+ */
+function checkSteps(slide, sctx, nodeMap, errors) {
+  if (slide.steps === undefined) return;
+  if (!Array.isArray(slide.steps) || slide.steps.length < 2) {
+    errors.push(`${sctx}: steps needs at least 2 entries, because the slide opens on the first one`);
+    return;
+  }
+  const isTargeted = (id) => {
+    const seen = new Set();
+    for (let cur = id; cur && !seen.has(cur); cur = nodeMap.get(cur)?.parentId) {
+      if (slide.targetIds.includes(cur)) return true;
+      seen.add(cur);
+    }
+    return false;
+  };
+  const stepOf = new Map();
+  slide.steps.forEach((step, index) => {
+    const ctx = `${sctx} step ${index + 1}`;
+    if (!step || typeof step !== 'object' || Array.isArray(step)) {
+      errors.push(`${ctx}: step must be an object such as { "show": ["node-id"] }`);
+      return;
+    }
+    for (const key of Object.keys(step)) {
+      if (!STEP_ALLOWED_KEYS.has(key)) errors.push(`${ctx}: unexpected property "${key}"`);
+    }
+    if (step.caption !== undefined && (typeof step.caption !== 'string' || step.caption.trim().length === 0 || step.caption.length > 180)) {
+      errors.push(`${ctx}: caption must be a non-empty string <= 180 chars`);
+    }
+    if (!Array.isArray(step.show) || step.show.length === 0) {
+      errors.push(`${ctx}: show must be a non-empty array of node IDs`);
+      return;
+    }
+    for (const id of step.show) {
+      if (!nodeMap.has(id)) errors.push(`${ctx}: "${id}" does not exist in nodes`);
+      else if (!isTargeted(id)) errors.push(`${ctx}: "${id}" is not in this slide's targetIds; add it there too`);
+      else if (stepOf.has(id)) errors.push(`${ctx}: "${id}" already appears in step ${stepOf.get(id) + 1}; list each node once, because revealed nodes stay visible`);
+      else stepOf.set(id, index);
+    }
+  });
+  for (const [id, step] of stepOf) {
+    const seen = new Set([id]);
+    for (let parent = nodeMap.get(id)?.parentId; parent && !seen.has(parent); parent = nodeMap.get(parent)?.parentId) {
+      seen.add(parent);
+      if (stepOf.get(parent) > step) {
+        errors.push(`${sctx}: step ${step + 1} shows "${id}" before its group "${parent}" in step ${stepOf.get(parent) + 1}`);
+      }
+    }
+  }
 }
 
 /**
@@ -442,6 +500,7 @@ export function validateDiagramObject(doc, fileName, seenDocIds = new Set()) {
               seenTargets.add(targetId);
             }
           }
+          checkSteps(slide, sctx, nodeMap, errors);
         }
       }
     }

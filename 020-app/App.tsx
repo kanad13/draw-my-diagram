@@ -8,7 +8,7 @@
  *
  * Approach & Invariants:
  *   Orders nodes topologically by `parentId` depth before passing them to React
- *   Flow, dims non-active elements to `0.06` in Slide View and `0.35` on 1-hop
+ *   Flow, hides cards that a later reveal step shows, dims other non-active elements to `0.06` in Slide View and `0.35` on 1-hop
  *   Overview hover, caps Slide View `fitView` auto-zoom at `SLIDE_FIT_MAX_ZOOM`
  *   so single-card slides and top appendices clear the top-center banner, and
  *   enforces the deterministic `Escape` stack (`shortcuts` or `about` popup -> `DetailDrawer` ->
@@ -27,7 +27,7 @@ import {
   useNodesState,
   useReactFlow,
 } from '@xyflow/react';
-import type { DiagramDocument, DetailPayload, DiagramNodeSpec } from './types';
+import type { DiagramDocument, DetailPayload } from './types';
 import { REGISTERED_DIAGRAMS } from './diagramRegistry';
 import { nodeTypes } from './010-nodes';
 import type { AppNode } from './010-nodes/BaseCardNode';
@@ -38,6 +38,8 @@ import { DevTools } from './040-misc/DevTools';
 import { AboutPanel } from './040-misc/AboutPanel';
 import { DetailDrawer } from './040-misc/DetailDrawer';
 import { InteractionContext } from './interactionContext';
+import { countSteps, expandTargetIds, findRevealStep, movePosition, splitByReveal } from './slideNavigation';
+import type { DeckPosition } from './slideNavigation';
 import { getToneStyle } from './tones';
 import { useTheme } from './theme';
 import type { ThemePreference } from './theme';
@@ -83,36 +85,6 @@ function getPrefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
     ? window.matchMedia(REDUCED_MOTION_QUERY).matches
     : false;
-}
-
-/**
- * Expands a slide's `targetIds` to include all nested descendant node IDs.
- *
- * Ensures targeting a `labeledGroup` keeps its contained cards visible in Slide View.
- *
- * @param targetIds - Explicitly targeted node or group IDs from the active slide.
- * @param nodes - All node specifications in the active diagram.
- * @returns Set containing every target ID and its recursive descendants.
- */
-function expandTargetIds(targetIds: string[], nodes: DiagramNodeSpec[]): Set<string> {
-  const childrenByParent = new Map<string, string[]>();
-  for (const node of nodes) {
-    if (!node.parentId) continue;
-    const list = childrenByParent.get(node.parentId) ?? [];
-    list.push(node.id);
-    childrenByParent.set(node.parentId, list);
-  }
-
-  const active = new Set<string>();
-  const stack = [...targetIds];
-  while (stack.length > 0) {
-    const id = stack.pop()!;
-    if (active.has(id)) continue;
-    active.add(id);
-    const children = childrenByParent.get(id);
-    if (children) stack.push(...children);
-  }
-  return active;
 }
 
 /**
@@ -287,7 +259,8 @@ function DiagramWorkspace({
   const [viewMode, setViewMode] = useState<'overview' | 'slides'>(
     activeDoc?.initialView === 'slides' && hasSlides ? 'slides' : 'overview'
   );
-  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+  const [position, setPosition] = useState<DeckPosition>({ slide: 0, step: 0 });
+  const activeSlideIndex = position.slide;
   const { fitView } = useReactFlow();
 
   // Keep animations synced with live OS prefers-reduced-motion until user overrides.
@@ -336,7 +309,7 @@ function DiagramWorkspace({
     setEdges(initial.edges);
     setDetail(null);
     setHoveredNodeId(null);
-    setActiveSlideIndex(0);
+    setPosition({ slide: 0, step: 0 });
     setViewMode(nextMode);
 
     // Double-rAF + short fallback lets React Flow measure newly switched nodes before focusing Slide 1.
@@ -372,12 +345,13 @@ function DiagramWorkspace({
     };
   }, [activeDoc, initial, setNodes, setEdges, fitView]);
 
-  const activeNodeIds = useMemo(() => {
+  const reveal = useMemo(() => {
     if (!activeDoc || viewMode !== 'slides') return null;
-    const slide = slides[activeSlideIndex];
+    const slide = slides[position.slide];
     if (!slide) return null;
-    return expandTargetIds(slide.targetIds, activeDoc.nodes);
-  }, [activeDoc, viewMode, slides, activeSlideIndex]);
+    return splitByReveal(slide, position.step, activeDoc.nodes);
+  }, [activeDoc, viewMode, slides, position]);
+  const activeNodeIds = reveal?.shown ?? null;
 
   const hoverActive = useMemo(() => {
     if (!activeDoc || viewMode !== 'overview' || !hoveredNodeId) return null;
@@ -387,19 +361,25 @@ function DiagramWorkspace({
   useEffect(() => {
     setNodes((prev) =>
       prev.map((node) => {
-        const slideDimmed = activeNodeIds !== null && !activeNodeIds.has(node.id);
+        const upcoming = reveal?.upcoming.has(node.id) ?? false;
+        const slideDimmed = reveal !== null && !reveal.shown.has(node.id);
         const hoverDimmed =
           !slideDimmed && hoverActive !== null && !hoverActive.nodes.has(node.id);
-        const opacity = slideDimmed
-          ? SLIDE_DIMMED_OPACITY
-          : hoverDimmed
-            ? HOVER_DIMMED_OPACITY
-            : 1;
+        const opacity = upcoming
+          ? 0
+          : slideDimmed
+            ? SLIDE_DIMMED_OPACITY
+            : hoverDimmed
+              ? HOVER_DIMMED_OPACITY
+              : 1;
         return {
           ...node,
           style: {
             ...node.style,
             opacity,
+            // `visibility` also removes an upcoming card from focus and screen readers. The `hidden`
+            // flag would drop it from `fitView`, and the camera would then move at every step.
+            visibility: upcoming ? 'hidden' : 'visible',
             pointerEvents: slideDimmed ? 'none' : 'auto',
           },
         };
@@ -407,9 +387,10 @@ function DiagramWorkspace({
     );
     setEdges((prev) =>
       prev.map((edge) => {
+        const upcoming =
+          reveal !== null && (reveal.upcoming.has(edge.source) || reveal.upcoming.has(edge.target));
         const slideDimmed =
-          activeNodeIds !== null &&
-          (!activeNodeIds.has(edge.source) || !activeNodeIds.has(edge.target));
+          reveal !== null && (!reveal.shown.has(edge.source) || !reveal.shown.has(edge.target));
         const hoverDimmed =
           !slideDimmed && hoverActive !== null && !hoverActive.edges.has(edge.id);
         const opacity = slideDimmed
@@ -420,6 +401,8 @@ function DiagramWorkspace({
         const isStandard = (edge.data?.kind ?? 'standard') === 'standard';
         return {
           ...edge,
+          // Removes the line, its label, its button, and its moving dot together.
+          hidden: upcoming,
           style: {
             ...edge.style,
             opacity,
@@ -441,19 +424,31 @@ function DiagramWorkspace({
         };
       })
     );
-  }, [activeNodeIds, hoverActive, setNodes, setEdges]);
+  }, [reveal, hoverActive, setNodes, setEdges]);
 
-  const goToSlide = useCallback(
-    (index: number) => {
+  const goToPosition = useCallback(
+    (next: DeckPosition) => {
       if (!hasSlides) return;
-      const clamped = Math.max(0, Math.min(slides.length - 1, index));
+      const slide = Math.max(0, Math.min(slides.length - 1, next.slide));
+      const step = Math.max(0, Math.min(countSteps(slides[slide]) - 1, next.step));
       setDetail(null);
       setHoveredNodeId(null);
       setViewMode('slides');
-      setActiveSlideIndex(clamped);
-      requestAnimationFrame(() => focusSlide(clamped, 350));
+      setPosition({ slide, step });
+      requestAnimationFrame(() => focusSlide(slide, 350));
     },
-    [hasSlides, slides.length, focusSlide]
+    [hasSlides, slides, focusSlide]
+  );
+
+  const goToSlide = useCallback((slide: number) => goToPosition({ slide, step: 0 }), [goToPosition]);
+
+  // From Overview, the first press resumes the deck where the presenter left it.
+  const moveBy = useCallback(
+    (direction: 1 | -1) => {
+      const next = viewMode === 'overview' ? position : movePosition(slides, position, direction);
+      if (next) goToPosition(next);
+    },
+    [viewMode, position, slides, goToPosition]
   );
 
   const handleRequestOverview = useCallback(() => {
@@ -480,7 +475,7 @@ function DiagramWorkspace({
         expandTargetIds(slide.targetIds, activeDoc.nodes).has(nodeId)
       );
       if (slideIdx >= 0) {
-        setActiveSlideIndex(slideIdx);
+        setPosition({ slide: slideIdx, step: findRevealStep(nodeId, slides[slideIdx], activeDoc.nodes) });
       } else {
         setViewMode('overview');
       }
@@ -551,18 +546,10 @@ function DiagramWorkspace({
 
       if (event.key === 'ArrowRight') {
         event.preventDefault();
-        if (viewMode === 'overview') {
-          goToSlide(activeSlideIndex);
-        } else if (activeSlideIndex < slides.length - 1) {
-          goToSlide(activeSlideIndex + 1);
-        }
+        moveBy(1);
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        if (viewMode === 'overview') {
-          goToSlide(activeSlideIndex);
-        } else if (activeSlideIndex > 0) {
-          goToSlide(activeSlideIndex - 1);
-        }
+        moveBy(-1);
       } else if (event.key === 'Home') {
         event.preventDefault();
         goToSlide(0);
@@ -580,9 +567,9 @@ function DiagramWorkspace({
     showDevTools,
     hasSlides,
     viewMode,
-    activeSlideIndex,
     slides.length,
     goToSlide,
+    moveBy,
     fitView,
     animDuration,
   ]);
@@ -618,7 +605,13 @@ function DiagramWorkspace({
   const activeSlide = hasSlides ? slides[activeSlideIndex] : null;
   const liveAnnouncement =
     viewMode === 'slides' && activeSlide
-      ? `Slide ${activeSlideIndex + 1} of ${slides.length}: ${activeSlide.title}`
+      ? [
+          `Slide ${activeSlideIndex + 1} of ${slides.length}: ${activeSlide.title}`,
+          activeSlide.steps ? `Step ${position.step + 1} of ${activeSlide.steps.length}` : '',
+          activeSlide.steps?.[position.step]?.caption ?? '',
+        ]
+          .filter(Boolean)
+          .join('. ')
       : '';
 
   if (!activeDoc) {
@@ -857,16 +850,12 @@ function DiagramWorkspace({
               {hasSlides ? (
                 <SlideControls
                   slides={slides}
-                  activeIndex={activeSlideIndex}
+                  position={position}
                   viewMode={viewMode}
-                  onPrev={() =>
-                    goToSlide(viewMode === 'overview' ? activeSlideIndex : activeSlideIndex - 1)
-                  }
-                  onNext={() =>
-                    goToSlide(viewMode === 'overview' ? activeSlideIndex : activeSlideIndex + 1)
-                  }
+                  onPrev={() => moveBy(-1)}
+                  onNext={() => moveBy(1)}
                   onToggleMode={handleToggleSlideMode}
-                  onFocusActive={() => goToSlide(activeSlideIndex)}
+                  onFocusActive={() => goToPosition(position)}
                   onSelectSlide={goToSlide}
                 />
               ) : null}

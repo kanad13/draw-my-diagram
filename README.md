@@ -25,6 +25,7 @@ Every diagram compiles into one local HTML file you can open, inspect, and prese
   - Pause motion during reviews or screen shares.
 - **Built-in walkthrough presentations:**
   - Add camera stops to any diagram to step through a story without maintaining a separate slide deck.
+  - Reveal cards one step at a time while the camera stays still.
   - Pair plain-text bullet cards with live sub-diagrams on the same canvas.
   - Dim inactive nodes and edges to 6% opacity so viewers focus on the active slide.
   - Step through slides with `Prev`, `Next`, the slide-jump picker, or keyboard arrows.

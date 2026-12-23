@@ -52,6 +52,13 @@ Slide View turns any diagram into a camera-guided presentation on the same canva
   - Press `ArrowLeft` or `ArrowRight` to step through slides.
   - Press `Home` or `End` to jump to the first or last slide.
   - Press `Escape` to leave Slide View and return to the full Overview canvas.
+- **Reveal cards step by step:**
+  - Some slides build up in steps. The top banner shows **Step 1 of N**.
+  - Press **Next** or `ArrowRight` to reveal the next cards and their lines.
+  - Press **Prev** or `ArrowLeft` to undo the last step.
+  - The camera stays still until the slide changes.
+  - The MiniMap shows every card at all times, so presenters can see what comes next.
+  - Try slide 2 of the **Incident Walkthrough Deck** sample.
 - **How Slide View focuses attention:**
   - The camera zooms to frame each slide's target cards or groups, including all child nodes inside a targeted group.
   - Pair plain-text bullet cards with live sub-diagrams on the same slide.
@@ -102,7 +109,7 @@ Cards stay compact so diagrams stay scannable. Supporting prose, runbooks, owner
 | :--- | :--- |
 | `/` or `Cmd/Ctrl+K` | Focus the node search box. |
 | `0` | Fit the full diagram in view. |
-| `ArrowLeft` / `ArrowRight` | Step to the previous or next slide (ignored while typing in inputs). |
+| `ArrowLeft` / `ArrowRight` | Step to the previous or next reveal step or slide (ignored while typing in inputs). |
 | `Home` / `End` | Jump to the first or last slide (ignored while typing in inputs). |
 | `?` | Toggle the keyboard shortcuts popover. |
 | `Escape` | Close the topmost layer in order: shortcuts or info popup → detail drawer → DevTools → Slide View. |

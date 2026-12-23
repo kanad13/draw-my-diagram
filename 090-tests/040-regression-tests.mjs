@@ -600,6 +600,42 @@ describe('slide-camera overlay and textCard invariants', () => {
   });
 });
 
+describe('reveal steps', () => {
+  const group = { id: 'tier', kind: 'labeledGroup', title: 'Tier', position: { x: 40, y: 40 }, width: 400, height: 260 };
+  const child = { id: 'inner', kind: 'baseCard', title: 'Inner', parentId: 'tier', position: { x: 40, y: 64 }, width: 240, height: 100 };
+  const outside = { id: 'other', kind: 'baseCard', title: 'Other', position: { x: 800, y: 40 }, width: 240, height: 100 };
+  const check = (steps, targetIds = ['tier']) =>
+    validateDiagramObject(
+      makeValidDoc({
+        nodes: [group, child, outside],
+        edges: [],
+        slides: [{ id: 's-one', title: 'One', targetIds, steps }],
+      }),
+      '099-sample.json'
+    );
+
+  it('accepts a group followed by its own card, with a caption', () => {
+    assert.deepEqual(check([{ show: ['tier'] }, { show: ['inner'], caption: 'Look inside.' }]), []);
+  });
+
+  const invalid = {
+    'a single step': [[{ show: ['tier'] }], 'at least 2 entries'],
+    'an empty step': [[{ show: ['tier'] }, { show: [] }], 'non-empty array'],
+    'an unknown node': [[{ show: ['tier'] }, { show: ['ghost'] }], 'does not exist'],
+    'a node outside the slide': [[{ show: ['tier'] }, { show: ['other'] }], "not in this slide's targetIds"],
+    'a repeated node': [[{ show: ['tier'] }, { show: ['tier'] }], 'already appears in step 1'],
+    'a card before its group': [[{ show: ['inner'] }, { show: ['tier'] }], 'before its group'],
+    'an unknown property': [[{ show: ['tier'] }, { show: ['inner'], hide: [] }], 'unexpected property "hide"'],
+    'a bare list of IDs': [[['tier'], ['inner']], 'step must be an object'],
+  };
+  for (const [name, [steps, message]] of Object.entries(invalid)) {
+    it(`rejects ${name}`, () => {
+      const errors = check(steps);
+      assert.ok(errors.some((e) => e.includes(message)), `got: ${errors.join(' | ')}`);
+    });
+  }
+});
+
 describe('creator credit and license', () => {
   const root = new URL('../', import.meta.url);
   const read = (file) => fs.readFileSync(new URL(file, root), 'utf8');

@@ -1,5 +1,5 @@
 /**
- * Browser checks for the info popup and creator credit in the built `dist/index.html`.
+ * Browser checks for reveal steps, the info popup, and the credit in the built `dist/index.html`.
  *
  * Architectural Purpose:
  *   Covers interactive features that `030-visual-verify.mjs` does not, so that
@@ -22,11 +22,150 @@ const VIEWER_URL = pathToFileURL(DIST_HTML).toString();
 // Four pages keep the run short without starving camera timing on small CI machines.
 const PARALLEL_PAGES = 4;
 
+// Three cards that the incident deck reveals one at a time, and the lines between them.
+const TIMELINE = ['ev-deploy', 'ev-outage', 'ev-recover'];
+const TIMELINE_EDGES = ['e-ev-1-2', 'e-ev-2-3'];
+
 const button = (page, label) => page.locator(`button[aria-label="${label}"]`);
 const about = (page) => page.locator('[data-dmd-about="true"]');
 const shortcuts = (page) => page.locator('[data-dmd-shortcuts-popover="true"]');
 
+/**
+ * Waits until the camera stops, so slow machines never read a half-finished move.
+ *
+ * @param {import('playwright').Page} page Page to watch.
+ */
+const settle = (page) =>
+  page.evaluate(async () => {
+    const camera = () => document.querySelector('.react-flow__viewport').style.transform;
+    // A move starts up to 120ms after its trigger, so stillness counts only after that.
+    let last = '';
+    for (let still = 0; still < 3; ) {
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      still = camera() === last ? still + 1 : 0;
+      last = camera();
+    }
+  });
+const move = async (page, action) => {
+  await action();
+  await settle(page);
+};
+const openDiagram = (page, id) =>
+  move(page, () => page.locator('select[aria-label="Select diagram"]').selectOption(id));
+const next = (page) => move(page, () => button(page, 'Next slide').click());
+
+/**
+ * Reads what a viewer can see, reach, and hear at the current deck position.
+ *
+ * @param {import('playwright').Page} page Page that shows a deck.
+ * @returns {Promise<object>} Card visibility, drawn edges, camera, and counters.
+ */
+const readDeck = (page) =>
+  page.evaluate(() => {
+    const nodes = [...document.querySelectorAll('.react-flow__node')];
+    const state = (el) => {
+      const style = getComputedStyle(el);
+      if (style.visibility === 'hidden') return 'hidden';
+      return Number(style.opacity) > 0.9 ? 'shown' : 'dimmed';
+    };
+    const text = (selector) => document.querySelector(selector)?.textContent?.trim() ?? '';
+    return {
+      cards: Object.fromEntries(nodes.map((n) => [n.dataset.id, state(n)])),
+      edges: [...document.querySelectorAll('.react-flow__edge')].map((e) => e.dataset.id),
+      labels: text('.react-flow__edgelabel-renderer'),
+      camera: document.querySelector('.react-flow__viewport').style.transform,
+      counter: text('button[aria-label="Focus current slide"]'),
+      step: text('[data-dmd-slide-step="true"]'),
+      caption: text('[data-dmd-slide-caption="true"]'),
+      announced: text('[data-dmd-live-region="true"]'),
+    };
+  });
+
 const SCENARIOS = {
+  'reveal steps move forward and back without moving the camera': async (page) => {
+    await openDiagram(page, '050-incident-walkthrough');
+    await next(page);
+    const first = await readDeck(page);
+    assert.equal(first.counter, '2 / 4');
+    assert.equal(first.step, 'Step 1 of 3');
+    assert.equal(first.cards['timeline-notes'], 'shown', 'an unlisted target must show from the start');
+    assert.deepEqual(TIMELINE.map((id) => first.cards[id]), ['shown', 'hidden', 'hidden']);
+    assert.equal(first.cards['exec-summary'], 'dimmed', 'cards of other slides keep the dimmed look');
+
+    const cut = await page.evaluate((ids) => {
+      const canvas = document.querySelector('.react-flow').getBoundingClientRect();
+      return ids.filter((id) => {
+        const box = document.querySelector(`.react-flow__node[data-id="${id}"]`).getBoundingClientRect();
+        return box.left < canvas.left || box.right > canvas.right || box.top < canvas.top || box.bottom > canvas.bottom;
+      });
+    }, TIMELINE);
+    assert.deepEqual(cut, [], 'the first step must already frame every later card');
+
+    await next(page);
+    const second = await readDeck(page);
+    assert.deepEqual(TIMELINE.map((id) => second.cards[id]), ['shown', 'shown', 'hidden']);
+    assert.notEqual(second.caption, first.caption, 'step caption did not replace the slide caption');
+    assert.ok(second.announced.includes('Step 2 of 3') && second.announced.includes(second.caption));
+
+    await next(page);
+    const third = await readDeck(page);
+    assert.deepEqual(TIMELINE.map((id) => third.cards[id]), ['shown', 'shown', 'shown']);
+    assert.deepEqual([second.camera, third.camera], [first.camera, first.camera], 'camera moved between steps');
+
+    await next(page);
+    assert.equal((await readDeck(page)).counter, '3 / 4');
+    await move(page, () => page.keyboard.press('ArrowLeft'));
+    const back = await readDeck(page);
+    assert.deepEqual([back.counter, back.step], ['2 / 4', 'Step 3 of 3'], 'Prev must undo Next');
+    await move(page, () => page.keyboard.press('ArrowLeft'));
+    assert.deepEqual((await readDeck(page)).cards, second.cards);
+  },
+
+  'upcoming cards and their lines are unreachable': async (page) => {
+    await openDiagram(page, '050-incident-walkthrough');
+    await next(page);
+    const state = await readDeck(page);
+    for (const id of TIMELINE_EDGES) assert.ok(!state.edges.includes(id), `line ${id} is still drawn`);
+    assert.ok(!/\+7 min|\+31 min/.test(state.labels), 'a hidden line left its label behind');
+    const reachable = await page.evaluate((ids) => {
+      const found = [];
+      for (const id of ids) {
+        const node = document.querySelector(`.react-flow__node[data-id="${id}"]`);
+        node.focus();
+        if (document.activeElement === node) found.push(`${id} takes focus`);
+        const box = node.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        if (node.contains(hit)) found.push(`${id} takes clicks`);
+      }
+      return found;
+    }, TIMELINE.slice(1));
+    assert.deepEqual(reachable, []);
+  },
+
+  'overview, search, and the slide picker respect reveal steps': async (page) => {
+    await openDiagram(page, '050-incident-walkthrough');
+    await next(page);
+    await next(page);
+    await move(page, () => button(page, 'Toggle slide overview').click());
+    const overview = await readDeck(page);
+    assert.ok(Object.values(overview.cards).every((s) => s === 'shown'), 'Overview must show every card');
+    for (const id of TIMELINE_EDGES) assert.ok(overview.edges.includes(id), `Overview lost line ${id}`);
+    await move(page, () => page.keyboard.press('ArrowRight'));
+    assert.equal((await readDeck(page)).step, 'Step 2 of 3', 'presenting again must resume the same step');
+
+    await page.keyboard.press('Home');
+    await page.locator('input[aria-label="Search nodes"]').fill(TIMELINE[2]);
+    await move(page, () => page.locator('ul[role="listbox"] button').first().click());
+    const found = await readDeck(page);
+    assert.deepEqual([found.step, found.cards[TIMELINE[2]]], ['Step 3 of 3', 'shown'], 'search must reveal its match');
+
+    await button(page, 'Focus current slide').click();
+    await move(page, () => page.locator('[data-dmd-slide-picker="true"] button').nth(1).click());
+    assert.equal((await readDeck(page)).step, 'Step 1 of 3', 'the picker must open a slide on its first step');
+    await move(page, () => page.keyboard.press('End'));
+    assert.ok(await button(page, 'Next slide').isDisabled());
+  },
+
   'built HTML carries the credit and license notices': async () => {
     const html = fs.readFileSync(DIST_HTML, 'utf8');
     const banner = html.slice(0, html.indexOf('<html'));
@@ -67,8 +206,7 @@ const SCENARIOS = {
   'bottom bars never overlap while the detail drawer narrows the canvas': async (page) => {
     await page.locator('select[aria-label="Select diagram"]').selectOption('050-incident-walkthrough');
     for (const width of [1440, 1280, 1180]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.waitForTimeout(500);
+      await move(page, () => page.setViewportSize({ width, height: 900 }));
       await page.locator('[data-dmd-node="exec-summary"]').click({ position: { x: 40, y: 30 } });
       await page.locator('[data-dmd-detail-drawer="true"]').waitFor();
       const gap = await page.evaluate(() => {

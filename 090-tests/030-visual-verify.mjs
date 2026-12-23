@@ -122,6 +122,8 @@ async function main() {
 
         if (doc.initialView === 'slides') {
           const activeSet = new Set(doc.slides[0].targetIds);
+          // Later reveal steps start hidden; 050-navigation-verify.mjs checks them.
+          const upcoming = new Set((doc.slides[0].steps ?? []).slice(1).flatMap((s) => s.show));
           const childrenByParent = new Map();
           for (const n of doc.nodes) {
             if (!n.parentId) continue;
@@ -136,9 +138,12 @@ async function main() {
               if (!activeSet.has(childId)) {
                 activeSet.add(childId);
                 queue.push(childId);
+                if (upcoming.has(cur)) upcoming.add(childId);
               }
             }
           }
+          const coversWholeDiagram = activeSet.size === doc.nodes.length;
+          for (const id of upcoming) activeSet.delete(id);
           const opacityState = await page.evaluate((targetIds) => {
             const targetSet = new Set(targetIds);
             const result = { activeDimmed: [], nonTargetActive: [], total: 0 };
@@ -157,7 +162,7 @@ async function main() {
           if (opacityState.nonTargetActive.length > 0) {
             errors.push(`${doc.id}: non-active nodes were not dimmed to 0.06: ${opacityState.nonTargetActive.join(', ')}`);
           }
-          if (opacityState.total <= activeSet.size) {
+          if (!coversWholeDiagram && opacityState.total <= activeSet.size) {
             errors.push(`${doc.id}: slide dimming probe had no non-target nodes`);
           }
           // Confirm custom edge buttons outside the active slide dim and ignore clicks/focus.
@@ -165,7 +170,9 @@ async function main() {
             .filter(
               (e) =>
                 e.kind === 'edgeWithButton' &&
-                (!activeSet.has(e.source) || !activeSet.has(e.target))
+                (!activeSet.has(e.source) || !activeSet.has(e.target)) &&
+                !upcoming.has(e.source) &&
+                !upcoming.has(e.target)
             )
             .map((e) => e.id);
           if (dimmedEdgeButtonIds.length > 0) {
@@ -190,14 +197,18 @@ async function main() {
               errors.push(`${doc.id}: dimmed edgeWithButton portals stayed interactive: ${edgeBtnState.join(', ')}`);
             }
           }
-          // Confirm Slide 1 actually zoomed in rather than remaining at Overview zoom.
+          // Confirm Slide 1 zoomed in rather than remaining at Overview zoom. A slide that shows
+          // every node cannot zoom past Overview, so it only has to stay readable.
+          const minZoom = coversWholeDiagram ? 40 : 60;
           const slide1Zoom = Number(
             (await page.locator('select[aria-label="Zoom preset"] option[value="current"]').innerText())
               .replace('%', '')
               .trim()
           );
-          if (!(slide1Zoom > 60)) {
-            errors.push(`${doc.id}: Slide 1 did not zoom onto targetIds (zoom was ${slide1Zoom}%)`);
+          if (!(slide1Zoom > minZoom)) {
+            errors.push(
+              `${doc.id}: Slide 1 text is too small (zoom ${slide1Zoom}%, needs more than ${minZoom}%); target fewer or closer nodes`
+            );
           }
           const firstSlideSnap = path.join(ARTIFACTS_DIR, `${doc.id}-slide-1.png`);
           await page.screenshot({ path: firstSlideSnap, fullPage: false });
@@ -299,8 +310,10 @@ async function main() {
               errors.push(`${doc.id}: textCard overflow on slide ${sIdx + 1}: ${item}`);
             }
             if (sIdx < doc.slides.length - 1) {
-              await page.locator('button[aria-label="Next slide"]').click();
-              await page.waitForTimeout(450);
+              for (let step = 0; step < Math.max(1, doc.slides[sIdx].steps?.length ?? 0); step += 1) {
+                await page.locator('button[aria-label="Next slide"]').click();
+                await page.waitForTimeout(450);
+              }
             }
           }
           // Allow 0.5px tolerance for subpixel layout rounding across Chromium DPR scales.
@@ -323,7 +336,7 @@ async function main() {
           await page.keyboard.press('ArrowLeft');
           await page.waitForTimeout(450);
           const afterLeft = await page.locator('button[aria-label="Focus current slide"]').innerText();
-          if (!afterLeft.includes(`${doc.slides.length - 1} / ${doc.slides.length}`)) {
+          if (doc.slides.length > 1 && !afterLeft.includes(`${doc.slides.length - 1} / ${doc.slides.length}`)) {
             errors.push(`${doc.id}: ArrowLeft did not step back (got "${afterLeft}")`);
           }
           const nextBeforeToggle = await page.evaluate(

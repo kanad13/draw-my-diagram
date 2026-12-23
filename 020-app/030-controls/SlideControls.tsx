@@ -7,7 +7,7 @@
  *   clicks on stationary targets.
  *
  * Approach & Invariants:
- *   Renders the active slide title and optional caption in a `top-center`
+ *   Renders the active slide title, optional caption, and reveal step in a `top-center`
  *   banner only while `viewMode === 'slides'`. Anchors a fixed-width
  *   `bottom-center` bar with `Prev`, a tabular `1 / N` slide-jump picker,
  *   `Next`, and a `min-w-[116px]` `Overview` / `Present Slides` toggle.
@@ -15,12 +15,14 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Panel } from '@xyflow/react';
+import { movePosition } from '../slideNavigation';
+import type { DeckPosition } from '../slideNavigation';
 import type { SlideSpec } from '../types';
 
 /** Props accepted by {@link SlideControls}. */
 export interface SlideControlsProps {
   slides: SlideSpec[];
-  activeIndex: number;
+  position: DeckPosition;
   viewMode: 'overview' | 'slides';
   onPrev: () => void;
   onNext: () => void;
@@ -37,10 +39,10 @@ export interface SlideControlsProps {
  *
  * @param props - Slide deck state and navigation callbacks.
  * @param props.slides - Ordered slide definitions from the active diagram.
- * @param props.activeIndex - Zero-based index of the active slide.
+ * @param props.position - Zero-based active slide and reveal step.
  * @param props.viewMode - Active canvas mode (`'overview'` or `'slides'`).
- * @param props.onPrev - Callback invoked to step to the previous slide.
- * @param props.onNext - Callback invoked to step to the next slide.
+ * @param props.onPrev - Callback invoked to step back one reveal step or slide.
+ * @param props.onNext - Callback invoked to step forward one reveal step or slide.
  * @param props.onToggleMode - Callback invoked to toggle Slide View and Overview.
  * @param props.onFocusActive - Callback invoked to refocus the active slide camera.
  * @param props.onSelectSlide - Callback invoked with the target index from the picker.
@@ -48,7 +50,7 @@ export interface SlideControlsProps {
  */
 export function SlideControls({
   slides,
-  activeIndex,
+  position,
   viewMode,
   onPrev,
   onNext,
@@ -58,6 +60,7 @@ export function SlideControls({
 }: SlideControlsProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const activeIndex = position.slide;
   const activeSlide = slides[activeIndex];
 
   useEffect(() => {
@@ -85,8 +88,9 @@ export function SlideControls({
   if (!activeSlide) return null;
 
   const isSlides = viewMode === 'slides';
-  const atFirst = activeIndex <= 0;
-  const atLast = activeIndex >= slides.length - 1;
+  const atFirst = movePosition(slides, position, -1) === null;
+  const atLast = movePosition(slides, position, 1) === null;
+  const caption = activeSlide.steps?.[position.step]?.caption ?? activeSlide.caption;
 
   return (
     <>
@@ -100,12 +104,20 @@ export function SlideControls({
             <h2 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100">
               {activeSlide.title}
             </h2>
-            {activeSlide.caption ? (
+            {caption ? (
               <p
                 data-dmd-slide-caption="true"
                 className="mt-0.5 text-xs text-slate-600 dark:text-slate-300"
               >
-                {activeSlide.caption}
+                {caption}
+              </p>
+            ) : null}
+            {activeSlide.steps ? (
+              <p
+                data-dmd-slide-step="true"
+                className="mt-1 font-mono text-[10px] tabular-nums text-slate-500 dark:text-slate-400"
+              >
+                Step {position.step + 1} of {activeSlide.steps.length}
               </p>
             ) : null}
           </div>

@@ -42,11 +42,17 @@ export type NodeKind = 'baseCard' | 'databaseSchema' | 'placeholder' | 'labeledG
 export type LabelPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 export type InitialView = 'overview' | 'slides';
 
+export interface SlideStepSpec {
+  show: string[];
+  caption?: string;
+}
+
 export interface SlideSpec {
   id: string;
   title: string;
   targetIds: string[];
   caption?: string;
+  steps?: SlideStepSpec[];
 }
 
 export interface DiagramNodeSpec {
