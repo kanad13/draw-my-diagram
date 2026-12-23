@@ -15,9 +15,29 @@ const ROOT = path.resolve(__dirname, '..');
 const DIST_HTML = path.join(ROOT, 'dist', 'index.html');
 const ASSETS_DIR = path.join(ROOT, '010-docs', '010-assets');
 
+/**
+ * Frames the whole diagram in the space that open panels leave free.
+ *
+ * @param {import('playwright').Page} page Page that shows the viewer.
+ */
 async function fitCanvas(page) {
+  // An opening drawer narrows the canvas a moment later, and an early fit would use the old width.
+  await page.waitForTimeout(250);
   await page.locator('select[aria-label="Zoom preset"]').selectOption('fit');
   await page.waitForTimeout(350);
+}
+
+/**
+ * Opens a slide by address and waits for the camera to stop.
+ *
+ * @param {import('playwright').Page} page Page that shows the viewer.
+ * @param {string} hash Address such as `#/050-incident-walkthrough/slide/2`.
+ */
+async function openAddress(page, hash) {
+  await page.evaluate((next) => {
+    window.location.hash = next;
+  }, hash);
+  await page.waitForTimeout(800);
 }
 
 async function main() {
@@ -84,11 +104,31 @@ async function main() {
     await switcher.selectOption('050-incident-walkthrough');
     await page.locator('[data-dmd-slide-controls="true"]').waitFor({ state: 'visible', timeout: 3000 });
     await page.waitForTimeout(300);
-    await page.locator('button[aria-label="Next slide"]').click();
-    await page.waitForTimeout(450);
+    await openAddress(page, '#/050-incident-walkthrough/slide/2/step/3');
     await page.screenshot({ path: path.join(ASSETS_DIR, '050-slide-walkthrough.png') });
 
-    // 6. Dark Mode view of Multi-Cloud Active-Passive Deployment.
+    // 6. First slide of the guided tour, which the viewer opens by default.
+    await openAddress(page, '#/020-guided-tour/slide/1');
+    await page.screenshot({ path: path.join(ASSETS_DIR, '070-guided-tour.png') });
+
+    // 7. Reveal in progress: two of three timeline cards are visible.
+    await openAddress(page, '#/050-incident-walkthrough/slide/2/step/2');
+    await page.screenshot({ path: path.join(ASSETS_DIR, '080-reveal-steps.png') });
+
+    // 8. Linked diagram opened from a card, with the button that returns to it.
+    await openAddress(page, '#/020-guided-tour/slide/4');
+    await page.locator('[data-dmd-diagram-link]').click();
+    await page.locator('[data-dmd-back="true"]').waitFor({ state: 'visible', timeout: 3000 });
+    await fitCanvas(page);
+    await page.screenshot({ path: path.join(ASSETS_DIR, '090-linked-diagram.png') });
+
+    // 9. Info popup with creator, source, and licenses.
+    await page.locator('button[aria-label="Toggle about panel"]').click();
+    await page.locator('[data-dmd-about="true"]').waitFor({ state: 'visible', timeout: 3000 });
+    await page.screenshot({ path: path.join(ASSETS_DIR, '100-info-popup.png') });
+    await page.keyboard.press('Escape');
+
+    // 10. Dark Mode view of Multi-Cloud Active-Passive Deployment.
     await switcher.selectOption('040-multi-cloud-deployment');
     await fitCanvas(page);
     const themeBtn = page.locator('button[aria-label="Cycle color theme"]');
@@ -100,7 +140,7 @@ async function main() {
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(ASSETS_DIR, '060-dark-mode.png') });
 
-    console.log('Captured 6 documentation assets in 010-docs/010-assets/.');
+    console.log('Captured 10 documentation assets in 010-docs/010-assets/.');
   } finally {
     await browser.close();
   }
