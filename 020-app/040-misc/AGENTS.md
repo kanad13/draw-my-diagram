@@ -4,7 +4,7 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `020-app/040-misc/`.
 
 ## Scope Guard
 
-- Keep only supporting inspection overlays (`DevTools`, `DetailDrawer`) here. Never add export-to-image, share, or server persistence logic here.
+- Keep only supporting overlays (`DevTools`, `DetailDrawer`, `AboutPanel`) here. Never add export-to-image, share, or server persistence logic here.
 
 ## Local Rules
 

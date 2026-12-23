@@ -8,7 +8,8 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `020-app/`.
 
 ## Local Rules
 
-- **Zero external resources:** Never reference HTTP/HTTPS URLs, CDN fonts, or remote images. Every asset stays inlined inside `dist/index.html`.
+- **Zero external resources:** Never load anything over HTTP/HTTPS, including CDN fonts and remote images. Every asset stays inlined inside `dist/index.html`. A link that opens only on click is allowed in `AboutPanel`.
+- **Creator credit:** Read the credit from `__DMD_ABOUT__`, which [../vite.config.ts](../vite.config.ts) fills from `package.json`. Never type it into a component.
 - **Zero icon packs:** Use pure typography, borders, badges, and minimal CSS shapes only.
 - **Keep `types.ts` synced:** Every enum or property change in `types.ts` must match [../030-diagrams/010-schema.json](../030-diagrams/010-schema.json) in the same commit.
 - **No runtime layout or export libs:** Never import `elkjs` or `html-to-image` inside `020-app/`.

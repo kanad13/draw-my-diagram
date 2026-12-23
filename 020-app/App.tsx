@@ -11,7 +11,7 @@
  *   Flow, dims non-active elements to `0.06` in Slide View and `0.35` on 1-hop
  *   Overview hover, caps Slide View `fitView` auto-zoom at `SLIDE_FIT_MAX_ZOOM`
  *   so single-card slides and top appendices clear the top-center banner, and
- *   enforces the deterministic `Escape` stack (`shortcuts` -> `DetailDrawer` ->
+ *   enforces the deterministic `Escape` stack (`shortcuts` or `about` popup -> `DetailDrawer` ->
  *   `DevTools` -> Slide View exit).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -35,6 +35,7 @@ import { edgeTypes } from './020-edges';
 import type { AppEdge } from './020-edges/EdgeWithButton';
 import { NodeSearch, SlideControls, ZoomSelect, ZoomSlider } from './030-controls';
 import { DevTools } from './040-misc/DevTools';
+import { AboutPanel } from './040-misc/AboutPanel';
 import { DetailDrawer } from './040-misc/DetailDrawer';
 import { InteractionContext } from './interactionContext';
 import { getToneStyle } from './tones';
@@ -274,7 +275,8 @@ function DiagramWorkspace({
   const [animationsEnabled, setAnimationsEnabled] = useState(() => !getPrefersReducedMotion());
   const motionOverrideRef = useRef(false);
   const [showDevTools, setShowDevTools] = useState(false);
-  const [showShortcuts, setShowShortcuts] = useState(false);
+  // The info and shortcuts popups share one corner, so only one can be open.
+  const [openPopup, setOpenPopup] = useState<'shortcuts' | 'about' | null>(null);
   const [showMiniMap, setShowMiniMap] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 900 : true
   );
@@ -499,9 +501,9 @@ function DiagramWorkspace({
 
       if (event.key === 'Escape') {
         if (inFormControl) return;
-        if (showShortcuts) {
+        if (openPopup) {
           event.preventDefault();
-          setShowShortcuts(false);
+          setOpenPopup(null);
         } else if (detail) {
           event.preventDefault();
           setDetail(null);
@@ -534,7 +536,7 @@ function DiagramWorkspace({
 
       if (event.key === '?') {
         event.preventDefault();
-        setShowShortcuts((prev) => !prev);
+        setOpenPopup((prev) => (prev === 'shortcuts' ? null : 'shortcuts'));
         return;
       }
 
@@ -573,7 +575,7 @@ function DiagramWorkspace({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
-    showShortcuts,
+    openPopup,
     detail,
     showDevTools,
     hasSlides,
@@ -704,7 +706,7 @@ function DiagramWorkspace({
         </header>
 
         <div className="relative flex min-h-0 flex-1">
-          <div className="relative h-full min-w-0 flex-1">
+          <div className="@container relative h-full min-w-0 flex-1">
             <ReactFlow
               colorMode={resolvedTheme}
               nodes={nodes}
@@ -720,7 +722,7 @@ function DiagramWorkspace({
               onNodeMouseLeave={() => setHoveredNodeId(null)}
               onPaneClick={() => {
                 setDetail(null);
-                setShowShortcuts(false);
+                setOpenPopup(null);
               }}
               disableKeyboardA11y={viewMode === 'slides'}
               ariaLabelConfig={ARIA_LABEL_CONFIG}
@@ -754,7 +756,8 @@ function DiagramWorkspace({
                 position="bottom-left"
                 className="flex flex-col items-start gap-1.5"
               >
-                {showShortcuts ? (
+                {openPopup === 'about' ? <AboutPanel onClose={() => setOpenPopup(null)} /> : null}
+                {openPopup === 'shortcuts' ? (
                   <div
                     role="dialog"
                     aria-label="Keyboard shortcuts"
@@ -768,7 +771,7 @@ function DiagramWorkspace({
                       <button
                         type="button"
                         aria-label="Close keyboard shortcuts"
-                        onClick={() => setShowShortcuts(false)}
+                        onClick={() => setOpenPopup(null)}
                         className="rounded px-1 font-mono text-xs text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-400 dark:hover:bg-slate-800"
                       >
                         x
@@ -800,8 +803,11 @@ function DiagramWorkspace({
                 ) : null}
 
                 <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white/95 px-2 py-1.5 shadow-xs dark:border-slate-700 dark:bg-slate-900/95">
-                  <ZoomSlider />
-                  <span className="h-4 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
+                  {/* On a narrow canvas the slider would run under the slide bar; ZoomSelect still covers zooming. */}
+                  <div className="hidden items-center gap-2 @min-[1180px]:flex">
+                    <ZoomSlider />
+                    <span className="h-4 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
+                  </div>
                   <ZoomSelect />
                   <span className="h-4 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
                   <button
@@ -821,16 +827,30 @@ function DiagramWorkspace({
                   <button
                     type="button"
                     aria-label="Toggle keyboard shortcuts"
-                    aria-expanded={showShortcuts}
-                    onClick={() => setShowShortcuts((prev) => !prev)}
+                    aria-expanded={openPopup === 'shortcuts'}
+                    onClick={() => setOpenPopup((prev) => (prev === 'shortcuts' ? null : 'shortcuts'))}
                     className={[
                       'flex h-6 w-6 items-center justify-center rounded border font-mono text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
-                      showShortcuts
+                      openPopup === 'shortcuts'
                         ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
                         : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
                     ].join(' ')}
                   >
                     ?
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Toggle about panel"
+                    aria-expanded={openPopup === 'about'}
+                    onClick={() => setOpenPopup((prev) => (prev === 'about' ? null : 'about'))}
+                    className={[
+                      'flex h-6 w-6 items-center justify-center rounded border font-mono text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
+                      openPopup === 'about'
+                        ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
+                    ].join(' ')}
+                  >
+                    i
                   </button>
                 </div>
               </Panel>

@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -113,6 +114,9 @@ export function validateDiagramObject(doc, fileName, seenDocIds = new Set()) {
   }
   if (doc.subtitle !== undefined && (typeof doc.subtitle !== 'string' || doc.subtitle.length > 120)) {
     errors.push(`${fileName}: subtitle must be string <= 120 chars`);
+  }
+  if (doc.madeWith !== undefined && !isDeepStrictEqual(doc.madeWith, schema.properties.madeWith.const)) {
+    errors.push(`${fileName}: madeWith must match the tool credit in 010-schema.json; run "npm run layout -- ${stem}" to rewrite it`);
   }
   if (!DIRECTIONS.has(doc.direction)) {
     errors.push(`${fileName}: invalid direction "${doc.direction}"`);

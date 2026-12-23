@@ -29,11 +29,11 @@ Every diagram compiles into one local HTML file you can open, inspect, and prese
   - Dim inactive nodes and edges to 6% opacity so viewers focus on the active slide.
   - Step through slides with `Prev`, `Next`, the slide-jump picker, or keyboard arrows.
 - **Private, local, one-file delivery:**
-  - Build output is a single offline `dist/index.html` file (about 567 KB with all bundled diagrams).
+  - Build output is a single offline `dist/index.html` file (about 593 KB with all bundled diagrams).
   - Double-click the file to open every diagram behind one switcher dropdown with zero web server.
   - Zero diagram data leaves your machine.
   - The viewer makes zero external network requests.
-  - Every runtime and development package uses a free open-source license (MIT, Apache-2.0, ISC, or EPL-2.0).
+  - Every package inside the file uses a free license (MIT, ISC, or BSD-3-Clause), and the file carries each license text.
 
 ![Incident Walkthrough Deck in Slide View](010-docs/010-assets/050-slide-walkthrough.png)
 
@@ -138,3 +138,9 @@ Directories `050-` through `080-` remain reserved for future expansion.
 | [030-diagrams/README.md](030-diagrams/README.md) | JSON source files for diagrams, closed schema, and authoring playbook. |
 | [040-scripts/README.md](040-scripts/README.md) | Offline Node.js scripts (`elkjs` layout and documentation screenshot capture). |
 | [090-tests/README.md](090-tests/README.md) | Structure, schema, unit regression, and Playwright `file://` visual verification suite. |
+
+## Creator and License
+
+[Kunal Pathak](https://www.kunal-pathak.com) created DrawMyDiagram. The code uses the [MIT license](LICENSE), so you can use, change, and share it if you keep the copyright notice.
+
+Each built HTML file and diagram JSON file credits the tool. That credit does not claim authorship of your diagrams. Click **i** in the bottom-left bar to see the credit, source link, version, and license texts.

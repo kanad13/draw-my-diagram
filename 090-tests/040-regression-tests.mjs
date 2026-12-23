@@ -16,6 +16,7 @@ import {
   computeDiagramLayout,
   estimateNodeSize,
 } from '../040-scripts/010-layout.mjs';
+import { MADE_WITH, TOOL_LICENSE, stampCredit } from '../040-scripts/040-credits.mjs';
 import { runStructureCheck } from './010-structure-check.mjs';
 import { validateDiagramObject } from './020-schema-check.mjs';
 
@@ -563,6 +564,38 @@ describe('slide-camera overlay and textCard invariants', () => {
       validateDiagramObject(badTarget, '099-sample.json').some((e) =>
         e.includes('does not exist in nodes')
       )
+    );
+  });
+});
+
+describe('creator credit and license', () => {
+  const root = new URL('../', import.meta.url);
+  const read = (file) => fs.readFileSync(new URL(file, root), 'utf8');
+
+  it('keeps the credit identical in package.json, the schema, and LICENSE', () => {
+    const schema = JSON.parse(read('030-diagrams/010-schema.json'));
+    assert.deepEqual(schema.properties.madeWith.const, { ...MADE_WITH });
+    for (const value of [MADE_WITH.creator, MADE_WITH.website, MADE_WITH.repository]) {
+      assert.ok(schema.$comment.includes(value), `schema $comment misses ${value}`);
+    }
+    assert.equal(TOOL_LICENSE, 'MIT');
+    assert.match(read('LICENSE'), new RegExp(`MIT License[\\s\\S]*Copyright \\(c\\) \\d{4} ${MADE_WITH.creator}`));
+  });
+
+  it('stamps the credit once, repairs an edited credit, and keeps other fields', () => {
+    const doc = makeValidDoc({ madeWith: { tool: 'Other' } });
+    const stamped = stampCredit(doc);
+    assert.deepEqual(stamped.madeWith, { ...MADE_WITH });
+    assert.deepEqual(stampCredit(stamped), stamped);
+    assert.deepEqual({ ...stamped, madeWith: doc.madeWith }, doc);
+    assert.deepEqual(validateDiagramObject(stamped, '099-sample.json'), []);
+  });
+
+  it('accepts diagrams without a credit and rejects an altered one', () => {
+    assert.deepEqual(validateDiagramObject(makeValidDoc(), '099-sample.json'), []);
+    const altered = makeValidDoc({ madeWith: { ...MADE_WITH, creator: 'Someone Else' } });
+    assert.ok(
+      validateDiagramObject(altered, '099-sample.json').some((e) => e.includes('madeWith must match'))
     );
   });
 });

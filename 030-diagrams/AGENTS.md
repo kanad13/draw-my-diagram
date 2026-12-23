@@ -28,6 +28,7 @@ Follow these five steps in order for every new or edited diagram:
 ## Identifiers and Top-Level Fields
 
 - **Document `id`:** Required, unique, matches filename stem (`^[0-9]{3}-[a-z0-9]+(-[a-z0-9]+)*$`, e.g., `030-ticket-management`).
+- **Document `madeWith`:** Optional credit for the tool. `npm run layout` writes it; never type or edit it by hand.
 - **Document `title`:** Required, 2–64 characters.
 - **Document `subtitle`:** Optional, ≤120 characters (shown next to the dropdown switcher).
 - **Document `direction`:** Required, `"LR"` (left-to-right pipelines, escalation tiers, failover flows) or `"TB"` (top-down hierarchies).

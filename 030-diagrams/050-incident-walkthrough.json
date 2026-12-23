@@ -1,5 +1,11 @@
 {
   "id": "050-incident-walkthrough",
+  "madeWith": {
+    "tool": "DrawMyDiagram",
+    "creator": "Kunal Pathak",
+    "website": "https://www.kunal-pathak.com",
+    "repository": "https://github.com/kanad13/draw-my-diagram"
+  },
   "title": "Incident Walkthrough Deck",
   "subtitle": "Slide-by-slide executive summary, timeline, root cause diagram, and remediation",
   "direction": "LR",

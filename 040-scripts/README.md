@@ -14,6 +14,7 @@ Read [AGENTS.md](AGENTS.md) before running or modifying [010-layout.mjs](010-lay
 - [010-layout.mjs](010-layout.mjs) — Deterministic offline `elkjs` layout pass that preserves `pinned: true` nodes.
 - [020-capture-doc-assets.mjs](020-capture-doc-assets.mjs) — Captures Retina PNG screenshots of `dist/index.html` into `010-docs/010-assets/`.
 - [030-browser.mjs](030-browser.mjs) — Shared Chromium launcher and network guard for screenshots, exports, and browser checks.
+- [040-credits.mjs](040-credits.mjs) — Creator credit read from `package.json` and stamped into diagram JSON by the layout script.
 
 ## How to Run and Extend
 

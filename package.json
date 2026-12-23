@@ -2,6 +2,17 @@
   "name": "draw-my-diagram",
   "private": true,
   "version": "0.1.0",
+  "description": "Interactive architecture diagrams and walkthrough decks maintained by AI coding agents and shipped as one offline HTML file.",
+  "license": "MIT",
+  "author": {
+    "name": "Kunal Pathak",
+    "url": "https://www.kunal-pathak.com"
+  },
+  "homepage": "https://github.com/kanad13/draw-my-diagram",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kanad13/draw-my-diagram.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,7 +24,8 @@
     "check:schema": "node 090-tests/020-schema-check.mjs",
     "check:unit": "node --test 090-tests/040-regression-tests.mjs",
     "check:visual": "node 090-tests/030-visual-verify.mjs",
-    "verify": "npm run check:structure && npm run check:schema && npm run check:unit && npm run build && npm run check:visual"
+    "check:navigation": "node 090-tests/050-navigation-verify.mjs",
+    "verify": "npm run check:structure && npm run check:schema && npm run check:unit && npm run build && npm run check:visual && npm run check:navigation"
   },
   "dependencies": {
     "@xyflow/react": "^12.6.0",

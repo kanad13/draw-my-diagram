@@ -1,5 +1,11 @@
 {
   "id": "030-ticket-management",
+  "madeWith": {
+    "tool": "DrawMyDiagram",
+    "creator": "Kunal Pathak",
+    "website": "https://www.kunal-pathak.com",
+    "repository": "https://github.com/kanad13/draw-my-diagram"
+  },
   "title": "Ticket Management & Escalation",
   "subtitle": "Customer intake, ticket record schema, tiered support groups, and SLA breach escalation",
   "direction": "LR",

@@ -66,7 +66,7 @@ Cards stay compact so diagrams stay scannable. Supporting prose, runbooks, owner
 - **Move around the canvas:**
   - Drag the blank canvas to pan.
   - Scroll or pinch to zoom.
-  - Drag the **Zoom slider** (`-` / `+`) in the bottom-left bar for smooth zoom adjustments.
+  - Drag the **Zoom slider** (`-` / `+`) in the bottom-left bar for smooth zoom adjustments. The slider hides when the canvas is narrow.
   - Pick a preset (`50%`–`200%` or **Fit View**) from the zoom dropdown, or press `0` to fit the full diagram.
   - Click **Map** in the bottom-left bar to toggle the MiniMap (collapsed automatically on narrow screens).
   - Drag the highlighted frame inside the MiniMap to jump across wide diagrams.
@@ -105,7 +105,12 @@ Cards stay compact so diagrams stay scannable. Supporting prose, runbooks, owner
 | `ArrowLeft` / `ArrowRight` | Step to the previous or next slide (ignored while typing in inputs). |
 | `Home` / `End` | Jump to the first or last slide (ignored while typing in inputs). |
 | `?` | Toggle the keyboard shortcuts popover. |
-| `Escape` | Close the topmost layer in order: shortcuts popover → detail drawer → DevTools → Slide View. |
+| `Escape` | Close the topmost layer in order: shortcuts or info popup → detail drawer → DevTools → Slide View. |
+
+- **Find the creator, source, and licenses:**
+  - Click **i** in the bottom-left bar to open the info popup.
+  - Follow the links to the creator's website and the source repository.
+  - Click **Show licenses** to read the license text of every package inside the file.
 
 ## 5. Adjust and Pin Layouts with DevTools
 
