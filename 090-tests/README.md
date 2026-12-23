@@ -12,7 +12,9 @@ Run the full verification suite from the repository root:
 npm run verify
 ```
 
-Prerequisites: Node.js 20+, installed `node_modules` (`npm install`), and a local Playwright Chromium binary (uses the installed cache under `~/Library/Caches/ms-playwright` when present).
+Prerequisites: Node.js 20+, installed `node_modules` (`npm install`), and the matching Chromium (`npm run setup:browser`). Without the matching build, checks warn and use an older cached Chromium or installed Chrome.
+
+The [verify workflow](../.github/workflows/verify.yml) runs the same command in GitHub Actions on every push and pull request.
 
 ## Workflow Verification Map
 

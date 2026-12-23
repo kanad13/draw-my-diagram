@@ -6,43 +6,14 @@
  * running a web server or calling external URLs.
  */
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { chromium } from 'playwright';
+import { blockNetwork, launchChromium } from './030-browser.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const DIST_HTML = path.join(ROOT, 'dist', 'index.html');
 const ASSETS_DIR = path.join(ROOT, '010-docs', '010-assets');
-
-function resolveChromiumLaunchOptions() {
-  const defaultExec = chromium.executablePath();
-  if (fs.existsSync(defaultExec)) {
-    return { headless: true };
-  }
-  const cacheDir = path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright');
-  if (fs.existsSync(cacheDir)) {
-    const dirs = fs
-      .readdirSync(cacheDir)
-      .filter((d) => d.startsWith('chromium_headless_shell-') || d.startsWith('chromium-'))
-      .sort()
-      .reverse();
-    for (const d of dirs) {
-      const candidates = [
-        path.join(cacheDir, d, 'chrome-headless-shell-mac-arm64', 'chrome-headless-shell'),
-        path.join(cacheDir, d, 'chrome-mac-arm64', 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing'),
-        path.join(cacheDir, d, 'chrome-linux', 'chrome'),
-      ];
-      for (const candidate of candidates) {
-        if (fs.existsSync(candidate)) {
-          return { headless: true, executablePath: candidate };
-        }
-      }
-    }
-  }
-  return { headless: true, channel: 'chrome' };
-}
 
 async function fitCanvas(page) {
   await page.locator('select[aria-label="Zoom preset"]').selectOption('fit');
@@ -55,7 +26,7 @@ async function main() {
   }
   fs.mkdirSync(ASSETS_DIR, { recursive: true });
 
-  const browser = await chromium.launch(resolveChromiumLaunchOptions());
+  const browser = await launchChromium();
   try {
     const context = await browser.newContext({
       viewport: { width: 1280, height: 760 },
@@ -63,13 +34,7 @@ async function main() {
     });
     const page = await context.newPage();
 
-    await page.route('**/*', (route) => {
-      const url = route.request().url();
-      if (url.startsWith('file://') || url.startsWith('data:') || url.startsWith('blob:')) {
-        return route.continue();
-      }
-      return route.abort();
-    });
+    await blockNetwork(page);
 
     await page.goto(pathToFileURL(DIST_HTML).toString(), { waitUntil: 'load' });
     await page.waitForSelector('.react-flow__viewport', { timeout: 10000 });

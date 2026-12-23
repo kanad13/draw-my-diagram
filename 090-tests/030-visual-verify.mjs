@@ -13,10 +13,9 @@
  *   PNG snapshots to `.verify-artifacts/`.
  */
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { chromium } from 'playwright';
+import { launchChromium } from '../040-scripts/030-browser.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -47,43 +46,6 @@ function assertSingleFileBundle() {
       throw new Error('dist/index.html references an external HTTP/HTTPS resource tag.');
     }
   }
-}
-
-/**
- * Resolves Playwright Chromium launch options, preferring an already-cached local binary.
- *
- * @returns Launch options object passed to `chromium.launch()`.
- */
-function resolveChromiumLaunchOptions() {
-  const defaultExec = chromium.executablePath();
-  if (fs.existsSync(defaultExec)) {
-    return { headless: true };
-  }
-
-  // Fallback to an already-cached local Playwright Chromium or headless shell binary.
-  const cacheDir = path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright');
-  if (fs.existsSync(cacheDir)) {
-    const dirs = fs
-      .readdirSync(cacheDir)
-      .filter((d) => d.startsWith('chromium_headless_shell-') || d.startsWith('chromium-'))
-      .sort()
-      .reverse();
-
-    for (const d of dirs) {
-      const candidates = [
-        path.join(cacheDir, d, 'chrome-headless-shell-mac-arm64', 'chrome-headless-shell'),
-        path.join(cacheDir, d, 'chrome-mac-arm64', 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing'),
-        path.join(cacheDir, d, 'chrome-linux', 'chrome'),
-      ];
-      for (const candidate of candidates) {
-        if (fs.existsSync(candidate)) {
-          return { headless: true, executablePath: candidate };
-        }
-      }
-    }
-  }
-
-  return { headless: true, channel: 'chrome' };
 }
 
 /**
@@ -118,7 +80,7 @@ async function main() {
     .sort();
   const docs = diagramFiles.map((f) => JSON.parse(fs.readFileSync(path.join(DIAGRAMS_DIR, f), 'utf8')));
 
-  const browser = await chromium.launch(resolveChromiumLaunchOptions());
+  const browser = await launchChromium();
   const errors = [];
 
   try {
