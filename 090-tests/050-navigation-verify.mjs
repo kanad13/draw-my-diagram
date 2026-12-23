@@ -85,6 +85,18 @@ const readDeck = (page) =>
     };
   });
 
+/** Bundled samples that each scenario drives. */
+const NEEDS = {
+  'reveal steps move forward and back without moving the camera': ['050-incident-walkthrough'],
+  'upcoming cards and their lines are unreachable': ['050-incident-walkthrough'],
+  'overview, search, and the slide picker respect reveal steps': ['050-incident-walkthrough'],
+  'drill-down returns to the same slide and step': ['030-ticket-management', '050-incident-walkthrough'],
+  'addresses reopen a position and survive bad input': ['020-guided-tour', '030-ticket-management', '050-incident-walkthrough'],
+  'switching diagrams never records a stale position': ['020-guided-tour', '050-incident-walkthrough'],
+  'guided tour runs from first slide to linked diagram and back': ['020-guided-tour', '030-ticket-management'],
+  'bottom bars never overlap while the detail drawer narrows the canvas': ['050-incident-walkthrough'],
+};
+
 const SCENARIOS = {
   'reveal steps move forward and back without moving the camera': async (page) => {
     await openDiagram(page, '050-incident-walkthrough');
@@ -220,8 +232,9 @@ const SCENARIOS = {
       [`${DECK}/overview`]: [`${DECK}/overview`, ''],
       [DECK]: [`${DECK}/slide/1`, ''],
       '#/030-ticket-management/slide/2': ['#/030-ticket-management/overview', ''],
-      '#/999-missing/slide/2': ['#/030-ticket-management/overview', ''],
-      '#nonsense': ['#/030-ticket-management/overview', ''],
+      '#/999-missing/slide/2': ['#/020-guided-tour/slide/1', ''],
+      '#nonsense': ['#/020-guided-tour/slide/1', ''],
+      '': ['#/020-guided-tour/slide/1', ''],
     };
     for (const [input, [expected, step]] of Object.entries(cases)) {
       await page.goto('about:blank');
@@ -237,7 +250,45 @@ const SCENARIOS = {
     assert.equal((await readDeck(page)).step, 'Step 2 of 3', 'a hand-edited address was ignored');
   },
 
+  'switching diagrams never records a stale position': async (page) => {
+    await page.goto(`${VIEWER_URL}${DECK}/slide/3`);
+    await settle(page);
+    await page.evaluate(() => {
+      const original = window.history.replaceState;
+      window.recorded = [];
+      window.history.replaceState = function record(state, title, url) {
+        window.recorded.push(url);
+        return original.call(this, state, title, url);
+      };
+    });
+    await openDiagram(page, '020-guided-tour');
+    await move(page, () => page.goBack());
+    const recorded = await page.evaluate(() => window.recorded);
+    assert.deepEqual([...new Set(recorded)], ['#/020-guided-tour/slide/1', `${DECK}/slide/3`]);
+  },
+
+  'guided tour runs from first slide to linked diagram and back': async (page) => {
+    await settle(page);
+    assert.equal(await selected(page), '020-guided-tour', 'the tour must open first');
+    const seen = new Set();
+    for (let press = 0; press < 20 && !(await button(page, 'Next slide').isDisabled()); press += 1) {
+      const { counter } = await readDeck(page);
+      if (counter === '4 / 5' && !seen.has(counter)) {
+        await move(page, () => page.locator('[data-dmd-diagram-link]').click());
+        assert.equal(await selected(page), '030-ticket-management');
+        await move(page, () => back(page).click());
+        assert.equal((await readDeck(page)).counter, '4 / 5', 'the tour lost its place');
+      }
+      seen.add(counter);
+      await next(page);
+    }
+    assert.deepEqual([...seen, (await readDeck(page)).counter], ['1 / 5', '2 / 5', '3 / 5', '4 / 5', '5 / 5', '5 / 5']);
+  },
+
   'info popup shows safe links and licenses, and closes by layer': async (page) => {
+    // Overview leaves empty canvas to click, with no slide title in the way.
+    const overview = button(page, 'Toggle slide overview');
+    if ((await overview.count()) > 0) await move(page, () => overview.click());
     await button(page, 'Toggle about panel').click();
     const text = await about(page).innerText();
     assert.ok(text.includes(MADE_WITH.creator) && text.includes('MIT license'));
@@ -308,7 +359,17 @@ async function runScenario(browser, name) {
 }
 
 async function main() {
-  const names = Object.keys(SCENARIOS);
+  const orphans = Object.keys(NEEDS).filter((name) => !SCENARIOS[name]);
+  assert.deepEqual(orphans, [], 'NEEDS lists a scenario that does not exist');
+  // Users may delete the bundled samples, so a scenario runs only when its samples exist.
+  const bundled = new Set(
+    fs.readdirSync(path.join(ROOT, '030-diagrams')).map((file) => path.basename(file, '.json'))
+  );
+  const names = Object.keys(SCENARIOS).filter((name) => {
+    const missing = (NEEDS[name] ?? []).filter((id) => !bundled.has(id));
+    if (missing.length > 0) console.log(`Skipped "${name}": bundled sample ${missing.join(', ')} is not here.`);
+    return missing.length === 0;
+  });
   const queue = [...names];
   const failures = [];
   const browser = await launchChromium();

@@ -494,7 +494,16 @@ async function main() {
       }
 
       // NodeTooltip hover check: verify toolbar appears on hover and hides on click selection.
-      const tooltipNode = doc.nodes.find((n) => n.kind !== 'labeledGroup' && n.tooltip);
+      // Slide View ignores the pointer on other slides, so test only the cards a reader can use now.
+      const usableIds = new Set(
+        await page.locator('.react-flow__node').evaluateAll((els) =>
+          els
+            .filter((el) => getComputedStyle(el).pointerEvents !== 'none' && getComputedStyle(el).visibility !== 'hidden')
+            .map((el) => el.dataset.id)
+        )
+      );
+      const usableLeaves = doc.nodes.filter((n) => n.kind !== 'labeledGroup' && usableIds.has(n.id));
+      const tooltipNode = usableLeaves.find((n) => n.tooltip);
       if (tooltipNode) {
         await page.locator(`[data-dmd-node="${tooltipNode.id}"]`).hover({ position: { x: 40, y: 30 } });
         const toolbar = page.locator('.react-flow__node-toolbar').first();
@@ -506,14 +515,23 @@ async function main() {
       }
 
       // Interactive control checks: click first non-group node to confirm DetailDrawer opens and hides tooltip.
-      const firstLeaf = tooltipNode ?? doc.nodes.find((n) => n.kind !== 'labeledGroup');
-      if (firstLeaf) {
+      const firstLeaf = tooltipNode ?? usableLeaves[0];
+      if (!firstLeaf) {
+        errors.push(`${doc.id}: no card reacts to the pointer in the opening view`);
+      } else {
         await page.locator(`[data-dmd-node="${firstLeaf.id}"]`).click({ position: { x: 40, y: 30 } });
         await page.locator('[data-dmd-detail-drawer="true"]').waitFor({ state: 'visible', timeout: 3000 });
         if (tooltipNode && (await page.locator('.react-flow__node-toolbar').count()) !== 0) {
           errors.push(`${doc.id}: tooltip remained visible after selecting "${tooltipNode.id}"`);
         }
         await page.locator('button[aria-label="Close detail drawer"]').click();
+      }
+
+      // Overview makes the lines and buttons of every slide available to the next checks.
+      const overviewBtn = page.locator('button[aria-label="Toggle slide overview"]');
+      if ((await overviewBtn.count()) > 0 && (await overviewBtn.innerText()) === 'Overview') {
+        await overviewBtn.click();
+        await page.waitForTimeout(450);
       }
 
       // EdgeWithNodeData content check: verify endpoint metadata text renders visibly.
@@ -686,8 +704,8 @@ async function main() {
       }
     }
 
-    // Exercise 1-hop hover dimming in Overview mode on 020-smoke-fixture when present.
-    const hoverDoc = docs.find((d) => d.id === '020-smoke-fixture') ?? docs[0];
+    // Exercise 1-hop hover dimming in Overview mode on 090-smoke-fixture when present.
+    const hoverDoc = docs.find((d) => d.id === '090-smoke-fixture') ?? docs[0];
     await switcher.selectOption(hoverDoc.id);
     await page.waitForTimeout(350);
     await zoomSelect.selectOption('fit');

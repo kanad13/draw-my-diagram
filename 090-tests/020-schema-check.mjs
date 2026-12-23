@@ -127,7 +127,7 @@ function checkSteps(slide, sctx, nodeMap, errors) {
  * Validates one parsed DrawMyDiagram document against schema and cross-reference rules.
  *
  * @param {object} doc Parsed diagram object.
- * @param {string} fileName Filename (e.g. `020-smoke-fixture.json`) used for stem matching and error context.
+ * @param {string} fileName Filename (e.g. `090-smoke-fixture.json`) used for stem matching and error context.
  * @param {Set<string>} [seenDocIds] Tracks document IDs across a multi-file validation run.
  * @returns {string[]} List of validation error messages (empty when valid).
  */

@@ -46,12 +46,11 @@ You need Node.js 20+ and npm to install dependencies and build the viewer locall
 - **Run on a fresh clone:**
   - Run `npm install` to download the local packages.
   - Run `npm run build` to compile `dist/index.html`.
-  - Double-click `dist/index.html` to open the bundled Ticket Management, Multi-Cloud, and Incident Walkthrough examples.
+  - Double-click `dist/index.html` to open the guided tour. Press the right arrow to learn the viewer in five slides.
   - Run `npm run dev` if you prefer live reload during local editing.
 - **Use for your own project:**
   - Create a new Git branch to keep `main` clean for upstream updates.
-  - Delete bundled sample diagrams (`020-` through `050-`) after adding your first diagram for a blank slate.
-  - Remove their entries from `030-diagrams/README.md` (and the `020-` link in `030-diagrams/AGENTS.md`).
+  - Ask your agent to delete the bundled samples after you add your first diagram. See [the cleanup steps](030-diagrams/AGENTS.md#starting-a-clean-user-workspace).
   - Every build overwrites `dist/index.html` from `030-diagrams/`, so manual HTML deletion is optional.
   - Open the repository with your AI coding agent and describe your system.
   - Commit the updated diagram JSON to Git.
