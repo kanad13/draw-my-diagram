@@ -12,6 +12,11 @@ import type { AppEdge } from './EdgeWithButton';
 import type { AppNode } from '../010-nodes/BaseCardNode';
 import { getToneStyle } from '../tones';
 
+/**
+ * Draws one line whose badge repeats the metrics of both cards.
+ *
+ * @param props - Endpoint geometry from React Flow, plus the edge specification in `data`.
+ */
 export function EdgeWithNodeData({
   id,
   source,

@@ -14,6 +14,12 @@ import { getToneStyle } from '../tones';
 import { BaseNodeFrame, NodeAppendix, NodeDiagramLink, NodeTooltip, StatusIndicator } from './nodeUtilities';
 import { renderNodeHandles } from './handles';
 
+/**
+ * Renders one table card with a row for each field.
+ *
+ * @param props.data - Node specification whose `fields` become rows and column ports.
+ * @param props.selected - Whether the reader selected this card.
+ */
 export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
   const [hovered, setHovered] = useState(false);
   const toneStyle = getToneStyle(data.tone);

@@ -12,6 +12,11 @@ import type { AppEdge } from './EdgeWithButton';
 import { getToneStyle } from '../tones';
 import { useInteraction } from '../interactionContext';
 
+/**
+ * Draws one line with a dot that travels toward the target.
+ *
+ * @param props - Endpoint geometry from React Flow, plus the edge specification in `data`.
+ */
 export function AnimatedSvgEdge({
   id,
   sourceX,

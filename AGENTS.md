@@ -23,6 +23,7 @@ When a user asks for a diagram, slides, or a presentation, start with [Choose th
 ## Working Agreements
 
 - **Start of turn:** Read [010-docs/010-plan.md](010-docs/010-plan.md), [010-docs/020-decisions.md](010-docs/020-decisions.md) (checking every `Revisit when` trigger against current state), recent `git log`, and every `AGENTS.md` along the target path. Fix stale state before adding new content.
+- **Stay in this repository:** Read files outside this folder only when the user names them. When a request lacks facts, ask the user or mark the detail "to confirm".
 - **Numbering and layout:** Number all directories, subdirectories, and curated Markdown files in increments of ten (`010-`, `020-`, `030-`) using lowercase kebab-case. Leave only `README.md`, `AGENTS.md`, root config/manifests, and tool-owned dot-directories unnumbered. Keep root free of stray domain Markdown files.
 - **Living present-tense prose (zero changelogs):** Write all docs, plans, and decisions in active present tense describing the current state only. Never write past-tense origin stories, manual `Last verified:` headers, or superseded-decision logs inside living files—Git history holds change rationale and verification dates.
 - **One home per fact:** Store each boundary, rule, contract, or specification in one canonical file and link to it with portable relative Markdown links.

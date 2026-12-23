@@ -23,6 +23,11 @@ export const InteractionContext = createContext<InteractionContextValue>({
   selectedDetailTitle: null,
 });
 
+/**
+ * Reads the shared viewer callbacks and the pause-motion state.
+ *
+ * @returns Context value; harmless defaults apply outside the provider.
+ */
 export function useInteraction(): InteractionContextValue {
   return useContext(InteractionContext);
 }

@@ -18,6 +18,11 @@ export type FlowEdgeData = DiagramEdgeSpec & {
 
 export type AppEdge = Edge<FlowEdgeData>;
 
+/**
+ * Draws one line whose midpoint button opens the edge details.
+ *
+ * @param props - Endpoint geometry from React Flow, plus the edge specification in `data`.
+ */
 export function EdgeWithButton({
   id,
   sourceX,

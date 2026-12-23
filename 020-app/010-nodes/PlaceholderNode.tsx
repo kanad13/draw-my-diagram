@@ -10,6 +10,12 @@ import type { AppNode } from './BaseCardNode';
 import { renderNodeHandles } from './handles';
 import { BaseNodeFrame, NodeAppendix, NodeDiagramLink, NodeTooltip } from './nodeUtilities';
 
+/**
+ * Renders one muted, dashed card for planned work.
+ *
+ * @param props.data - Node specification of the planned item.
+ * @param props.selected - Whether the reader selected this card.
+ */
 export function PlaceholderNode({ data, selected }: NodeProps<AppNode>) {
   const [hovered, setHovered] = useState(false);
 

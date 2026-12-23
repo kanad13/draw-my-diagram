@@ -11,6 +11,12 @@ import { useInteraction } from '../interactionContext';
 import { getToneStyle } from '../tones';
 import { StatusIndicator } from '../010-nodes/nodeUtilities';
 
+/**
+ * Renders the drawer, or nothing while no item is selected.
+ *
+ * @param props.payload - Item to describe, or `null` to hide the drawer.
+ * @param props.onClose - Clears the selection.
+ */
 export function DetailDrawer({
   payload,
   onClose,
