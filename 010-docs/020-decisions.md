@@ -319,7 +319,10 @@ This file holds the fixed project context and the active architectural decision 
 - Keep `npm run build` producing the offline, zero-network single-file `dist/index.html` that opens over `file://` and carries no website assets.
 - Build the hosted website (`https://presentmydiagrams.com/`) from [050-site/](../050-site/README.md) with [090-build-site.mjs](../040-scripts/090-build-site.mjs) (`npm run build:site`) into gitignored `dist-site/`.
 - Copy `dist/index.html` unchanged into `dist-site/demo/index.html`, so the live interactive demo at `https://presentmydiagrams.com/demo/` matches the offline file byte for byte.
-- Serve zero-JavaScript, strict-CSP static guide pages targeting high-intent queries alongside `sitemap.xml`, `robots.txt`, `llms.txt`, Open Graph previews, JSON-LD structured data, and `CNAME` (`presentmydiagrams.com`).
+- Write the website for readers who are not programmers. Keep implementation detail in the repository documents.
+- Open every link in a new tab without a referrer, and link to each destination once per page.
+- Serve script-free pages with a strict Content Security Policy, plus `sitemap.xml`, `robots.txt`, `llms.txt`, a social preview image, JSON-LD structured data, and `CNAME`.
+- Write the privacy and legal notices about the website and its operator. The license covers the software.
 - Deploy `dist-site/` through `.github/workflows/pages.yml` on push to `main` and manual dispatch.
 - Keep user authoring, layout, verification, PDF export, and personal diagrams 100% local and offline.
 
@@ -328,6 +331,7 @@ This file holds the fixed project context and the active architectural decision 
 - `Serving raw dist/index.html at the domain root`: Gives search engines and visitors no landing page, no guide content, and no structured metadata.
 - `Mixing marketing pages into dist/index.html`: Bloats the single-file offline bundle and couples local diagrams to website copy.
 - `Separate repository for the marketing site`: Duplicates screenshots, viewer credits, and deployment steps across two repositories.
+- `FAQ structured data`: Google Search no longer shows FAQ rich results.
 - `Client-side SPA framework for marketing pages`: Adds JavaScript weight and slows indexing where static HTML suffices.
 
 ### Revisit when

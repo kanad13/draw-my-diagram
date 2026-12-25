@@ -37,6 +37,8 @@ const REQUIRED_FILES = [
   'CNAME',
   'favicon.svg',
   'apple-touch-icon.png',
+  'favicon.ico',
+  '404.html',
   'og-image.png',
   'assets/site.css',
 ];
@@ -141,12 +143,16 @@ export async function runSiteCheck() {
       assert.ok(checkTargetExists(match[1]), `${rel}: broken local link ${match[1]}`);
     }
 
-    // Every external anchor must open in a new tab with noopener noreferrer.
-    for (const match of html.matchAll(/<a\b([^>]*href="https?:\/\/[^"]*"[^>]*)>/gi)) {
-      const attrs = match[1];
-      assert.ok(/target="_blank"/.test(attrs), `${rel}: external link missing target="_blank": ${attrs}`);
-      assert.ok(/rel="noopener noreferrer"/.test(attrs), `${rel}: external link missing rel="noopener noreferrer": ${attrs}`);
+    // Every link opens in a new tab without a referrer, and no page repeats a destination.
+    const seen = new Set();
+    for (const [, attrs] of html.matchAll(/<a\b([^>]*)>/gi)) {
+      assert.ok(/target="_blank"/.test(attrs), `${rel}: link missing target="_blank": ${attrs}`);
+      assert.ok(/rel="noopener noreferrer"/.test(attrs), `${rel}: link missing rel="noopener noreferrer": ${attrs}`);
+      const href = /href="([^"]*)"/.exec(attrs)[1];
+      assert.ok(!seen.has(href), `${rel}: links to ${href} more than once`);
+      seen.add(href);
     }
+    assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1, `${rel}: expected exactly one <h1>`);
   }
 
   // Render landing page in light, dark, and mobile viewports and save screenshots.
@@ -179,21 +185,10 @@ export async function runSiteCheck() {
         const brokenImgs = [...document.querySelectorAll('img')]
           .filter((img) => !img.complete || img.naturalWidth === 0)
           .map((img) => img.src);
-        const btn = document.querySelector('.nav-links a.btn-primary');
-        const btnStyle = btn ? getComputedStyle(btn) : null;
-        return {
-          overflow,
-          brokenImgs,
-          btnColor: btnStyle?.color ?? null,
-          btnBg: btnStyle?.backgroundColor ?? null,
-        };
+        return { overflow, brokenImgs };
       });
       assert.equal(check.overflow, false, `${vp.name}: horizontal overflow detected`);
       assert.deepEqual(check.brokenImgs, [], `${vp.name}: broken images: ${check.brokenImgs.join(', ')}`);
-      assert.notEqual(check.btnColor, check.btnBg, `${vp.name}: unreadable nav CTA button contrast`);
-      if (vp.colorScheme === 'light') {
-        assert.equal(check.btnColor, 'rgb(255, 255, 255)', `${vp.name}: expected white text on primary nav button`);
-      }
       await page.screenshot({ path: path.join(ARTIFACTS_DIR, vp.name), fullPage: true });
       await ctx.close();
     }

@@ -1,8 +1,8 @@
-# Static SEO Guides (`050-site/010-guides/`)
+# Website Guides (`050-site/010-guides/`)
 
 ## Purpose
 
-Holds Markdown source files for the static landing guides compiled to `https://presentmydiagrams.com/<slug>/`.
+Holds Markdown source files for the plain-language guides compiled to `https://presentmydiagrams.com/<slug>/`.
 
 ## Contents
 
