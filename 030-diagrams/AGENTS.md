@@ -6,6 +6,17 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `030-diagrams/`. This file
 
 - Keep only diagram files (`NNN-<kebab-name>.json`), [010-schema.json](010-schema.json), and this folder's `README.md` and `AGENTS.md` here. Components belong in [../020-app/README.md](../020-app/README.md). Never add code, icons, or styles for one diagram.
 
+## How to Design Readable Diagrams
+
+- **Avoid zoomed-out wide chains:** Do not stretch more than 4 cards in one horizontal row. Long rows force overview zoom below 45% and shrink text. Arrange medium diagrams in compact 2-row grids (pinning top-level row positions when needed) or use `"direction": "TB"` for hierarchies and entity models. Target at least 55% overview zoom on small and medium diagrams.
+- **Match the visual archetype to the subject:**
+  - *Process or request flow:* `baseCard` chain with `animatedSvg` traffic and top or bottom return paths.
+  - *Cloud, VPC, or zone topology:* Nested `labeledGroup` regions and zones with policy `edgeWithButton` rules.
+  - *Entity-relationship or data model:* `databaseSchema` tables connected field-to-field (`"handle": "source"`, `"target"`, or `"both"`).
+  - *Walkthrough presentation:* `slides` with `textCard` summaries and `steps` reveal.
+- **Split depth with `opensDiagram`:** Keep top-level diagrams to 6–10 focused cards and link dense subsystems or data models into their own diagram file instead of cramming everything onto one canvas.
+- **Give each branch its own port:** Keep separate `sourceHandle` and `targetHandle` IDs so lines never share a path or cross another label.
+
 ## Starting a Clean User Workspace
 
 Offer this once, when a user has their first own diagram beside the bundled samples. [README.md](README.md) marks each **bundled sample**.
@@ -166,7 +177,7 @@ Set `opensDiagram` on a node to open another diagram file when a reader wants mo
 - **Overview first:** Keep the parent diagram readable on its own. Move extra detail into the linked file instead of repeating it.
 - **When to use `details` instead:** Put a few sentences about one node in `details`. Use `opensDiagram` when the detail needs its own nodes and lines.
 
-[020-start-here-pizza-order.json](020-start-here-pizza-order.json) links its `payment` card to [030-payment-deep-dive.json](030-payment-deep-dive.json).
+[020-start-here-pizza-order.json](020-start-here-pizza-order.json) links its `orders-db` table to [030-orders-data-model.json](030-orders-data-model.json).
 
 ## Utility Guidance
 

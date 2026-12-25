@@ -66,7 +66,7 @@ export const SHOTS = [
     file: '090-linked-diagram.png',
     address: '020-start-here-pizza-order/slide/3',
     prepare: async (page) => {
-      await page.locator('[data-dmd-node="payment"] [data-dmd-diagram-link]').click();
+      await page.locator('[data-dmd-node="orders-db"] [data-dmd-diagram-link]').click();
       await page.locator('[data-dmd-back="true"]').waitFor();
     },
   },

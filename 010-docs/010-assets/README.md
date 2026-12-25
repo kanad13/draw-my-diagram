@@ -18,7 +18,7 @@ Run `npm run build && npm run capture:docs` after the viewer or a bundled sample
 - [050-slide-walkthrough.png](050-slide-walkthrough.png): Slide View on Slide 2 of the Incident Walkthrough Deck showing a `textCard` beside the fully revealed timeline.
 - [060-dark-mode-multi-cloud.png](060-dark-mode-multi-cloud.png): Dark-mode overview of the Multi-Cloud Active-Passive Deployment diagram.
 - [080-reveal-steps.png](080-reveal-steps.png): Slide 2 of the Incident Walkthrough Deck at step 2 of 3, with the third card still hidden.
-- [090-linked-diagram.png](090-linked-diagram.png): Inside Payment opened from Start Here: Pizza Order, showing the `Back to` button.
+- [090-linked-diagram.png](090-linked-diagram.png): Orders Data Model entity-relationship schema opened from Start Here: Pizza Order, showing the `Back to` button.
 - [110-building-blocks.png](110-building-blocks.png): Overview of the Building Block Reference diagram.
 - [120-zoom-to-area.png](120-zoom-to-area.png): Multi-Cloud overview while a reader draws a zoom box around the AWS cards.
 - [130-captured-from.json](130-captured-from.json): Fingerprint of each viewer source and sample at the last capture. The capture script writes it.

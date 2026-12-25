@@ -1,0 +1,214 @@
+{
+  "id": "030-orders-data-model",
+  "madeWith": {
+    "tool": "DrawMyDiagram",
+    "creator": "Kunal Pathak",
+    "website": "https://www.kunal-pathak.com",
+    "repository": "https://github.com/kanad13/draw-my-diagram"
+  },
+  "title": "Orders Data Model",
+  "subtitle": "Entity-relationship schema opened from the orders table",
+  "direction": "LR",
+  "nodes": [
+    {
+      "id": "customers",
+      "kind": "databaseSchema",
+      "title": "customers",
+      "subtitle": "Registered buyers and loyalty tiers",
+      "tag": "ENTITY",
+      "tone": "blue",
+      "status": "success",
+      "metric": "18k rows",
+      "tooltip": "Each customer can place many orders (1 : N).",
+      "details": [
+        "Stores customer identity, email, and loyalty program tier.",
+        "One customer row relates to zero or more rows in orders."
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "uuid PK",
+          "handle": "source"
+        },
+        {
+          "name": "email",
+          "type": "text"
+        },
+        {
+          "name": "tier",
+          "type": "enum"
+        }
+      ],
+      "pinned": true,
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "width": 328,
+      "height": 148
+    },
+    {
+      "id": "orders",
+      "kind": "databaseSchema",
+      "title": "orders",
+      "subtitle": "Core transaction header record",
+      "tag": "ENTITY",
+      "tone": "violet",
+      "status": "active",
+      "metric": "42k rows",
+      "tooltip": "Central entity linking customers, line items, and payments.",
+      "details": [
+        "Tracks order lifecycle status and links to the buyer.",
+        "Fields marked 'to confirm' flag facts an AI agent refuses to invent."
+      ],
+      "fields": [
+        {
+          "name": "order_id",
+          "type": "uuid PK",
+          "handle": "source"
+        },
+        {
+          "name": "customer_id",
+          "type": "uuid FK",
+          "handle": "target"
+        },
+        {
+          "name": "payment_id",
+          "type": "uuid FK",
+          "handle": "source"
+        },
+        {
+          "name": "status",
+          "type": "enum"
+        },
+        {
+          "name": "tip_policy",
+          "type": "to confirm"
+        }
+      ],
+      "pinned": true,
+      "position": {
+        "x": 460,
+        "y": 40
+      },
+      "width": 305,
+      "height": 204
+    },
+    {
+      "id": "order-items",
+      "kind": "databaseSchema",
+      "title": "order_items",
+      "subtitle": "Pizzas and quantities per order",
+      "tag": "ENTITY",
+      "tone": "emerald",
+      "status": "success",
+      "metric": "96k rows",
+      "tooltip": "Line items removed automatically if a draft order is deleted.",
+      "details": "Each order contains one or more pizza SKU line items.",
+      "fields": [
+        {
+          "name": "item_id",
+          "type": "uuid PK"
+        },
+        {
+          "name": "order_id",
+          "type": "uuid FK",
+          "handle": "target"
+        },
+        {
+          "name": "pizza_sku",
+          "type": "text"
+        },
+        {
+          "name": "qty",
+          "type": "int"
+        }
+      ],
+      "pinned": true,
+      "position": {
+        "x": 920,
+        "y": 40
+      },
+      "width": 343,
+      "height": 176
+    },
+    {
+      "id": "payments",
+      "kind": "databaseSchema",
+      "title": "payments",
+      "subtitle": "Card authorizations and captures",
+      "tag": "ENTITY",
+      "tone": "amber",
+      "status": "active",
+      "metric": "43k rows",
+      "tooltip": "Tracks retries, 3DS challenges, and final settlement.",
+      "details": "An order can have multiple payment attempts when a soft decline occurs.",
+      "fields": [
+        {
+          "name": "payment_id",
+          "type": "uuid PK",
+          "handle": "target"
+        },
+        {
+          "name": "order_id",
+          "type": "uuid FK"
+        },
+        {
+          "name": "amount_cents",
+          "type": "int"
+        },
+        {
+          "name": "state",
+          "type": "enum"
+        }
+      ],
+      "pinned": true,
+      "position": {
+        "x": 460,
+        "y": 310
+      },
+      "width": 320,
+      "height": 176
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-customers-orders",
+      "source": "customers",
+      "target": "orders",
+      "sourceHandle": "id-out",
+      "targetHandle": "customer_id-in",
+      "kind": "standard",
+      "label": "1 : N places",
+      "tone": "blue",
+      "details": "Foreign key orders.customer_id references customers.id."
+    },
+    {
+      "id": "e-orders-items",
+      "source": "orders",
+      "target": "order-items",
+      "sourceHandle": "order_id-out",
+      "targetHandle": "order_id-in",
+      "kind": "edgeWithButton",
+      "label": "1 : N items",
+      "buttonLabel": "cascade rule",
+      "tone": "emerald",
+      "details": [
+        "Deleting an unpaid draft order cascades to its order_items rows.",
+        "Submitted or baked orders are immutable and soft-canceled instead."
+      ]
+    },
+    {
+      "id": "e-orders-payments",
+      "source": "orders",
+      "target": "payments",
+      "sourceHandle": "payment_id-out",
+      "targetHandle": "payment_id-in",
+      "kind": "animatedSvg",
+      "label": "1 : N charge",
+      "tone": "amber",
+      "durationSec": 2,
+      "details": "Animated dot marks live payment attempts linked to orders.payment_id."
+    }
+  ]
+}

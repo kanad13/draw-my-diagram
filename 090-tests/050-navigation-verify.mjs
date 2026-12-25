@@ -27,7 +27,7 @@ const PARALLEL_PAGES = 4;
 
 const DOCS = readDiagrams();
 const TOUR = '020-start-here-pizza-order';
-const TICKETS = '030-payment-deep-dive';
+const TICKETS = '030-orders-data-model';
 const CLOUD = '040-multi-cloud-deployment';
 const DECK_ID = '050-incident-walkthrough';
 const DECK = `#/${DECK_ID}`;
@@ -361,8 +361,8 @@ const SCENARIOS = {
     const before = await readDeck(page);
     await openDiagram(page, TOUR);
     await move(page, () => page.keyboard.press('0'));
-    await page.locator('[data-dmd-node="payment"]').click({ position: { x: 60, y: 40 } });
-    await move(page, () => drawer(page).getByRole('button', { name: 'Open diagram: Inside Payment' }).click());
+    await page.locator('[data-dmd-node="orders-db"]').click({ position: { x: 60, y: 40 } });
+    await move(page, () => drawer(page).getByRole('button', { name: 'Open diagram: Orders Data Model' }).click());
     assert.equal(await back(page).count(), 1);
     await move(page, () => page.goBack());
     await move(page, () => page.goBack());
@@ -381,7 +381,7 @@ const SCENARIOS = {
       [DECK]: [`${DECK}/slide/1`, ''],
       [`${DECK}/slide/2`]: [`${DECK}/slide/2`, 'Step 1 of 3'],
       [`${DECK}/zzz`]: [`${DECK}/slide/1`, ''],
-      '#/030-payment-deep-dive/slide/2': ['#/030-payment-deep-dive/overview', ''],
+      '#/030-orders-data-model/slide/2': ['#/030-orders-data-model/overview', ''],
       '#/999-missing/slide/2': [home, firstStep],
       '#nonsense': [home, firstStep],
       '': [home, firstStep],

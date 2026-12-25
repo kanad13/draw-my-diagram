@@ -123,7 +123,7 @@ You need [Node.js 22 or newer](https://nodejs.org), which includes `npm`. Clone 
 
 1. Run `npm install && npm run build`.
 2. Double-click `dist/index.html`. It opens **Start Here: Pizza Order** with zero servers, accounts, or network requests.
-3. Step through the 5 slides, click **Open** on `Payment`, click **Overview**, and use the top-left **Diagrams** dropdown to inspect the other samples.
+3. Step through the 5 slides, click **Open** on `orders` to view the entity-relationship schema, click **Overview**, and use the top-left **Diagrams** dropdown to explore all four archetypes: process flow, ER data model, cloud VPC zones, and presentation deck.
 4. Open the folder with your AI coding agent (Claude Code, Codex, or Cursor) and describe your system in plain English:
    - *"Draw our checkout flow: API, payment retry queue, orders table, and the fraud scoring we plan to add."*
    - *"Make slides that walk new hires through our checkout flow."*

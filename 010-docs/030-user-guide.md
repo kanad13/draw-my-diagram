@@ -43,7 +43,7 @@ Say what you want in your own words. You never need to name a feature or a file 
 | **Diagram plus deck** | *"Draw our order system. I also want to present it."* | The full canvas, with slides ready | Select **Present Slides** | Any deck sample, after you select **Overview** |
 | **Deck** | *"Make slides that walk the team through the outage."* | A presentation that opens on slide 1 | Select **Next** or press `ArrowRight` | Incident Walkthrough Deck |
 | **Revealing deck** | *"Explain the outage one piece at a time."* | Slides that show cards step by step | Select **Next** to reveal, **Prev** to undo | Start Here: Pizza Order, slide 1 |
-| **Linked diagrams** | *"Start simple, and let people click into payments for detail."* | A card that opens a second diagram | Select **Open**, then **Back to** | Start Here: Pizza Order, Payment card |
+| **Linked diagrams** | *"Start simple, and let people click into payments for detail."* | A card that opens a second diagram | Select **Open**, then **Back to** | Start Here: Pizza Order, orders table |
 
 - **Combine outcomes:**
   - Ask for several at once: *"Present checkout step by step, and let people click into payments."*
@@ -153,7 +153,7 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
 - **Open a linked diagram:**
   - Select **Open** on a card, or **Open diagram** in the detail drawer.
   - Select **Back to** at the top left, or use your browser's Back button. You return to the same slide and step.
-  - Try the `Payment` card in **Start Here: Pizza Order**.
+  - Try the `orders` table in **Start Here: Pizza Order**.
 
 ![Linked diagram with the Back to button in the top-left corner](010-assets/090-linked-diagram.png)
 
