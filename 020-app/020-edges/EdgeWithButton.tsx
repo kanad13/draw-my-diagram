@@ -77,6 +77,7 @@ export function EdgeWithButton({
           <button
             type="button"
             data-dmd-edge-button={id}
+            title="Show the details of this line"
             tabIndex={slideDimmed ? -1 : 0}
             onClick={(e) => {
               e.stopPropagation();

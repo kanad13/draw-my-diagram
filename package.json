@@ -19,7 +19,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "setup:browser": "playwright install chromium",
+    "setup:browser": "playwright install chromium webkit",
     "layout": "node 040-scripts/010-layout.mjs",
     "capture:docs": "node 040-scripts/020-capture-doc-assets.mjs",
     "export:pdf": "npm run build && node 040-scripts/050-export-pdf.mjs",

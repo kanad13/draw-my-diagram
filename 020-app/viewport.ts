@@ -19,7 +19,7 @@ export const SLIDE_MAX_ZOOM = 1.75;
  * Below this canvas width the two bottom bars stack instead of sitting side by side.
  * `SlideControls.tsx` repeats the number in a CSS class, which cannot read a constant.
  */
-export const NARROW_CANVAS_PX = 940;
+export const NARROW_CANVAS_PX = 800;
 
 const MINIMAP_CLEARANCE = { right: 232, bottom: 184 };
 

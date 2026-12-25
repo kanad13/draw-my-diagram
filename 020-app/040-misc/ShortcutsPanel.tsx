@@ -1,7 +1,8 @@
 /**
- * Popup (`ShortcutsPanel`) that lists the keyboard shortcuts.
+ * Popup (`ShortcutsPanel`) that lists the keyboard shortcuts and the zoom gestures.
  *
- * The keys themselves are handled in `App.tsx`; change both together.
+ * No button shows that the right mouse button zooms, so the list names it. `App.tsx`
+ * handles the keys, and `MarqueeZoom.tsx` handles the gestures; change them together.
  */
 import { useRef } from 'react';
 import { useReturnFocus } from '../useReturnFocus';
@@ -10,7 +11,8 @@ const SHORTCUTS = [
   ['Search cards', '/ or Cmd/Ctrl+K'],
   ['Show the whole diagram', '0'],
   ['Zoom in / out', '+ / -'],
-  ['Draw a box to zoom into', 'Z'],
+  ['Zoom to a box', 'Right-drag'],
+  ['Reset the zoom', 'Double right-click'],
   ['Next / previous step', '→ / ←'],
   ['First / last slide', 'Home / End'],
   ['Open card or line details', 'Enter'],
@@ -43,6 +45,7 @@ export function ShortcutsPanel({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           aria-label="Close keyboard shortcuts"
+          title="Close (Esc)"
           onClick={onClose}
           className="rounded px-1 font-mono text-xs text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-400 dark:hover:bg-slate-800"
         >

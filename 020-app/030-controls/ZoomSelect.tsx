@@ -25,6 +25,7 @@ export function ZoomSelect() {
   return (
     <select
       aria-label="Zoom preset"
+      title="Choose a zoom level, or Fit View for the whole diagram (0)"
       value="current"
       {...blur.props}
       onChange={(e) => {

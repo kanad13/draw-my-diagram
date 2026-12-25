@@ -7,7 +7,8 @@
  *   each diagram belongs to `030-visual-verify.mjs`.
  *
  * Approach & Invariants:
- *   Runs each scenario on its own page over `file://`, several at a time. Every
+ *   Runs each scenario on its own page over `file://`, several at a time. On a Mac it
+ *   runs all of them twice: in Chromium for Chrome, and in WebKit for Safari. Every
  *   scenario fails on a page error, a console error, or any network request. The
  *   scenarios drive the bundled samples; a scenario whose sample was deleted is
  *   skipped, and the last line reports how many.
@@ -17,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { MADE_WITH } from '../040-scripts/040-credits.mjs';
-import { blockNetwork, launchChromium } from '../040-scripts/030-browser.mjs';
+import { blockNetwork, launchChromium, launchWebKit } from '../040-scripts/030-browser.mjs';
 import { DIST_HTML, ROOT, assertFreshBuild, readDiagrams } from '../040-scripts/060-project-files.mjs';
 
 const VIEWER_URL = pathToFileURL(DIST_HTML).toString();
@@ -82,9 +83,7 @@ const open = async (page, hash) => {
   await page.locator('.react-flow__node').first().waitFor({ state: 'attached' });
   await settle(page);
 };
-const area = (page) => button(page, 'Zoom to an area');
 const marquee = (page) => page.locator('[data-dmd-marquee]');
-const isArmed = async (page) => (await area(page).getAttribute('aria-pressed')) === 'true';
 
 /**
  * Presses a mouse button and drags, without releasing it.
@@ -194,8 +193,8 @@ const NEEDS = {
   'DevTools lists every card and copies only moved ones': [CLOUD],
   'a right-button box fills the canvas, and a double right-click frames the view again': [CLOUD],
   'a box on a slide keeps the slide, and the next step frames it again': [DECK_ID],
-  'Area and Z draw one box with the left button and leave everything else alone': [CLOUD, DECK_ID],
-  'a finger draws a box only after Area': [CLOUD],
+  'a box leaves cards and the drawer alone, and left-drag and the wheel keep working': [CLOUD],
+  'every button, dropdown, and text box explains itself in a tooltip': [TICKETS, DECK_ID, CLOUD],
   'slips, slow clicks, and canceled boxes move nothing': [CLOUD],
   'the browser menu stays closed on the canvas only': [CLOUD],
   'plus and minus zoom one step on the center of the canvas': [CLOUD],
@@ -473,7 +472,7 @@ const SCENARIOS = {
         return Math.max(center.left - left.right, left.top - center.bottom);
       });
     // Includes the widths just above and below each point where the bars change their layout.
-    for (const width of [1440, 1280, 1270, 1269, 1180, 1024, 941, 939, 800, 600, 390]) {
+    for (const width of [1440, 1280, 1180, 1179, 1024, 801, 799, 600, 390]) {
       await move(page, () => page.setViewportSize({ width, height: 900 }));
       const plainGap = await readGap();
       assert.ok(plainGap >= 0, `bottom bars overlap by ${-plainGap}px at ${width}px`);
@@ -549,7 +548,7 @@ const SCENARIOS = {
       [
         { altKey: true, key: 'ArrowLeft' },
         { metaKey: true, key: 'ArrowLeft' },
-        ...['0', '+', '=', '-', 'z'].flatMap((key) => [{ ctrlKey: true, key }, { metaKey: true, key }]),
+        ...['0', '+', '=', '-'].flatMap((key) => [{ ctrlKey: true, key }, { metaKey: true, key }]),
       ]
         .map((init) => new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true }))
         .filter((event) => !window.dispatchEvent(event)).length
@@ -583,13 +582,19 @@ const SCENARIOS = {
     }
     await move(page, () => toggle(page).click());
     await counter(page).click();
-    await page.keyboard.press('z');
-    await page.keyboard.press('Escape');
-    assert.deepEqual([await isArmed(page), await page.locator('[data-dmd-slide-picker]').count()], [false, 1], 'Area must close first and alone');
+    await page.mouse.click(300, 300, { button: 'right' });
+    assert.equal(await page.locator('[data-dmd-slide-picker]').count(), 0, 'a right-click on the canvas must close the slide list');
+    await counter(page).click();
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('[data-dmd-slide-picker]').count(), 0);
     assert.equal((await readDeck(page)).counter, '4 / 4');
     assert.equal(await page.locator('[data-dmd-slide-title-banner]').count(), 1, 'closing the picker left the slides');
+    await page.keyboard.press('?');
+    await dragTo(page, [300, 300], [600, 500], 'right');
+    assert.equal(await marquee(page).count(), 1);
+    await page.keyboard.press('Escape');
+    assert.deepEqual([await marquee(page).count(), await shortcuts(page).count()], [0, 1], 'the zoom box must close first and alone');
+    await page.mouse.up({ button: 'right' });
   },
 
   'cards and lines open with the keyboard and give focus back': async (page) => {
@@ -617,7 +622,13 @@ const SCENARIOS = {
     await page.keyboard.press('Escape');
     // React Flow deletes only a selected card, so select it with a click first.
     await card(page, 'azure-dr').click({ position: { x: 60, y: 40 } });
-    await page.keyboard.press('Backspace');
+    // The test build of WebKit answers a real Backspace by leaving the page, so send only the event.
+    await page.evaluate(() => {
+      for (const type of ['keydown', 'keyup']) {
+        document.activeElement.dispatchEvent(new KeyboardEvent(type, { key: 'Backspace', code: 'Backspace', bubbles: true, cancelable: true }));
+      }
+    });
+    await settle(page);
     assert.equal(await card(page, 'azure-dr').count(), 1, 'Backspace deleted a card');
   },
 
@@ -884,118 +895,68 @@ const SCENARIOS = {
     assertSameView(await viewOf(page), before, 'the next step did not frame the slide');
   },
 
-  'Area and Z draw one box with the left button and leave everything else alone': async (page) => {
+  'a box leaves cards and the drawer alone, and left-drag and the wheel keep working': async (page) => {
     await open(page, `#/${CLOUD}/overview`);
-    const { zoom } = await viewOf(page);
-    const box = await card(page, 'global-edge').boundingBox();
-    const start = [box.x + 20, box.y + 20];
     const place = () => card(page, 'global-edge').evaluate((element) => element.style.transform);
     const placed = await place();
-    for (const arm of [() => page.keyboard.press('z'), () => page.keyboard.press('Z'), () => area(page).click()]) {
-      await arm();
-      assert.equal(await isArmed(page), true);
-      await drawBox(page, start, [start[0] + 240, start[1] + 160], 'left');
-      assert.ok((await viewOf(page)).zoom > zoom * 1.5, 'the left button drew no box');
-      assert.equal(await isArmed(page), false, 'one box must end the mode');
-      assert.equal(await place(), placed, 'the box dragged the card below it');
-      await move(page, () => page.keyboard.press('0'));
-    }
-
     await card(page, 'azure-dr').click();
     const shown = await drawer(page).innerText();
-    await page.keyboard.press('z');
-    await drawBox(page, start, [start[0] + 240, start[1] + 160], 'left');
-    assert.equal(await drawer(page).count(), 1, 'the box closed the drawer');
-    assert.equal(await drawer(page).innerText(), shown, 'the box opened another card');
-    await move(page, () => page.keyboard.press('0'));
-    await move(page, () => page.keyboard.press('Escape'));
-    await move(page, () => page.keyboard.press('0'));
-
-    await page.keyboard.press('z');
-    const armedView = await viewOf(page);
-    await card(page, 'azure-dr').click();
-    await page.keyboard.down('Shift');
-    await dragTo(page, start, [start[0] + 240, start[1] + 160], 'left');
-    assert.deepEqual([await marquee(page).count(), await page.locator('.react-flow__selection').count()], [1, 0], 'Shift selected cards instead');
+    const box = await card(page, 'global-edge').boundingBox();
+    const start = [box.x + 20, box.y + 20];
+    await drawBox(page, start, [start[0] + 240, start[1] + 160]);
+    assert.equal(await place(), placed, 'the box dragged the card below it');
+    assert.equal(await drawer(page).innerText(), shown, 'the box changed the open drawer');
     await page.keyboard.press('Escape');
-    await page.mouse.up();
-    await page.keyboard.up('Shift');
-    assertSameView(await viewOf(page), armedView, 'a click or a canceled box moved the canvas');
-    assert.deepEqual([await drawer(page).count(), await isArmed(page)], [0, false], 'a click while Area is on must open nothing');
-
-    await page.keyboard.press('z');
-    await page.mouse.move(600, 400);
-    await move(page, () => page.mouse.wheel(0, -300));
-    assert.ok((await viewOf(page)).zoom > armedView.zoom, 'the wheel stopped while Area was on');
-    await area(page).click();
-    assert.equal(await isArmed(page), false, 'Area must switch off again');
     await move(page, () => page.keyboard.press('0'));
+
     const spot = await emptySpot(page);
     const still = await viewOf(page);
     await drawBox(page, spot, [spot[0] + 90, spot[1] + 50], 'left');
     const panned = await viewOf(page);
     assert.ok(Math.abs(panned.x - still.x - 90) < 3 && panned.zoom === still.zoom, 'left-drag no longer moves the canvas');
-
-    await page.keyboard.press('z');
-    await openDiagram(page, DECK_ID);
-    assert.equal(await isArmed(page), false, 'a new diagram must open with Area off');
-    await page.keyboard.press('z');
-    await next(page);
-    assert.equal((await readDeck(page)).counter, '2 / 4', 'the bars must work while Area is on');
+    await move(page, () => page.mouse.wheel(0, -300));
+    assert.ok((await viewOf(page)).zoom > still.zoom, 'the wheel no longer zooms');
     await page.keyboard.press('/');
-    await page.keyboard.type('z+-');
-    assert.equal(await search(page).inputValue(), 'z+-', 'the search box lost a key');
+    await page.keyboard.type('+-');
+    assert.equal(await search(page).inputValue(), '+-', 'the search box lost a key');
   },
 
-  'a finger draws a box only after Area': async (page) => {
-    const context = await page.context().browser().newContext({ viewport: { width: 1440, height: 900 }, hasTouch: true });
-    try {
-      const phone = await context.newPage();
-      await open(phone, `#/${CLOUD}/overview`);
-      const session = await context.newCDPSession(phone);
-      const touch = (type, ...points) =>
-        session.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
-      const swipe = (from, to, check = () => {}) =>
-        move(phone, async () => {
-          await touch('touchStart', from);
-          for (const part of [0.3, 0.7, 1]) await touch('touchMove', from.map((value, axis) => value + (to[axis] - value) * part));
-          await check();
-          await touch('touchEnd');
-        });
-      const spot = await emptySpot(phone);
-      const before = await viewOf(phone);
-      await swipe(spot, [spot[0] + 90, spot[1] + 40]);
-      const panned = await viewOf(phone);
-      assert.ok(panned.x - before.x > 50 && panned.zoom === before.zoom, 'one finger no longer moves the canvas');
-      const pinchSpot = await emptySpot(phone);
-      await move(phone, async () => {
-        await touch('touchStart', pinchSpot, [pinchSpot[0] + 60, pinchSpot[1]]);
-        for (const step of [30, 60, 90]) await touch('touchMove', pinchSpot, [pinchSpot[0] + 60 + step, pinchSpot[1]]);
-        await touch('touchEnd');
-      });
-      assert.ok((await viewOf(phone)).zoom > before.zoom, 'two fingers no longer zoom');
-      await move(phone, () => phone.keyboard.press('0'));
-      await area(phone).tap();
-      const framed = await viewOf(phone);
-      await move(phone, async () => {
-        await touch('touchStart', [300, 200]);
-        await touch('touchMove', [500, 350]);
-        assert.equal(await marquee(phone).count(), 1, 'the finger drew no box');
-        await touch('touchStart', [500, 350], [700, 350]);
-        assert.equal(await marquee(phone).count(), 0, 'a second finger must cancel the box');
-        await touch('touchMove', [500, 350], [760, 420]);
-        assert.equal(await marquee(phone).count(), 0, 'a second finger drew a box');
-        await touch('touchEnd');
-      });
-      assert.equal(await isArmed(phone), true, 'a canceled box must leave Area on');
-      await move(phone, () => phone.keyboard.press('0'));
-      assertSameView(await viewOf(phone), framed, 'Overview frames differently after a canceled box');
-      await swipe([300, 200], [620, 420], async () => assert.equal(await marquee(phone).count(), 1, 'the finger drew no box'));
-      assert.ok((await viewOf(phone)).zoom > before.zoom * 1.5, 'the box did not zoom');
-      assert.equal(await isArmed(phone), false);
-    } finally {
-      await context.close();
+  'every button, dropdown, and text box explains itself in a tooltip': async (page) => {
+    const readControls = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('button, select, input')]
+          .filter((element) => element.checkVisibility())
+          .map((element) => ({ name: element.getAttribute('aria-label') ?? element.innerText.trim(), tip: element.title.trim(), text: element.innerText.trim() }))
+      );
+    const seen = new Map();
+    const look = async () => {
+      for (const control of await readControls()) seen.set(control.name, control);
+    };
+    await open(page, `#/${TICKETS}/overview`);
+    await look();
+    await page.locator('[data-dmd-node="l3-sre-oncall"]').click({ position: { x: 60, y: 40 } });
+    await look();
+    await page.locator('[data-dmd-devtools]').click();
+    await button(page, 'Toggle about panel').click();
+    await look();
+    await button(page, 'Toggle keyboard shortcuts').click();
+    await look();
+    await move(page, () => page.locator(`[data-dmd-diagram-link="${DECK_ID}"]`).first().click());
+    await counter(page).click();
+    await look();
+    await open(page, `#/${CLOUD}/overview`);
+    await look();
+    const controls = [...seen.values()];
+    for (const name of ['Map', 'Zoom in', 'Search cards', 'Close detail drawer', 'Copy Positions', 'Show licenses', 'Next step or slide']) {
+      assert.ok(seen.has(name), `the scenario never saw ${name}`);
     }
+    assert.deepEqual(controls.filter(({ tip }) => !tip).map(({ name }) => name), [], 'these controls have no tooltip');
+    assert.deepEqual(controls.filter(({ tip, text }) => tip === text).map(({ name }) => name), [], 'these tooltips only repeat the label');
+
+    const map = page.locator('[data-dmd-map]');
+    const before = await map.getAttribute('title');
+    await map.click();
+    assert.notEqual(await map.getAttribute('title'), before, 'the tooltip of a switch must follow its state');
   },
 
   'slips, slow clicks, and canceled boxes move nothing': async (page) => {
@@ -1135,11 +1096,6 @@ const SCENARIOS = {
       await page.keyboard.up('-');
     });
     assert.ok(Math.abs((await zoomOf(page)) - 1 / 1.2) < 0.005, 'a held key must zoom one step only');
-    await move(page, () => page.keyboard.press('+'));
-    for (let press = 0; press < 2; press += 1) await page.keyboard.down('z');
-    await page.keyboard.up('z');
-    assert.equal(await isArmed(page), true, 'a held Z must not switch Area off again');
-    await page.keyboard.press('z');
     const still = await viewOf(page);
     await presets(page).focus();
     await move(page, () => page.keyboard.press('-'));
@@ -1247,8 +1203,8 @@ const SCENARIOS = {
     });
     const documented = [...sections.join('\n').matchAll(/^\| (`.+?`) \| /gm)]
       .flatMap((match) => [...match[1].matchAll(/`(.+?)`/g)].map((key) => key[1]))
-      // These keys need a modifier, a focused card, or an open layer. Other scenarios press them.
-      .filter((key) => !['Cmd/Ctrl+K', 'Enter', 'Escape'].includes(key));
+      // These need the mouse, a modifier, a focused card, or an open layer. Other scenarios use them.
+      .filter((key) => !['Right-drag', 'Double right-click', 'Cmd/Ctrl+K', 'Enter', 'Escape'].includes(key));
     // `=` is `+` without Shift, and a letter works in both cases.
     const base = (key) => (key === '=' ? '+' : key.length === 1 ? key.toUpperCase() : key);
     assert.deepEqual([...new Set(answered.map(base))].sort(), documented.sort(), 'the keys of the viewer and the shortcut table in the guide differ');
@@ -1295,28 +1251,33 @@ async function main() {
     if (missing.length > 0) console.log(`Skipped "${name}": bundled sample ${missing.join(', ')} is not here.`);
     return missing.length === 0;
   });
-  const queue = [...names];
+  // Safari exists only on a Mac, and WebKit on other systems draws and handles input differently.
+  const engines = { Chromium: launchChromium, ...(process.platform === 'darwin' ? { WebKit: launchWebKit } : {}) };
   const failures = [];
-  const browser = await launchChromium();
-  try {
-    await Promise.all(
-      Array.from({ length: PARALLEL_PAGES }, async () => {
-        while (queue.length > 0) {
-          const failure = await runScenario(browser, queue.shift());
-          if (failure) failures.push(failure);
-        }
-      })
-    );
-  } finally {
-    await browser.close();
-  }
+  const runEngine = async ([engine, launch]) => {
+    const queue = [...names];
+    const browser = await launch();
+    try {
+      await Promise.all(
+        Array.from({ length: PARALLEL_PAGES }, async () => {
+          while (queue.length > 0) {
+            const failure = await runScenario(browser, queue.shift());
+            if (failure) failures.push(`${engine}: ${failure}`);
+          }
+        })
+      );
+    } finally {
+      await browser.close();
+    }
+  };
+  await Promise.all(Object.entries(engines).map(runEngine));
   if (failures.length > 0) {
     console.error('Navigation verification failed:');
     for (const failure of failures) console.error(`  - ${failure}`);
     process.exit(1);
   }
   const skipped = Object.keys(SCENARIOS).length - names.length;
-  console.log(`Navigation verification passed (${names.length} scenarios${skipped ? `, ${skipped} skipped because samples are missing` : ''}).`);
+  console.log(`Navigation verification passed (${names.length} scenarios in ${Object.keys(engines).join(' and ')}${skipped ? `, ${skipped} skipped because samples are missing` : ''}).`);
 }
 
 main().catch((err) => {

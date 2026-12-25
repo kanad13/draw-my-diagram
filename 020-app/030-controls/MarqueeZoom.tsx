@@ -7,10 +7,10 @@
  *   the finished box to the workspace, which moves the camera.
  *
  * Approach & Invariants:
- *   The right button always draws. The left button and touch draw only while `isArmed`.
+ *   Only the right mouse button draws, because React Flow uses every other gesture.
  *   Listeners sit on `window` in the capture phase, because React and React Flow would
  *   otherwise move the canvas or a card with the same drag. Events that do not belong to
- *   a box pass through untouched, so wheel and pinch zoom keep working. Bars, panels, and
+ *   a box pass through untouched, so touch, wheel, and pinch keep working. Bars, panels, and
  *   the minimap never start a box.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -25,13 +25,10 @@ const MIN_BOX_PX = 12;
 /** Browsers report no double-click for the right button. 500 ms is the usual system limit. */
 const DOUBLE_CLICK_MS = 500;
 
-const LEFT_BUTTON = 0;
 const RIGHT_BUTTON = 2;
 
 interface MarqueeZoomProps {
   canvasRef: RefObject<HTMLDivElement | null>;
-  isArmed: boolean;
-  onDisarm: () => void;
   onFrameArea: (area: Rect) => void;
   onReset: () => void;
 }
@@ -41,8 +38,6 @@ interface MarqueeZoomProps {
  *
  * @param props - Component props.
  * @param props.canvasRef - Element that holds the canvas; the box never leaves it.
- * @param props.isArmed - Whether the left button and touch draw a box too.
- * @param props.onDisarm - Ends the armed mode after one box or `Escape`.
  * @param props.onFrameArea - Receives the finished box in canvas units.
  * @param props.onReset - Runs on a double right-click.
  * @returns The box while the reader draws it, or `null`.
@@ -56,11 +51,10 @@ export function MarqueeZoom(props: MarqueeZoomProps) {
   latest.current = { ...props, screenToFlowPosition };
 
   useEffect(() => {
-    let start: { x: number; y: number; pointerId: number; button: number } | null = null;
+    let start: { x: number; y: number; pointerId: number } | null = null;
     let drawn: Rect | null = null;
     let lastRightClick = { time: -Infinity, x: 0, y: 0 };
     let ownsMenu = false;
-    let ownsClick = false;
 
     const isOnCanvas = (target: EventTarget | null) =>
       target instanceof Element &&
@@ -75,28 +69,15 @@ export function MarqueeZoom(props: MarqueeZoomProps) {
       start = null;
       draw(null);
     };
-    const block = (event: Event) => {
-      event.preventDefault();
-      event.stopPropagation();
-    };
 
     const onPointerDown = (event: PointerEvent) => {
       ownsMenu = false;
-      ownsClick = false;
-      // A second finger means a pinch, so give the gesture back.
-      if (!event.isPrimary) {
-        stop();
-        return;
-      }
       if (!isOnCanvas(event.target)) return;
       // Ctrl+click is the right-click of a Mac without a second button, and it opens the menu.
-      const isRight = event.button === RIGHT_BUTTON && event.pointerType !== 'touch' && !event.ctrlKey;
-      const isArmedPress = latest.current.isArmed && event.button === LEFT_BUTTON && !event.ctrlKey;
-      if (!isRight && !isArmedPress) return;
-      ownsMenu = isRight;
-      ownsClick = isArmedPress;
-      start = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, button: event.button };
-      // The drag must end here even when the reader releases the button outside the window.
+      if (event.button !== RIGHT_BUTTON || event.ctrlKey) return;
+      ownsMenu = true;
+      start = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+      // Keeps the drag when the pointer leaves the window, and hides a left press during it from React Flow.
       canvasRef.current?.setPointerCapture(event.pointerId);
       event.stopPropagation();
     };
@@ -120,7 +101,6 @@ export function MarqueeZoom(props: MarqueeZoomProps) {
     const onPointerUp = (event: PointerEvent) => {
       if (!start || event.pointerId !== start.pointerId) return;
       event.stopPropagation();
-      const { button } = start;
       const area = drawn;
       stop();
       const canvas = canvasRef.current?.getBoundingClientRect();
@@ -131,10 +111,8 @@ export function MarqueeZoom(props: MarqueeZoomProps) {
         const from = toFlow({ x: canvas.left + area.x, y: canvas.top + area.y });
         const to = toFlow({ x: canvas.left + area.x + area.width, y: canvas.top + area.y + area.height });
         latest.current.onFrameArea({ ...from, width: to.x - from.x, height: to.y - from.y });
-        latest.current.onDisarm();
         return;
       }
-      if (button !== RIGHT_BUTTON) return;
       const isDouble =
         event.timeStamp - lastRightClick.time < DOUBLE_CLICK_MS &&
         Math.hypot(event.clientX - lastRightClick.x, event.clientY - lastRightClick.y) < DRAG_START_PX;
@@ -143,39 +121,25 @@ export function MarqueeZoom(props: MarqueeZoomProps) {
       if (isDouble) latest.current.onReset();
     };
 
-    // React Flow drags with mouse and touch events, which the browser sends beside pointer events.
-    const onDragSource = (event: MouseEvent | TouchEvent) => {
-      if (start) block(event);
-    };
-    // The click after an armed drag would select a card or close the drawer.
-    const onClick = (event: MouseEvent) => {
-      if (!ownsClick) return;
-      ownsClick = false;
-      if (event.detail > 0) block(event);
-    };
     // macOS and Linux open the menu on press, before a drag looks different from a click.
     // Windows opens it on release, possibly over another element. The press decides both.
     const onContextMenu = (event: MouseEvent) => {
       if (ownsMenu && event.button === RIGHT_BUTTON) event.preventDefault();
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || !(start || latest.current.isArmed)) return;
-      block(event);
-      // One press closes one layer, so the slide list must not see this press either.
-      event.stopImmediatePropagation();
+      if (event.key !== 'Escape' || !start) return;
+      // One press closes one layer, so the workspace must not see this press.
+      event.preventDefault();
+      event.stopPropagation();
       stop();
-      latest.current.onDisarm();
     };
 
-    const options = { capture: true, passive: false };
+    const options = { capture: true };
     window.addEventListener('pointerdown', onPointerDown, options);
     window.addEventListener('pointermove', onPointerMove, options);
     window.addEventListener('pointerup', onPointerUp, options);
     window.addEventListener('pointercancel', stop, options);
     window.addEventListener('blur', stop);
-    window.addEventListener('mousedown', onDragSource, options);
-    window.addEventListener('touchstart', onDragSource, options);
-    window.addEventListener('click', onClick, options);
     window.addEventListener('contextmenu', onContextMenu, options);
     window.addEventListener('keydown', onKeyDown, options);
     return () => {
@@ -184,9 +148,6 @@ export function MarqueeZoom(props: MarqueeZoomProps) {
       window.removeEventListener('pointerup', onPointerUp, options);
       window.removeEventListener('pointercancel', stop, options);
       window.removeEventListener('blur', stop);
-      window.removeEventListener('mousedown', onDragSource, options);
-      window.removeEventListener('touchstart', onDragSource, options);
-      window.removeEventListener('click', onClick, options);
       window.removeEventListener('contextmenu', onContextMenu, options);
       window.removeEventListener('keydown', onKeyDown, options);
     };

@@ -1,5 +1,5 @@
 /**
- * Shared Chromium launcher and network guard for screenshots, exports, and checks.
+ * Shared browser launchers and network guard for screenshots, exports, and checks.
  *
  * Architectural Purpose:
  *   Keeps one browser choice for every script that opens `dist/index.html`, so
@@ -8,14 +8,15 @@
  * Approach & Invariants:
  *   Tries the Chromium build that the installed Playwright version expects. Falls
  *   back to the newest older build, then to installed Chrome, and prints a warning,
- *   because a different engine can render or fail differently.
+ *   because a different engine can render or fail differently. WebKit, the engine of
+ *   Safari, serves the navigation check only.
  */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 
-const SETUP_HINT = 'Run "npm run setup:browser" to install the matching Chromium.';
+const SETUP_HINT = 'Run "npm run setup:browser" to install the matching browsers.';
 const EXECUTABLE_NAMES = new Set(['chrome-headless-shell', 'chrome-headless-shell.exe', 'chrome', 'chrome.exe', 'Google Chrome for Testing']);
 const LOCAL_URL_RE = /^(file|data|blob|about):/;
 
@@ -28,6 +29,15 @@ function getCacheDir() {
   return path.join(home, '.cache', 'ms-playwright');
 }
 
+function listCachedFolders(cacheDir, nameRe) {
+  if (!fs.existsSync(cacheDir)) return [];
+  const revision = (name) => Number(name.split('-').at(-1));
+  return fs
+    .readdirSync(cacheDir)
+    .filter((name) => nameRe.test(name))
+    .sort((a, b) => revision(b) - revision(a));
+}
+
 /**
  * Lists downloaded Chromium programs, newest revision first.
  *
@@ -35,12 +45,7 @@ function getCacheDir() {
  * @returns {string[]} Paths of executable files.
  */
 export function listCachedChromium(cacheDir = getCacheDir()) {
-  if (!fs.existsSync(cacheDir)) return [];
-  const revision = (name) => Number(name.split('-').at(-1));
-  return fs
-    .readdirSync(cacheDir)
-    .filter((name) => /^chromium(_headless_shell)?-\d+$/.test(name))
-    .sort((a, b) => revision(b) - revision(a))
+  return listCachedFolders(cacheDir, /^chromium(_headless_shell)?-\d+$/)
     .flatMap((name) =>
       fs
         .readdirSync(path.join(cacheDir, name), { recursive: true, withFileTypes: true })
@@ -77,6 +82,31 @@ export async function launchChromium() {
   } catch {
     throw new Error(`No Chromium found. ${SETUP_HINT}`);
   }
+}
+
+/**
+ * Launches headless WebKit and warns when the matching build is missing.
+ *
+ * @returns {Promise<import('playwright').Browser>} Running browser; the caller closes it.
+ * @throws {Error} When no WebKit starts.
+ */
+export async function launchWebKit() {
+  try {
+    return await webkit.launch();
+  } catch (err) {
+    if (!/Executable doesn't exist/.test(err.message)) throw err;
+  }
+  const cacheDir = getCacheDir();
+  for (const folder of listCachedFolders(cacheDir, /^webkit-\d+$/)) {
+    try {
+      const browser = await webkit.launch({ executablePath: path.join(cacheDir, folder, 'pw_run.sh') });
+      console.warn(`Warning: using an older cached WebKit (${folder}). ${SETUP_HINT}`);
+      return browser;
+    } catch {
+      // A partial download cannot start, so try the next one.
+    }
+  }
+  throw new Error(`No WebKit found. ${SETUP_HINT}`);
 }
 
 /**

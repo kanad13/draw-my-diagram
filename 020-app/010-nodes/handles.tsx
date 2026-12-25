@@ -150,6 +150,7 @@ function ButtonHandle({
         data-dmd-button-handle={spec.id}
         data-dmd-port-label={spec.id}
         aria-label={`${nodeTitle}: ${spec.label || spec.id}`}
+        title="Show the details of this connection point"
         onClick={(e) => {
           e.stopPropagation();
           onSelectDetail({

@@ -57,6 +57,7 @@ function DrawerPanel({ payload, onClose }: { payload: DetailPayload; onClose: ()
             type="button"
             onClick={onClose}
             aria-label="Close detail drawer"
+            title="Close (Esc)"
             className="rounded px-1.5 py-0.5 font-mono text-xs text-slate-600 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-300 dark:hover:bg-slate-700"
           >
             x
@@ -96,6 +97,7 @@ function DrawerPanel({ payload, onClose }: { payload: DetailPayload; onClose: ()
         {linkedId && linkedTitle ? (
           <button
             type="button"
+            title={`Leave this diagram and open ${linkedTitle}`}
             onClick={() => onOpenDiagram?.(linkedId)}
             className="w-full rounded-md border border-slate-900 bg-slate-900 px-3 py-1.5 text-left text-xs font-medium text-white hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-300"
           >

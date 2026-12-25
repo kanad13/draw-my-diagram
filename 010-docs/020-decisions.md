@@ -121,7 +121,8 @@ This file holds the fixed project context and the active architectural decision 
 - Refuse a build that is older than its source files.
 - Derive the expected result of each visual check from the diagram JSON, so the check also covers diagrams that users add.
 - Export PDF files with `npm run export:pdf -- <id>`, which prints the viewer's own canvas.
-- Launch Chromium only through [030-browser.mjs](../040-scripts/030-browser.mjs), so every script uses the same engine.
+- Support Chrome and Safari on a Mac. Run the navigation check in Chromium and, on a Mac, in WebKit, the engine of Safari. Every other script uses Chromium.
+- Launch browsers only through [030-browser.mjs](../040-scripts/030-browser.mjs), so every script picks them by the same rules.
 - See [090-tests/README.md](../090-tests/README.md) for the list of checks and the CI (continuous integration) triggers.
 
 ### Rejected approaches
@@ -237,7 +238,8 @@ This file holds the fixed project context and the active architectural decision 
 ### Selected approach
 
 - Zoom to a box that the reader draws with the right mouse button. Left-drag keeps moving the canvas and the cards.
-- Offer the same box for the left button and for touch after `Z` or the **Area** button. A right-button drag is awkward on a trackpad and impossible on a touchscreen. One box ends this mode.
+- Use the right mouse button only. Readers without one zoom with the zoom buttons, the slider, the `+` and `-` keys, or a pinch.
+- Name both mouse gestures in the shortcut popup, because no button shows them.
 - Fill the canvas with the box, without margins for the bars or the minimap. Margins make a large box zoom out instead of in.
 - Frame the current view again on a double right-click: the active slide in Slide View, or the whole diagram in Overview. Store no earlier camera position, because a resized window makes it wrong.
 - Zoom one step on the center of the canvas with `+` and `-`. These keys and card search give keyboard users the same reach as the box.
@@ -249,7 +251,7 @@ This file holds the fixed project context and the active architectural decision 
 
 - `Left-drag on the empty canvas`: Takes the gesture that moves the canvas.
 - `React Flow's selection box as the zoom box`: Selects cards while it draws, and accepts only the left button.
-- `Transparent layer over the canvas`: Blocks pinch and wheel zoom while the mode is on.
+- `Button or key that lets the left button draw one box`: Zooms in without a matching way out, and repeats what the zoom buttons do.
 - `Key that returns to the previous view`: Repeats what the double right-click and `0` already do well enough.
 - `Minimap removed to free the corner`: Loses the reader's place at high zoom. The **Map** button already hides it.
 

@@ -192,7 +192,7 @@
       "tone": "neutral",
       "parentId": "screen",
       "details": [
-        "Select Area or press Z, then drag a box to zoom into it. The right mouse button draws a box at any time.",
+        "Hold the right mouse button and drag a box to zoom into it. Double right-click to zoom back out.",
         "Map shows or hides the small overview map.",
         "The ? button lists every keyboard shortcut.",
         "The i button shows the creator, version, and licenses."
