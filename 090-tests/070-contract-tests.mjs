@@ -357,7 +357,8 @@ describe('diagram checker as a command', () => {
   it('still checks when a symbolic link leads to the repository', () =>
     withTree({ 'x.md': '' }, (dir) => {
       fs.symlinkSync(ROOT, path.join(dir, 'link'));
-      assert.match(runScript(path.join(dir, 'link', '090-tests', '020-schema-check.mjs')).stdout, /passed/);
+      const run = runScript(path.join(dir, 'link', '090-tests', '020-schema-check.mjs'));
+      assert.match(run.stdout, /passed/, run.stderr);
     }));
   it('finds the bundled diagrams', () => assert.ok(listDiagramIds().length > 0));
 });
@@ -380,6 +381,7 @@ describe('structure checker', () => {
     ['a folder number between tens', { '015-x/README.md': '', '015-x/AGENTS.md': '' }, '015-x: number must be a multiple of 10'],
     ['the folder number zero', { '000-x/README.md': '', '000-x/AGENTS.md': '' }, '000-x: number must be a multiple of 10'],
     ['a stray root file', { 'notes.txt': '' }, 'notes.txt: unexpected file at the root'],
+    ['ignored folders and files in a download without Git', { '.gitignore': 'node_modules/\n.DS_Store\n', 'node_modules/x/README.md': '[x](nope.md)', '.DS_Store': '' }, null],
     ['a stray root folder', { '.cache/x': '' }, '.cache: unexpected folder at the root'],
     ['GitHub workflows', { '.github/workflows/verify.yml': '' }, null],
     ['unnumbered Markdown', { '010-docs/notes.md': '' }, '010-docs/notes.md: name must look like'],
