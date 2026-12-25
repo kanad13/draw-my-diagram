@@ -58,11 +58,11 @@ A diagram file passes through four stages:
 3. Count it in `findMissing` in [../090-tests/030-visual-verify.mjs](../090-tests/030-visual-verify.mjs), so the check fails when it does not render.
 4. Follow steps 4 and 5 above.
 
-### Add a Control or Panel
+### Add a Control, Panel, or Shortcut
 
-1. Write the component in [`030-controls/`](030-controls/README.md) or [`040-misc/`](040-misc/README.md), and place it in [App.tsx](App.tsx).
+1. Write a component in [`030-controls/`](030-controls/README.md) or [`040-misc/`](040-misc/README.md), and place it in [App.tsx](App.tsx). Handle a key in `onKeyDown` of [App.tsx](App.tsx).
 2. Add a scenario to [../090-tests/050-navigation-verify.mjs](../090-tests/050-navigation-verify.mjs).
-3. Describe it in [../010-docs/030-user-guide.md](../010-docs/030-user-guide.md). Add a new key to [ShortcutsPanel.tsx](040-misc/ShortcutsPanel.tsx) too.
+3. Describe it in [../010-docs/030-user-guide.md](../010-docs/030-user-guide.md). Add a new key to its shortcut table and to [ShortcutsPanel.tsx](040-misc/ShortcutsPanel.tsx). The check fails when one of them is missing.
 4. Run `npm run build && npm run capture:docs`, and look at each changed picture.
 
 ## Navigation

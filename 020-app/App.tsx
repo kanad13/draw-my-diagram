@@ -88,7 +88,7 @@ const SLIDE_MOVE_MS = 350;
 const OVERVIEW_MOVE_MS = 300;
 const SEARCH_MOVE_MS = 250;
 const AREA_MOVE_MS = 250;
-const ZOOM_STEP_MS = 150; // Finishes before a quick second press.
+const ZOOM_STEP_MS = 150; // Short, so a step feels immediate.
 
 const AREA_KEYS = new Set(['z', 'Z']); // Caps Lock sends the capital letter.
 // `+` needs Shift on many keyboards, so its key also works without Shift.
@@ -166,6 +166,7 @@ function DiagramWorkspace({
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const cancelCameraRef = useRef<() => void>(() => {});
+  const zoomGlideRef = useRef({ target: 1, endsAt: 0 });
   const { fitView, getNodesBounds, getViewport, getZoom, setViewport, zoomTo } = useReactFlow();
   const switcherBlur = usePointerBlur();
 
@@ -218,8 +219,13 @@ function DiagramWorkspace({
   const zoomStep = useCallback(
     (direction: 1 | -1) => {
       cancelCameraRef.current();
-      const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, getZoom() * ZOOM_STEP ** direction));
-      void zoomTo(zoom, { duration: isMotionOn ? ZOOM_STEP_MS : 0 });
+      // During a glide the current zoom lags, so a quick second press starts from the target.
+      const glide = zoomGlideRef.current;
+      const from = performance.now() < glide.endsAt ? glide.target : getZoom();
+      const target = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, from * ZOOM_STEP ** direction));
+      const duration = isMotionOn ? ZOOM_STEP_MS : 0;
+      zoomGlideRef.current = { target, endsAt: performance.now() + duration };
+      void zoomTo(target, { duration });
     },
     [getZoom, zoomTo, isMotionOn]
   );

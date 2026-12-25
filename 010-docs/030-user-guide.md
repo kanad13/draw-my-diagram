@@ -88,11 +88,11 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
 - **Reveal cards step by step:**
   - Some slides build up in steps. The banner at the top shows **Step 1 of 3**.
   - **Next** reveals the next cards and lines, and **Prev** hides them again.
-  - The camera stays still until the slide changes.
+  - Every step of a slide uses the same camera position, so the cards stay in place.
   - The small map shows every card at all times.
 - **Zoom in on a detail:**
   - [Drag a box](#5-explore-and-inspect-diagrams) with the right mouse button. The slide stays open.
-  - Double-click the right mouse button to frame the slide again. The next slide or step also frames it.
+  - Click the right mouse button twice, quickly, to frame the slide again. The next slide, the next step, or a resized window also frames it.
 
 ![Incident timeline at step 2 of 3, with the third card still hidden](010-assets/080-reveal-steps.png)
 
@@ -121,12 +121,12 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
   - Double-click the empty canvas to zoom in on that spot.
   - Use the zoom slider or the percentage list in the bottom-left bar. The slider hides when the canvas is narrow.
 - **Zoom to an area:**
-  - Hold the right mouse button and drag a box. The part inside the box fills the canvas when you release the button.
+  - Hold the right mouse button and drag a box. When you release the button, the view zooms in until the box just fits the canvas.
   - On a trackpad or touchscreen, press `Z` or select **Area** first. Then drag the box as usual.
   - Press `Escape` to cancel a box.
-  - The viewer zooms to 250% at most, so a very small box does not fill the canvas.
+  - The viewer zooms to 250% at most, so space can remain around a small box. It ignores a box only a few pixels wide or high.
 - **Return from a zoom:**
-  - Double-click the right mouse button on the canvas. In Slide View, the camera frames the slide again. In Overview, it shows the whole diagram.
+  - Click the right mouse button twice, quickly, in the same spot on the canvas. In Slide View, the camera frames the slide again. In Overview, it shows the whole diagram.
   - A right-click on the canvas does not open the browser menu. On a Mac, `Ctrl`+click still opens it.
 
 ![Drawing a box around part of the Multi-Cloud diagram to zoom into it](010-assets/120-zoom-to-area.png)

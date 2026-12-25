@@ -18,7 +18,7 @@ An AI coding agent is a tool such as Claude Code, Codex, or Cursor that reads an
 - **Readers explore the diagram:**
   - Select a card or a line to read its details in a side drawer.
   - Search by title, tag, subtitle, or ID.
-  - Drag a box around any part to zoom into it.
+  - Zoom into any part by dragging a box around it with the right mouse button.
   - Open a more detailed diagram from a card, then go back to the same place.
   - Read in a light or a dark theme, with or without motion.
 - **You present from the same canvas:**
