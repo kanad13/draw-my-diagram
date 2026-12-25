@@ -41,7 +41,6 @@ const SHOTS = {
 };
 
 const AUTHOR_URL = 'https://www.kunal-pathak.com/';
-const LINKEDIN_URL = 'https://www.linkedin.com/in/kunal-pathak-profile/';
 const ISSUES_URL = `${MADE_WITH.repository}/issues`;
 
 /** Published name of each committed asset. */
@@ -254,7 +253,7 @@ function renderPage({ title, description, route, ogType = 'website', graph, body
     </main>
     <footer class="wrap site-footer">
       <span>Made by ${link(AUTHOR_URL, escapeHtml(MADE_WITH.creator))}</span>
-      <span class="footer-links">${link('/privacy/', 'Privacy')}${link('/legal/', 'Legal notice')}</span>
+      <span class="footer-links">${link('/privacy/', 'Privacy notice')}${link('/legal/', 'Legal notice')}</span>
     </footer>
   </body>
 </html>
@@ -356,51 +355,50 @@ function homeBody(guides) {
     </section>`;
 }
 
-/** The notices describe this website and its operator. The software is covered by its license. */
+/**
+ * The notices describe this website, and the license covers the software. They name no person,
+ * and a GitHub ticket is the only contact.
+ */
 function noticePages() {
-  const contact = `send a message on ${link(LINKEDIN_URL, 'LinkedIn')} or ${link(ISSUES_URL, 'open a public issue')}`;
+  const questions = `<h2>Questions</h2>
+        <p>For any question about this notice or this website, please ${link(ISSUES_URL, 'raise a ticket on GitHub')}. Tickets are public, so please do not include personal information.</p>`;
   return [
     {
       slug: 'privacy',
-      h1: 'Privacy',
-      description: 'What presentmydiagrams.com collects when you visit, who receives it, and your rights.',
+      h1: 'Privacy Notice',
+      description: 'How presentmydiagrams.com handles information about its visitors.',
       html: `
-        <p>This notice covers the website presentmydiagrams.com, including the demo.</p>
-        <h2>Who is responsible</h2>
-        <p>${escapeHtml(MADE_WITH.creator)} runs this website. To get in touch, ${contact}. GitHub issues are public, so do not put personal details in one.</p>
-        <h2>What this website collects</h2>
-        <p>The website has no accounts, forms, analytics, advertising, or cookies. Its operator keeps no record of visitors.</p>
-        <h2>What the hosting company collects</h2>
-        <p>GitHub Pages hosts this website. When you visit, your browser sends your IP address, and GitHub logs and stores it for security. GitHub (GitHub, Inc. in the United States and GitHub B.V. in the Netherlands) receives this data, as its ${link('https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement', 'privacy statement')} describes.</p>
-        <p>The purpose is to deliver the website and keep it secure. The legal basis is the legitimate interest in doing so (Article 6(1)(f) of the EU General Data Protection Regulation, GDPR).</p>
-        <p>GitHub may transfer this data to the United States. GitHub states that it complies with the EU-U.S. Data Privacy Framework and generally relies on the European Commission's standard contractual clauses.</p>
-        <p>GitHub publishes no fixed period for these logs. It keeps data as long as it needs it for security, contracts, and legal duties.</p>
-        <p>You are not required to provide any data. A website cannot be delivered without your IP address. No automated decisions or profiling take place on this website.</p>
-        <h2>Domain name</h2>
-        <p>The domain name is registered and resolved through Cloudflare. Your visit does not pass through Cloudflare's servers: your browser connects to GitHub directly.</p>
-        <h2>What stays in your browser</h2>
-        <p>If you change the color theme or motion setting in the demo, your browser saves that choice in its local storage. It is not sent anywhere. Clearing your browser data removes it.</p>
-        <h2>Links to other websites</h2>
-        <p>Links open in a new tab and do not tell the other site which page you came from. The other site's own privacy rules then apply.</p>
-        <h2>Your rights</h2>
-        <p>Under EU data protection law you can ask to see, correct, or delete personal data about you, to restrict its use, and to receive a copy you can move elsewhere. You can object to processing based on legitimate interest. You can complain to a data protection authority. For the hosting logs, GitHub's privacy statement explains how to contact GitHub.</p>`,
+        <p>This Privacy Notice applies to the website presentmydiagrams.com, including its demonstration page.</p>
+        <h2>Information we collect</h2>
+        <p>This website does not collect, store, or sell personal information. It offers no user accounts or forms, and it uses no cookies, analytics, advertising, or tracking technologies.</p>
+        <h2>Hosting provider</h2>
+        <p>This website is hosted by GitHub, Inc. through its GitHub Pages service. As the hosting provider, GitHub may record technical information, including visitors' IP addresses, for security purposes. Such information may be processed in the United States. GitHub's handling of it is governed by the ${link('https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement', 'GitHub General Privacy Statement')}.</p>
+        <p>Cloudflare, Inc. provides domain name services for this website.</p>
+        <h2>Preferences stored on your device</h2>
+        <p>The demonstration page may store your display preferences in your own browser. These preferences are not transmitted to us or to any other party.</p>
+        <h2>Third-party websites</h2>
+        <p>This website contains links to third-party websites. Their privacy practices are governed by their own policies, for which this website accepts no responsibility.</p>
+        <h2>Changes to this notice</h2>
+        <p>This notice may be amended from time to time. The version published on this page applies.</p>
+        ${questions}`,
     },
     {
       slug: 'legal',
-      h1: 'Legal notice',
-      description: 'Who runs presentmydiagrams.com and the terms for using the website and its content.',
+      h1: 'Legal Notice',
+      description: 'Terms that apply to the use of presentmydiagrams.com and its content.',
       html: `
-        <h2>Who runs this website</h2>
-        <p>${escapeHtml(MADE_WITH.creator)}. To get in touch, ${contact}.</p>
-        <p>This is a personal, non-commercial website about a free open-source project. It has no advertising, sponsorships, affiliate links, or paid services.</p>
-        <h2>Accuracy of this website</h2>
-        <p>The information here is provided in good faith and without any guarantee that it is complete, correct, or current. It is not professional advice. The website can change or go offline at any time.</p>
-        <h2>Links to other websites</h2>
-        <p>Other websites are run by their own owners, who are responsible for their content. To report a broken or unlawful link, use the contact above.</p>
-        <h2>Copyright and names</h2>
-        <p>The website's text, pictures, and source code are published under the ${link(`${MADE_WITH.repository}/blob/main/LICENSE`, 'MIT License')}. Names of other products belong to their owners. This website is not connected with or endorsed by them.</p>
-        <h2>The software</h2>
-        <p>The software's own terms, including its warranty disclaimer, are in the license above.</p>`,
+        <p>By using presentmydiagrams.com, you accept the terms of this Legal Notice.</p>
+        <h2>Nature of this website</h2>
+        <p>This is a non-commercial website that describes a free, open-source project. It carries no advertising, sponsorships, affiliate links, or paid services.</p>
+        <h2>No warranty</h2>
+        <p>The content of this website is provided "as is", without warranty of any kind as to its accuracy, completeness, or currency. It does not constitute professional advice. The website may be changed or withdrawn at any time without notice.</p>
+        <h2>Limitation of liability</h2>
+        <p>To the fullest extent permitted by law, no liability is accepted for any loss or damage arising from the use of this website or reliance on its content.</p>
+        <h2>Third-party websites</h2>
+        <p>Links to third-party websites are provided for convenience. Their owners are solely responsible for their content.</p>
+        <h2>Intellectual property</h2>
+        <p>The text, images, and source code of this website are made available under the ${link(`${MADE_WITH.repository}/blob/main/LICENSE`, 'MIT License')}, which also sets out the terms that apply to the software. Other product names and trademarks belong to their respective owners, and no affiliation or endorsement is implied.</p>
+        ${questions}`,
     },
   ];
 }

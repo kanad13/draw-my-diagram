@@ -8,4 +8,3 @@ Acceptance:
 
 Next action: Take the next diagram request to [Choose the Outcome](../030-diagrams/AGENTS.md#choose-the-outcome).
 Blockers: None.
-Open question: The website's legal notice names the operator and gives contact links, but no postal address or email. A German or Austrian operator may need both. The owner decides this before relying on the notice.

@@ -14,5 +14,7 @@
 - Keep pages free of runtime JavaScript; the build enforces `script-src 'none'`.
 - Create every link with `link()` in the build script, so it opens in a new tab without a referrer.
 - Link to each destination once per page.
-- Write the privacy and legal notices about the website and its operator. The [license](../LICENSE) covers the software.
+- Write the privacy and legal notices about the website, in formal legal wording without technical detail. The [license](../LICENSE) covers the software.
+- Name no responsible person in the notices and give no personal profile. A GitHub ticket is the only contact.
+- Keep lists of visitor rights and complaint routes out of the notices, unless the owner asks for them.
 - Match every claim on the site to the current viewer, schema, and scripts.

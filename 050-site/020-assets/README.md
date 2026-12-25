@@ -19,6 +19,10 @@ Holds the stylesheet, icons, home page pictures, and social preview image copied
 - [100-data-model.png](100-data-model.png): Home page close-up of a data model.
 - [110-incident-timeline.png](110-incident-timeline.png): Home page close-up of an incident timeline.
 
+## Icon Credit
+
+The site icon is `account_tree` from [Google Material Symbols](https://fonts.google.com/icons), under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
 ## Navigation
 
 - Parent: [../README.md](../README.md)
