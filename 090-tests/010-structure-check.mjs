@@ -44,10 +44,14 @@ function listProjectFiles(rootDir) {
       .split('\0')
       .filter((file) => file && fs.existsSync(path.join(rootDir, file)));
   }
+  // A download without Git holds installed packages too. Plain names in `.gitignore` are enough to skip them.
+  const ignoreFile = path.join(rootDir, '.gitignore');
+  const ignored = new Set(fs.existsSync(ignoreFile) ? fs.readFileSync(ignoreFile, 'utf8').split(/\r?\n/).map((line) => line.replace(/\/$/, '')) : []);
   return fs
     .readdirSync(rootDir, { recursive: true, withFileTypes: true })
     .filter((entry) => !entry.isDirectory())
-    .map((entry) => path.relative(rootDir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'));
+    .map((entry) => path.relative(rootDir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+    .filter((file) => !file.split('/').some((part) => ignored.has(part)));
 }
 
 /** Removes fenced blocks, and optionally inline code, so samples are not read as links. */

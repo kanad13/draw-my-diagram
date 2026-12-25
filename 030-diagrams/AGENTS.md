@@ -12,7 +12,7 @@ Offer this once, when a user has their first own diagram beside the bundled samp
 
 1. Ask whether to work on a new Git branch, so `main` stays ready for updates from the original repository.
 2. Ask whether to delete the samples. Keep [090-smoke-fixture.json](090-smoke-fixture.json), because it is the working reference for agents.
-3. For each deleted sample, remove its line in [README.md](README.md), every sentence in this file that links to it, and every `opensDiagram` that names it.
+3. For each deleted sample, remove its line in [README.md](README.md), every sentence in this file that links to it, and every `opensDiagram` that names it, also in the smoke fixture. Replace its ID in the example commands of this file and of the [user guide](../010-docs/030-user-guide.md).
 4. If the guided tour is gone, renumber the user's main diagram to `020-`, because the viewer opens the lowest number first. Change the file name, the `id`, and the links to it.
 5. In the root [README.md](../README.md), correct the step that says the guided tour opens.
 6. Run `npm run verify`. The navigation check skips scenarios whose sample is missing, and the docs check skips the screenshots. Do not run `npm run capture:docs`, because it needs every sample.
