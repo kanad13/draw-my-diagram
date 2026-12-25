@@ -12,6 +12,8 @@ Press play for a two-minute silent tour covering the AI workflow, step-by-step s
 
 <!-- video:hero -->
 
+https://github.com/user-attachments/assets/c01e887e-21b1-4a77-a10c-949afae09752
+
 <!-- /video:hero -->
 
 **What the walkthrough shows (text summary):**
@@ -47,6 +49,8 @@ Each silent MP4 opens with a summary card and pairs with a text walkthrough so b
 
 <!-- video:ai-update -->
 
+https://github.com/user-attachments/assets/b2930f05-2b0a-4957-933e-7e8358e838ef
+
 <!-- /video:ai-update -->
 
 1. The agent adds the new card and edge to the diagram JSON in `030-diagrams/`.
@@ -56,6 +60,8 @@ Each silent MP4 opens with a summary card and pairs with a text walkthrough so b
 ### 2. Switch between diagrams, search, and inspect details
 
 <!-- video:switch-and-explore -->
+
+https://github.com/user-attachments/assets/3a83bfee-6d86-4e0e-8315-699309154170
 
 <!-- /video:switch-and-explore -->
 
@@ -67,6 +73,8 @@ Each silent MP4 opens with a summary card and pairs with a text walkthrough so b
 
 <!-- video:present-and-reveal -->
 
+https://github.com/user-attachments/assets/553599c8-b189-4b71-8e6d-74cff7072df2
+
 <!-- /video:present-and-reveal -->
 
 1. Slides frame one part of the diagram and dim the rest while keeping the camera still across reveal steps.
@@ -77,6 +85,8 @@ Each silent MP4 opens with a summary card and pairs with a text walkthrough so b
 
 <!-- video:drill-and-zoom -->
 
+https://github.com/user-attachments/assets/1708e888-8b56-4d5b-b7cd-f2d1ada42dbb
+
 <!-- /video:drill-and-zoom -->
 
 1. Click **Open** on a linked card to jump into a deeper diagram; click **Back to** at the top left (or browser Back) to return to the exact slide and step.
@@ -86,6 +96,8 @@ Each silent MP4 opens with a summary card and pairs with a text walkthrough so b
 ### 5. Customize dark mode and pin manual layout tweaks
 
 <!-- video:theme-and-pin -->
+
+https://github.com/user-attachments/assets/fb720f27-8a69-4366-adc4-1469e80aaec6
 
 <!-- /video:theme-and-pin -->
 
