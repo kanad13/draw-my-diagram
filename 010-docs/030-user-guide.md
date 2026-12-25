@@ -116,7 +116,7 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
 - **Move around the canvas:**
   - Drag the empty canvas to move it.
   - Press `0` or choose **Fit View** to see the whole diagram. Both leave Slide View.
-  - Select **Map** to show or hide the small map. Drag inside it to move around. It starts hidden in narrow windows.
+  - Select **Map** to show or hide the small map. It starts hidden by default so the canvas stays uncluttered. Drag inside it to move around.
 - **Zoom in and out:**
   - Scroll or pinch to zoom.
   - Press `+` or `-` to zoom on the center of the canvas.

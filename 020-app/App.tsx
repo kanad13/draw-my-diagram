@@ -136,8 +136,8 @@ function DiagramWorkspace({
   const [miniMapChoice, setMiniMapChoice] = useState<boolean | null>(null);
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const isMotionOn = motionChoice ?? !prefersReducedMotion;
-  const isWideWindow = useMediaQuery('(min-width: 900px)');
-  const showMiniMap = miniMapChoice ?? isWideWindow;
+  // Starts hidden so the canvas stays uncluttered; readers toggle it anytime with Map.
+  const showMiniMap = miniMapChoice ?? false;
   const [showDevTools, setShowDevTools] = useState(false);
   // The info and shortcuts popups share one corner, so only one can be open.
   const [openPopup, setOpenPopup] = useState<'shortcuts' | 'about' | null>(null);

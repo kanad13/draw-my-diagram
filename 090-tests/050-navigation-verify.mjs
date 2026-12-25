@@ -712,6 +712,9 @@ const SCENARIOS = {
   'the minimap hides, moves the canvas, and stays closed on narrow windows': async (page) => {
     await open(page, `#/${CLOUD}/overview`);
     const map = page.locator('.react-flow__minimap');
+    assert.equal(await map.count(), 0, 'the minimap must start hidden by default');
+    await page.locator('[data-dmd-map]').click();
+    assert.equal(await map.count(), 1);
     const before = await cameraOf(page);
     const box = await map.boundingBox();
     await page.mouse.move(box.x + 100, box.y + 70);

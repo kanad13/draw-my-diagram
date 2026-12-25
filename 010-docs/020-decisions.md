@@ -97,7 +97,7 @@ This file holds the fixed project context and the active architectural decision 
 - Frame the whole slide from its first step, and hide upcoming cards completely.
 - Move by step first, then by slide. Keep the buttons at fixed positions, so the next click lands on the same spot.
 - Remember the slide and step while the reader is in Overview.
-- Show every card in the MiniMap at all times, so a presenter sees what comes next.
+- Hide the MiniMap by default so the canvas stays uncluttered. Readers can toggle it anytime via **Map**, and when visible it shows every card so a presenter sees what comes next.
 
 ### Rejected approaches
 
@@ -255,7 +255,7 @@ This file holds the fixed project context and the active architectural decision 
 - `Button or key that lets the left button draw one box`: Zooms in without a matching way out, and repeats what the zoom buttons do.
 - `Glides of 500 ms or less`: Feel abrupt when a small box fills the canvas.
 - `Key that returns to the previous view`: Repeats what the double right-click and `0` already do well enough.
-- `Minimap removed to free the corner`: Loses the reader's place at high zoom. The **Map** button already hides it.
+- `Minimap removed to free the corner`: Loses navigation at high zoom when a reader wants it. Instead, hide it by default and let **Map** show it.
 
 ### Revisit when
 
