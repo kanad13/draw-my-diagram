@@ -244,7 +244,8 @@ This file holds the fixed project context and the active architectural decision 
 - Frame the current view again on a double right-click: the active slide in Slide View, or the whole diagram in Overview. Store no earlier camera position, because a resized window makes it wrong.
 - Zoom one step on the center of the canvas with `+` and `-`. These keys and card search give keyboard users the same reach as the box.
 - Handle the gesture in [MarqueeZoom.tsx](../020-app/030-controls/MarqueeZoom.tsx), before React Flow sees the events. React Flow offers a selection box, but no zoom box.
-- Hide the browser's right-click menu on the canvas only. Keep `Ctrl`+click, and keep the menu on bars, panels, and the minimap.
+- Hide the browser's right-click menu everywhere except in text boxes, where readers paste. Accept two right-clicks up to 900 ms apart, because one right-click does nothing.
+- Glide for 500 ms when a move can change the zoom several times over, and for 250 ms per zoom step. Use a sine curve. In a box zoom, it keeps the growth between two frames near 8%. React Flow's own curve reaches 35% in 250 ms.
 - Keep React Flow's double-click zoom and its `Shift`+drag selection. The selection moves several cards at once before **Copy Positions**.
 
 ### Rejected approaches
@@ -252,12 +253,13 @@ This file holds the fixed project context and the active architectural decision 
 - `Left-drag on the empty canvas`: Takes the gesture that moves the canvas.
 - `React Flow's selection box as the zoom box`: Selects cards while it draws, and accepts only the left button.
 - `Button or key that lets the left button draw one box`: Zooms in without a matching way out, and repeats what the zoom buttons do.
+- `Glides of 800 ms or more`: Make the reader wait, and smooth the move only a little further.
 - `Key that returns to the previous view`: Repeats what the double right-click and `0` already do well enough.
 - `Minimap removed to free the corner`: Loses the reader's place at high zoom. The **Map** button already hides it.
 
 ### Revisit when
 
-- React Flow adds a zoom box of its own, or readers need the browser's right-click menu on cards.
+- React Flow adds a zoom box of its own, or readers need the browser's right-click menu outside text boxes.
 
 ---
 

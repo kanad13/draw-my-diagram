@@ -7,6 +7,7 @@
  */
 import { useReactFlow, useViewport } from '@xyflow/react';
 import { useInteraction } from '../interactionContext';
+import { CAMERA_MOVE_MS, easeCamera } from '../viewport';
 import { usePointerBlur } from './usePointerBlur';
 
 const PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -20,7 +21,6 @@ export function ZoomSelect() {
   const { animationsEnabled, onShowOverview } = useInteraction();
   const blur = usePointerBlur();
   const pct = Math.round(zoom * 100);
-  const dur = animationsEnabled ? 200 : 0;
 
   return (
     <select
@@ -33,7 +33,7 @@ export function ZoomSelect() {
         if (val === 'fit') {
           onShowOverview?.();
         } else if (val !== 'current') {
-          zoomTo(Number(val), { duration: dur });
+          zoomTo(Number(val), { duration: animationsEnabled ? CAMERA_MOVE_MS : 0, ease: easeCamera });
         }
         blur.afterChange(e.currentTarget);
       }}
