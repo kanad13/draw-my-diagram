@@ -2,7 +2,7 @@
 
 ## Rules
 
-- Every guide starts with YAML frontmatter containing `slug`, `title`, `description`, `h1`, `lead`, and `order`.
+- Every guide starts with YAML frontmatter containing `slug`, `title`, `description`, `h1`, `lead`, and `order`. A main page adds `nav`, its label in the header.
 - Keep `slug` lowercase kebab-case matching the output route `/<slug>/`.
 - Write for a reader who is not a programmer. Use everyday words, and leave out how the software is built.
 - Leave the demo link to the page template, which adds it once.

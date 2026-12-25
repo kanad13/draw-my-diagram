@@ -152,6 +152,7 @@ export async function runSiteCheck() {
       assert.ok(!seen.has(href), `${rel}: links to ${href} more than once`);
       seen.add(href);
     }
+    for (const [tag] of html.matchAll(/<img\b[^>]*>/g)) assert.ok(/ alt="/.test(tag), `${rel}: image without alt: ${tag}`);
     assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1, `${rel}: expected exactly one <h1>`);
   }
 

@@ -2,6 +2,7 @@
 
 ## Rules
 
+- Follow the [content plan](../010-docs/050-website-content.md) for what goes on which page.
 - Keep website assets and copy out of `dist/index.html`. Only `npm run build:site` reads this directory.
 - Write living present-tense English with zero changelogs or status banners.
 - In Markdown guides under `010-guides/`, use full `https://presentmydiagrams.com/...` URLs for internal site routes. The site build converts them to root-relative paths in rendered HTML so `npm run check:structure` passes without false broken-link errors.

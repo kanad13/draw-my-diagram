@@ -35,7 +35,9 @@ h2 { font-size: 1.6rem; margin: 0 0 1.25rem; }
 h3 { font-size: 1.1rem; margin: 0 0 0.35rem; }
 img { max-width: 100%; height: auto; }
 
-.site-header { display: flex; justify-content: space-between; align-items: center; padding-top: 1.1rem; padding-bottom: 1.1rem; }
+.site-header nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.98rem; }
+.site-header nav a { color: var(--text); text-decoration: none; }
+.site-header { flex-wrap: wrap; gap: 0.75rem; display: flex; justify-content: space-between; align-items: center; padding-top: 1.1rem; padding-bottom: 1.1rem; }
 .brand { display: flex; align-items: center; gap: 0.6rem; color: var(--text); font-weight: 700; text-decoration: none; }
 
 .hero { text-align: center; padding: 3.5rem 0 2.75rem; }
@@ -52,7 +54,21 @@ img { max-width: 100%; height: auto; }
 .note { color: var(--muted); font-size: 0.95rem; margin: 0.8rem 0 0; }
 .shot { display: block; width: 100%; border: 1px solid var(--line); border-radius: 0.9rem; box-shadow: 0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.25); }
 
-section:not(.hero) { max-width: 44rem; margin: 5rem auto 0; }
+section:not(.hero) { margin-top: 5rem; }
+.narrow, main > section:last-child:not(.hero) { max-width: 44rem; margin-left: auto; margin-right: auto; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin: 0; }
+.button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; }
+.grid li { background: var(--soft); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1.1rem 1.2rem; }
+.grid p { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.55; }
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1.5rem; }
+figure { margin: 1.5rem 0; }
+.kinds figure { margin: 0; }
+.kinds img { aspect-ratio: 3 / 2; }
+figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 0.5rem; }
+.band { background: var(--soft); border: 1px solid var(--line); border-radius: 0.9rem; padding: 2rem; }
+.band h2 { margin-bottom: 0.75rem; }
+.links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin-bottom: 0; }
 .steps { list-style: none; counter-reset: step; padding: 0; margin: 0 0 1.5rem; }
 .steps li { counter-increment: step; position: relative; padding: 0 0 1.25rem 3rem; }
 .steps li::before {

@@ -319,6 +319,7 @@ This file holds the fixed project context and the active architectural decision 
 - Keep `npm run build` producing the offline, zero-network single-file `dist/index.html` that opens over `file://` and carries no website assets.
 - Build the hosted website (`https://presentmydiagrams.com/`) from [050-site/](../050-site/README.md) with [090-build-site.mjs](../040-scripts/090-build-site.mjs) (`npm run build:site`) into gitignored `dist-site/`.
 - Copy `dist/index.html` unchanged into `dist-site/demo/index.html`, so the live interactive demo at `https://presentmydiagrams.com/demo/` matches the offline file byte for byte.
+- Decide page topics and feature ranks in the [website content plan](050-website-content.md).
 - Write the website for readers who are not programmers. Keep implementation detail in the repository documents.
 - Open every link in a new tab without a referrer, and link to each destination once per page.
 - Serve script-free pages with a strict Content Security Policy, plus `sitemap.xml`, `robots.txt`, `llms.txt`, a social preview image, JSON-LD structured data, and `CNAME`.

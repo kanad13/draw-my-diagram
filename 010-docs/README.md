@@ -67,6 +67,7 @@ flowchart LR
 - [020-decisions.md](020-decisions.md): Fixed project context and active architectural decisions.
 - [030-user-guide.md](030-user-guide.md): Illustrated guide for viewing, navigating, and authoring diagrams.
 - [040-tool-comparison.md](040-tool-comparison.md): Comparison with draw.io, Excalidraw, Mermaid, D2, and tldraw, including where each is stronger.
+- [050-website-content.md](050-website-content.md): What the website says, on which page, and why.
 
 ## Navigation
 

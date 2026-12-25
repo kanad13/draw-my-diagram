@@ -13,6 +13,7 @@
  *
  * Usage: npm run build:site
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { MADE_WITH } from './040-credits.mjs';
@@ -23,6 +24,21 @@ export const SITE_DIR = path.join(ROOT, 'dist-site');
 const SITE_SRC = path.join(ROOT, '050-site');
 const GUIDES_SRC = path.join(SITE_SRC, '010-guides');
 const ASSETS_SRC = path.join(SITE_SRC, '020-assets');
+const SHOTS_SRC = path.join(ROOT, '010-docs', '010-assets');
+
+/** Published name of each viewer screenshot. Search engines read the file name. */
+const SHOTS = {
+  '010-start-here-slide.png': 'diagram-shown-as-slide.png',
+  '020-start-here-overview.png': 'process-flowchart.png',
+  '030-interactive-drawer.png': 'diagram-details-on-click.png',
+  '040-edit-layout-and-search.png': 'search-and-move-boxes.png',
+  '050-slide-walkthrough.png': 'incident-walkthrough-slide.png',
+  '060-dark-mode-multi-cloud.png': 'cloud-architecture-diagram.png',
+  '080-reveal-steps.png': 'step-by-step-reveal.png',
+  '090-linked-diagram.png': 'entity-relationship-diagram.png',
+  '110-building-blocks.png': 'diagram-building-blocks.png',
+  '120-zoom-to-area.png': 'zoom-into-large-diagram.png',
+};
 
 const AUTHOR_URL = 'https://www.kunal-pathak.com/';
 const LINKEDIN_URL = 'https://www.linkedin.com/in/kunal-pathak-profile/';
@@ -34,10 +50,15 @@ const ASSETS = {
   '020-site.css': 'assets/site.css',
   '030-og-image.png': 'og-image.png',
   '040-apple-touch-icon.png': 'apple-touch-icon.png',
-  '050-hero-light.png': 'assets/hero-light.png',
-  '060-hero-dark.png': 'assets/hero-dark.png',
+  '050-hero-light.png': 'assets/ai-diagram-presentation.png',
+  '060-hero-dark.png': 'assets/ai-diagram-presentation-dark.png',
   // Browsers ask for this path on `/demo/`, because the offline viewer declares no icon.
   '070-favicon.ico': 'favicon.ico',
+  // Close-ups for the home page: a few boxes each, so their text stays readable when small.
+  '080-flowchart.png': 'assets/flowchart-example.png',
+  '090-cloud-architecture.png': 'assets/cloud-architecture-example.png',
+  '100-data-model.png': 'assets/data-model-example.png',
+  '110-incident-timeline.png': 'assets/incident-timeline-example.png',
 };
 
 const CSP = [
@@ -61,6 +82,13 @@ function escapeHtml(value) {
 function link(href, label, className) {
   const cls = className ? ` class="${className}"` : '';
   return `<a${cls} href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+}
+
+/** Draws one viewer screenshot with its caption. */
+function figure(source, alt, caption) {
+  const name = SHOTS[source];
+  if (!name) throw new Error(`050-site: ${source} is not listed in SHOTS in 090-build-site.mjs.`);
+  return `<figure><img class="shot" src="/assets/${name}" alt="${escapeHtml(alt)}" width="1280" height="720" loading="lazy" /><figcaption>${escapeHtml(caption)}</figcaption></figure>`;
 }
 
 /** Parses inline Markdown bold, italic, code, and links. */
@@ -115,6 +143,12 @@ function renderMarkdown(markdown) {
       }
       i += 1;
       out.push(`<pre><code>${escapeHtml(buf.join('\n'))}</code></pre>`);
+      continue;
+    }
+    const image = /^!\[([^\]]+)\]\(([^\s)]+)\s+"([^"]+)"\)$/.exec(line);
+    if (image) {
+      out.push(figure(path.basename(image[2]), image[1], image[3]));
+      i += 1;
       continue;
     }
     const heading = /^(#{2,4})\s+(.+)$/.exec(line);
@@ -178,6 +212,11 @@ function renderMarkdown(markdown) {
 
 /** Wraps page content in the shared head, header, and footer. */
 function renderPage({ title, description, route, ogType = 'website', graph, body, noindex }) {
+  // The home page shows its own GitHub button, so its header leaves the repository out.
+  const nav = loadGuides()
+    .filter((p) => p.nav)
+    .map((p) => link(`/${p.slug}/`, escapeHtml(p.nav)));
+  if (route !== '/') nav.push(link(MADE_WITH.repository, 'GitHub'));
   const canonical = `${SITE_ORIGIN}${route}`;
   const image = `${SITE_ORIGIN}/og-image.png`;
   const meta = (attr, key, value) => `<meta ${attr}="${key}" content="${escapeHtml(value)}" />`;
@@ -208,7 +247,7 @@ function renderPage({ title, description, route, ogType = 'website', graph, body
   <body>
     <header class="wrap site-header">
       ${link('/', `<img src="/favicon.svg" alt="" width="28" height="28" /> ${MADE_WITH.tool}`, 'brand')}
-      ${link(MADE_WITH.repository, 'GitHub')}
+      <nav aria-label="Main">${nav.join('')}</nav>
     </header>
     <main class="wrap">
       ${body}
@@ -240,70 +279,80 @@ function guideList(guides) {
     .join('')}</ul>`;
 }
 
+const HOME_FEATURES = [
+  ['Ask in plain words', 'Claude Code, Codex, or Cursor draws the diagram and updates it when things change.'],
+  ['Present the same picture', 'Turn it into slides that move around the diagram. No screenshots to paste.'],
+  ['Reveal step by step', 'Show one box at a time so your audience follows you.'],
+  ['Click for details', 'Keep the picture simple and put explanations behind boxes and lines.'],
+  ['Go deeper', 'Open a second diagram from any box, then return to the same slide.'],
+  ['Tidy without dragging', 'Boxes are arranged for you. Pin the ones you want to place yourself.'],
+  ['Works offline', 'Everything is one file. No server, account, or upload.'],
+  ['Share or print', 'Send the file, or export a PDF with one page per slide.'],
+];
+
+const HOME_KINDS = [
+  ['flowchart-example.png', 'Flowcharts', 'Flowchart from customer to order app, payment, and the orders table'],
+  ['cloud-architecture-example.png', 'Cloud architecture', 'Cloud architecture diagram of an AWS region with a gateway, workers, and a database'],
+  ['data-model-example.png', 'Data models', 'Entity-relationship diagram linking customers, orders, and payments'],
+  ['incident-timeline-example.png', 'Incident walkthroughs', 'Incident timeline of a config push, a retry storm, and recovery'],
+];
+
 const HOME_QUESTIONS = [
-  [
-    'Is it free?',
-    'Yes. It is open source under the MIT license, for personal and work use. Your AI assistant may charge its own fee.',
-  ],
-  [
-    'What do I need?',
-    'A computer with Node.js 22 or newer, and an AI coding assistant such as Claude Code, Codex, or Cursor.',
-  ],
-  [
-    'Where do my diagrams go?',
-    'They stay in a folder on your computer. A cloud AI assistant still sends what it reads to its own provider.',
-  ],
-  [
-    'Can I move the boxes myself?',
-    'Yes. Drag them, copy their positions, and ask your assistant to keep them there.',
-  ],
+  ['Is it really free?', 'Yes, for personal and work use. Your AI assistant may charge its own fee.'],
+  ['What do I need?', 'A computer with Node.js 22 or newer, and an AI coding assistant.'],
+  ['Where do my diagrams go?', 'They stay on your computer. A cloud AI assistant still sends what it reads to its provider.'],
+  ['What can it not do?', 'It has no freehand drawing, shared live editing, cloud vendor icons, or PowerPoint export.'],
 ];
 
 function homeBody(guides) {
   return `
     <section class="hero">
-      <h1>Ask AI for a diagram.<br />Then present it.</h1>
-      <p class="lead">Say what you want in everyday words. You get a diagram you can click through and show as slides, saved as one file on your computer.</p>
-      ${link('/demo/', 'Try the demo', 'button')}
-      <p class="note">Free. No sign-up.</p>
+      <h1>Open-source diagrams and presentations, drawn by your AI assistant</h1>
+      <p class="lead">Describe a system or a process in everyday words. Get a diagram you can click through and present as slides, in one file that works offline.</p>
+      <p class="actions">${link('/demo/', 'Try the live demo', 'button')}${link(MADE_WITH.repository, 'View the code on GitHub', 'button secondary')}</p>
+      <p class="note">Free under the MIT license. No sign-up.</p>
     </section>
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="/assets/hero-dark.png" />
-      <img class="shot" src="/assets/hero-light.png" width="1530" height="870" alt="A pizza order drawn as connected boxes, from customer to payment to oven, shown as slide 1 of 5" />
+      <source media="(prefers-color-scheme: dark)" srcset="/assets/ai-diagram-presentation-dark.png" />
+      <img class="shot" src="/assets/ai-diagram-presentation.png" width="1530" height="870" alt="A pizza order drawn as connected boxes and shown as the first slide of a presentation" />
     </picture>
 
     <section>
+      <h2>What you get</h2>
+      <ul class="grid">${HOME_FEATURES.map(([h, t]) => `<li><h3>${h}</h3><p>${t}</p></li>`).join('')}</ul>
+    </section>
+
+    <section>
+      <h2>Diagrams you can make</h2>
+      <div class="kinds">${HOME_KINDS.map(
+        ([name, label, alt]) =>
+          `<figure><img class="shot" src="/assets/${name}" alt="${alt}" width="900" height="600" loading="lazy" /><figcaption>${label}</figcaption></figure>`
+      ).join('')}</div>
+    </section>
+
+    <section class="narrow">
       <h2>How it works</h2>
       <ol class="steps">
-        <li><h3>Download it</h3><p>Copy the project to your computer and set it up once.</p></li>
+        <li><h3>Download it</h3><p>Copy the project from GitHub and set it up once.</p></li>
         <li><h3>Ask</h3><p>Tell your AI assistant: <em>“Draw how our checkout works, and make slides for new staff.”</em></p></li>
-        <li><h3>Present</h3><p>Open the file in your browser. Press the arrow keys to move through it.</p></li>
+        <li><h3>Present</h3><p>Open the file in your browser and use the arrow keys.</p></li>
       </ol>
-      <pre><code>git clone ${escapeHtml(MADE_WITH.repository)}.git
-cd present-my-diagrams
-npm install
-npm run build</code></pre>
-      <p>Then open <code>dist/index.html</code>.</p>
     </section>
 
-    <section>
-      <h2>What you can do with it</h2>
-      <ul class="points">
-        <li><strong>Click for details.</strong> Keep the picture simple and put the explanation behind each box.</li>
-        <li><strong>Reveal one step at a time.</strong> Your audience follows along instead of reading ahead.</li>
-        <li><strong>Open the bigger story.</strong> A box can lead to a second diagram and bring you back.</li>
-        <li><strong>Share or print.</strong> Send the file to a colleague, or save it as a PDF.</li>
-      </ul>
+    <section class="band">
+      <h2>Open source, and yours to change</h2>
+      <p>The whole tool is public: the viewer, the layout, the checks, and this website. Use it at work, copy it, and change it under the ${link(`${MADE_WITH.repository}/blob/main/LICENSE`, 'MIT license')}.</p>
+      <p class="links">${link(`${MADE_WITH.repository}#full-walkthrough`, 'Watch the walkthrough videos')}${link(`${MADE_WITH.repository}/blob/main/010-docs/030-user-guide.md`, 'Read the user guide')}${link(ISSUES_URL, 'Report a problem or suggest a feature')}</p>
     </section>
 
-    <section>
+    <section class="narrow">
       <h2>Common questions</h2>
       <dl class="questions">${HOME_QUESTIONS.map(([q, a]) => `<dt>${q}</dt><dd>${a}</dd>`).join('')}</dl>
     </section>
 
-    <section>
+    <section class="narrow">
       <h2>Guides</h2>
-      ${guideList(guides)}
+      ${guideList(guides.filter((g) => !g.nav))}
     </section>`;
 }
 
@@ -352,6 +401,19 @@ function noticePages() {
 }
 
 /**
+ * Returns the date of the last commit that changed any of the files, or null without Git history.
+ * A wrong date misleads crawlers, so the sitemap leaves it out instead of guessing.
+ */
+function lastChanged(files) {
+  try {
+    const date = execFileSync('git', ['log', '-1', '--format=%cs', '--', ...files], { cwd: ROOT, encoding: 'utf8' });
+    return date.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Generates the website and copies the offline viewer into `dist-site/demo/`.
  *
  * @returns {{ routes: string[] }} Canonical routes listed in the sitemap.
@@ -371,14 +433,18 @@ export function buildSite() {
   }
 
   const guides = loadGuides();
+  for (const [source, name] of Object.entries(SHOTS)) {
+    write(`assets/${name}`, fs.readFileSync(path.join(SHOTS_SRC, source)));
+  }
+
   const author = { '@type': 'Person', name: MADE_WITH.creator, url: AUTHOR_URL };
   const homeDescription =
-    'Free tool that turns plain-language requests to an AI assistant into clickable diagrams and slides, saved as one file on your computer.';
+    'Free, open-source diagram and presentation tool. Your AI assistant draws it; you click through it, present it, and share one offline file.';
 
   write(
     'index.html',
     renderPage({
-      title: 'Make diagrams and slides with AI, free | PresentMyDiagrams',
+      title: 'Open-source AI diagram and presentation tool | PresentMyDiagrams',
       description: homeDescription,
       route: '/',
       graph: [
@@ -390,8 +456,9 @@ export function buildSite() {
           description: homeDescription,
           applicationCategory: 'DeveloperApplication',
           operatingSystem: 'Windows, macOS, Linux',
+          license: 'https://opensource.org/licenses/MIT',
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-          screenshot: `${SITE_ORIGIN}/assets/hero-light.png`,
+          screenshot: `${SITE_ORIGIN}/assets/ai-diagram-presentation.png`,
           author,
         },
       ],
@@ -426,8 +493,8 @@ export function buildSite() {
             <p>${link('/demo/', 'Try the demo', 'button')}</p>
           </article>
           <section>
-            <h2>More guides</h2>
-            ${guideList(guides.filter((other) => other !== guide))}
+            <h2>Guides</h2>
+            ${guideList(guides.filter((other) => other !== guide && !other.nav))}
           </section>`,
       })
     );
@@ -460,14 +527,24 @@ export function buildSite() {
     })
   );
 
-  const routes = ['/', '/demo/', ...[...guides, ...notices].map((p) => `/${p.slug}/`)].map(
-    (route) => `${SITE_ORIGIN}${route}`
-  );
+  const script = '040-scripts/090-build-site.mjs';
+  const pages = [
+    ['/', [script, '050-site']],
+    ['/demo/', ['020-app', '030-diagrams', 'index.html']],
+    ...guides.map((g) => [`/${g.slug}/`, [`050-site/010-guides/${g.file}`]]),
+    ...notices.map((n) => [`/${n.slug}/`, [script]]),
+  ];
+  const routes = pages.map(([route]) => `${SITE_ORIGIN}${route}`);
   write(
     'sitemap.xml',
     `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${routes.map((url) => `  <url><loc>${url}</loc></url>`).join('\n')}
+${pages
+  .map(([route, files]) => {
+    const date = lastChanged(files);
+    return `  <url><loc>${SITE_ORIGIN}${route}</loc>${date ? `<lastmod>${date}</lastmod>` : ''}</url>`;
+  })
+  .join('\n')}
 </urlset>
 `
   );

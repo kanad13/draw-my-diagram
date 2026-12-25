@@ -13,6 +13,10 @@ Holds Markdown source files for the plain-language guides compiled to `https://p
 - [040-ai-agent-diagrams.md](040-ai-agent-diagrams.md): Guide for maintaining diagrams with Claude Code, Cursor, and Codex.
 - [050-offline-html-diagrams.md](050-offline-html-diagrams.md): Guide for shipping interactive single-file HTML diagrams offline.
 - [060-diagram-to-pdf.md](060-diagram-to-pdf.md): Guide for exporting diagrams and walkthrough decks to PDF locally.
+- [070-features.md](070-features.md): Main page listing what the tool does.
+- [080-examples.md](080-examples.md): Main page showing the kinds of diagram.
+- [090-get-started.md](090-get-started.md): Main page for making a first diagram.
+- [100-compare.md](100-compare.md): Main page comparing diagram tools.
 
 ## Navigation
 
