@@ -13,7 +13,7 @@ Read [AGENTS.md](AGENTS.md) before you change a panel.
 - [AGENTS.md](AGENTS.md): Scope guard and rules for panels.
 - [DetailDrawer.tsx](DetailDrawer.tsx): Drawer with the details of a card, port, or line.
 - [DevTools.tsx](DevTools.tsx): Card positions, and a button that copies the moved ones.
-- [ShortcutsPanel.tsx](ShortcutsPanel.tsx): Popup with the keyboard shortcuts.
+- [ShortcutsPanel.tsx](ShortcutsPanel.tsx): Popup with the keyboard shortcuts and the zoom gestures.
 - [AboutPanel.tsx](AboutPanel.tsx): Popup with the creator, version, and licenses.
 
 ## Navigation
