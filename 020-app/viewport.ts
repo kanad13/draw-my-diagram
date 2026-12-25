@@ -1,5 +1,5 @@
 /**
- * Shared zoom limits and canvas margins for every camera move.
+ * Shared zoom limits, timing, and canvas margins for every camera move.
  *
  * Architectural Purpose:
  *   Gives the slider, the presets, the zoom box, the slides, and Overview one set of limits, so
@@ -13,6 +13,17 @@ export const MIN_ZOOM = 0.05;
 export const MAX_ZOOM = 2.5;
 /** Equal visible change per press at every zoom level. */
 export const ZOOM_STEP = 1.2;
+/**
+ * Time for a move that can change the zoom several times over. A shorter move makes the
+ * picture jump between two frames, and a longer one makes the reader wait.
+ */
+export const CAMERA_MOVE_MS = 500;
+/** A step changes the zoom little, so it can finish sooner. */
+export const ZOOM_STEP_MS = 250;
+/** Speeds up and slows down gently. React Flow's own curve is twice as fast in the middle. */
+export const easeCamera = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
+/** Starts at full speed, so repeated presses do not pause between steps. */
+export const easeStep = (t: number) => Math.sin((Math.PI * t) / 2);
 /** Keeps a slide with one small card from filling the canvas. */
 export const SLIDE_MAX_ZOOM = 1.75;
 /**

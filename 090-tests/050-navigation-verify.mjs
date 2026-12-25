@@ -196,7 +196,8 @@ const NEEDS = {
   'a box leaves cards and the drawer alone, and left-drag and the wheel keep working': [CLOUD],
   'every button, dropdown, and text box explains itself in a tooltip': [TICKETS, DECK_ID, CLOUD],
   'slips, slow clicks, and canceled boxes move nothing': [CLOUD],
-  'the browser menu stays closed on the canvas only': [CLOUD],
+  'the browser menu opens in text boxes only': [CLOUD],
+  'zooms glide gently instead of jumping': [CLOUD],
   'plus and minus zoom one step on the center of the canvas': [CLOUD],
   'Shift selects several cards to move, and a double-click zooms in on its spot': [CLOUD],
   'the user guide names only controls and shortcuts that exist': [TICKETS, DECK_ID, CLOUD],
@@ -865,6 +866,16 @@ const SCENARIOS = {
     await drawBox(page, to, from);
     assertSameView(await viewOf(page), zoomed, 'a box drawn backward gives another view');
 
+    await page.waitForTimeout(1000);
+    await move(page, async () => {
+      await page.mouse.click(600, 400, { button: 'right' });
+      await page.waitForTimeout(650);
+      await dragTo(page, [607, 405], [616, 409], 'right');
+      await page.mouse.up({ button: 'right' });
+    });
+    assertSameView(await viewOf(page), before, 'a slow, shaky double right-click must still reset');
+    await drawBox(page, from, to);
+
     await page.setViewportSize({ width: 1000, height: 700 });
     await settle(page);
     await doubleRightClick(page, 400, 350);
@@ -969,13 +980,13 @@ const SCENARIOS = {
       'one right-click': () => rightClick(600, 400),
       // Waiting past the limit also separates this pair from the click before it.
       'two slow right-clicks': async () => {
-        await page.waitForTimeout(600);
+        await page.waitForTimeout(1000);
         await rightClick(600, 400);
-        await page.waitForTimeout(600);
+        await page.waitForTimeout(1000);
         await rightClick(600, 400);
       },
       'two right-clicks in different places': async () => {
-        await page.waitForTimeout(600);
+        await page.waitForTimeout(1000);
         await rightClick(600, 400);
         await rightClick(700, 450);
       },
@@ -1020,40 +1031,78 @@ const SCENARIOS = {
     assert.ok((await viewOf(page)).zoom > whole.zoom, 'a box released outside the window was lost');
   },
 
-  'the browser menu stays closed on the canvas only': async (page) => {
+  'the browser menu opens in text boxes only': async (page) => {
     await open(page, `#/${CLOUD}/overview`);
+    await page.locator('[data-dmd-devtools]').click();
+    await button(page, 'Toggle about panel').click();
+    const spot = await emptySpot(page);
     await page.evaluate(() => {
       window.menus = [];
       window.addEventListener('contextmenu', (event) => window.menus.push(event.defaultPrevented));
     });
-    const spot = await emptySpot(page);
     const places = {
       canvas: () => page.mouse.click(...spot, { button: 'right' }),
-      card: () => card(page, 'azure-dr').click({ button: 'right', position: { x: 60, y: 40 } }),
+      card: () => card(page, 'global-edge').click({ button: 'right', position: { x: 60, y: 40 } }),
       'top bar': () => page.locator('header').click({ button: 'right', position: { x: 5, y: 5 } }),
-      minimap: () => page.locator('.react-flow__minimap').click({ button: 'right' }),
-      // Some browsers report Ctrl+click on a Mac as the right button.
+      'bottom bar': () => button(page, 'Toggle about panel').click({ button: 'right' }),
+      popup: () => about(page).click({ button: 'right', position: { x: 10, y: 10 } }),
+      DevTools: () => devTools(page).click({ button: 'right', position: { x: 10, y: 60 } }),
       'Ctrl on canvas': async () => {
         await page.keyboard.down('Control');
         await page.mouse.click(...spot, { button: 'right' });
         await page.keyboard.up('Control');
       },
+      'search box': () => search(page).click({ button: 'right' }),
     };
     for (const act of Object.values(places)) await act();
     const closed = await page.evaluate(() => window.menus);
-    assert.deepEqual(Object.fromEntries(Object.keys(places).map((name, index) => [name, closed[index]])), {
-      canvas: true,
-      card: true,
-      'top bar': false,
-      minimap: false,
-      'Ctrl on canvas': false,
-    });
-    // Windows opens the menu on release, over whatever is below the pointer then.
-    await drawBox(page, [600, 300], [700, 20]);
-    const opens = await page.evaluate(() =>
-      document.querySelector('header').dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true, cancelable: true }))
+    assert.deepEqual(
+      Object.fromEntries(Object.keys(places).map((name, index) => [name, closed[index]])),
+      Object.fromEntries(Object.keys(places).map((name) => [name, name !== 'search box']))
     );
-    assert.equal(opens, false, 'a box released over the top bar opens the menu on Windows');
+  },
+
+  'zooms glide gently instead of jumping': async (page) => {
+    await open(page, `#/${CLOUD}/overview`);
+    const watch = async (action) => {
+      await page.evaluate(() => {
+        window.track = [];
+        const sample = () => {
+          const { a } = new DOMMatrix(document.querySelector('.react-flow__viewport').style.transform);
+          window.track.push([performance.now(), Math.log(a)]);
+          window.sampling = requestAnimationFrame(sample);
+        };
+        sample();
+      });
+      await move(page, action);
+      const track = await page.evaluate(() => {
+        cancelAnimationFrame(window.sampling);
+        return window.track;
+      });
+      const total = Math.abs(track.at(-1)[1] - track[0][1]);
+      const starts = track.findLast(([, zoom]) => Math.abs(zoom - track[0][1]) < 0.001)[0];
+      const ends = track.find(([, zoom]) => Math.abs(zoom - track.at(-1)[1]) < 0.001)[0];
+      // Compares samples at least 40ms apart, because one late frame says nothing about the speed.
+      let peak = 0;
+      for (const [index, [time, zoom]] of track.entries()) {
+        const later = track.slice(index).find(([next]) => next - time >= 40);
+        if (later) peak = Math.max(peak, Math.abs(later[1] - zoom) / (later[0] - time));
+      }
+      // 1 means constant speed. React Flow's own curve reaches 3.
+      return { ms: ends - starts, peak: (peak * (ends - starts)) / total };
+    };
+    const zooms = {
+      box: [() => drawBox(page, [300, 200], [620, 420]), 500],
+      'double right-click': [() => doubleRightClick(page, 600, 400), 500],
+      'percentage list': [() => presets(page).selectOption('2'), 500],
+      'Fit View': [() => page.evaluate(() => document.activeElement.blur()).then(() => page.keyboard.press('0')), 500],
+      'plus key': [() => page.keyboard.press('+'), 250],
+    };
+    for (const [name, [action, expected]] of Object.entries(zooms)) {
+      const { ms, peak } = await watch(action);
+      assert.ok(ms > expected * 0.7 && ms < expected * 1.6, `${name} takes ${Math.round(ms)}ms instead of about ${expected}ms`);
+      assert.ok(peak < 2.1, `${name} moves ${peak.toFixed(1)} times as fast as its average`);
+    }
   },
 
   'plus and minus zoom one step on the center of the canvas': async (page) => {

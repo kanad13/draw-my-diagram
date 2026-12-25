@@ -11,7 +11,8 @@
  *   Listeners sit on `window` in the capture phase, because React and React Flow would
  *   otherwise move the canvas or a card with the same drag. Events that do not belong to
  *   a box pass through untouched, so touch, wheel, and pinch keep working. Bars, panels, and
- *   the minimap never start a box.
+ *   the minimap never start a box. This component also hides the browser's right-click menu
+ *   in the whole viewer.
  */
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
@@ -22,8 +23,15 @@ import type { Rect } from '@xyflow/react';
 const DRAG_START_PX = 6;
 /** A smaller box is a slip of the hand, and would jump straight to the highest zoom. */
 const MIN_BOX_PX = 12;
-/** Browsers report no double-click for the right button. 500 ms is the usual system limit. */
-const DOUBLE_CLICK_MS = 500;
+/**
+ * Browsers report no double-click for the right button. One right-click does nothing, so a
+ * limit above the usual 500 ms costs nothing and helps readers who click slowly.
+ */
+const DOUBLE_CLICK_MS = 900;
+/** The hand drifts between two slow clicks. */
+const DOUBLE_CLICK_PX = 24;
+/** Text boxes keep the browser menu, because readers paste and copy there. */
+const TEXT_BOX = 'textarea, input[type="search"]';
 
 const RIGHT_BUTTON = 2;
 
@@ -54,7 +62,6 @@ export function MarqueeZoom(props: MarqueeZoomProps) {
     let start: { x: number; y: number; pointerId: number } | null = null;
     let drawn: Rect | null = null;
     let lastRightClick = { time: -Infinity, x: 0, y: 0 };
-    let ownsMenu = false;
 
     const isOnCanvas = (target: EventTarget | null) =>
       target instanceof Element &&
@@ -71,11 +78,8 @@ export function MarqueeZoom(props: MarqueeZoomProps) {
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      ownsMenu = false;
       if (!isOnCanvas(event.target)) return;
-      // Ctrl+click is the right-click of a Mac without a second button, and it opens the menu.
-      if (event.button !== RIGHT_BUTTON || event.ctrlKey) return;
-      ownsMenu = true;
+      if (event.button !== RIGHT_BUTTON) return;
       start = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
       // Keeps the drag when the pointer leaves the window, and hides a left press during it from React Flow.
       canvasRef.current?.setPointerCapture(event.pointerId);
@@ -104,9 +108,9 @@ export function MarqueeZoom(props: MarqueeZoomProps) {
       const area = drawn;
       stop();
       const canvas = canvasRef.current?.getBoundingClientRect();
-      if (area && canvas) {
+      // A smaller box counts as a click, so a shaky double right-click still resets the view.
+      if (area && canvas && area.width >= MIN_BOX_PX && area.height >= MIN_BOX_PX) {
         lastRightClick.time = -Infinity;
-        if (area.width < MIN_BOX_PX || area.height < MIN_BOX_PX) return;
         const toFlow = latest.current.screenToFlowPosition;
         const from = toFlow({ x: canvas.left + area.x, y: canvas.top + area.y });
         const to = toFlow({ x: canvas.left + area.x + area.width, y: canvas.top + area.y + area.height });
@@ -115,16 +119,15 @@ export function MarqueeZoom(props: MarqueeZoomProps) {
       }
       const isDouble =
         event.timeStamp - lastRightClick.time < DOUBLE_CLICK_MS &&
-        Math.hypot(event.clientX - lastRightClick.x, event.clientY - lastRightClick.y) < DRAG_START_PX;
+        Math.hypot(event.clientX - lastRightClick.x, event.clientY - lastRightClick.y) < DOUBLE_CLICK_PX;
       // A third click must start a new pair instead of resetting again.
       lastRightClick = { time: isDouble ? -Infinity : event.timeStamp, x: event.clientX, y: event.clientY };
       if (isDouble) latest.current.onReset();
     };
 
-    // macOS and Linux open the menu on press, before a drag looks different from a click.
-    // Windows opens it on release, possibly over another element. The press decides both.
+    // The browser menu offers nothing for a diagram, and it interrupts a slow double right-click.
     const onContextMenu = (event: MouseEvent) => {
-      if (ownsMenu && event.button === RIGHT_BUTTON) event.preventDefault();
+      if (!(event.target instanceof Element && event.target.closest(TEXT_BOX))) event.preventDefault();
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || !start) return;

@@ -92,7 +92,7 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
   - The small map shows every card at all times.
 - **Zoom in on a detail:**
   - [Drag a box](#5-explore-and-inspect-diagrams) with the right mouse button. The slide stays open.
-  - Click the right mouse button twice, quickly, to frame the slide again. The next slide, the next step, or a resized window also frames it.
+  - Double-click the right mouse button to frame the slide again. The next slide, the next step, or a resized window also frames it.
 
 ![Incident timeline at step 2 of 3, with the third card still hidden](010-assets/080-reveal-steps.png)
 
@@ -129,8 +129,8 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
   - The viewer zooms to 250% at most, so space can remain around a small box. It ignores a box only a few pixels wide or high.
 - **Return from a zoom:**
   - Press `0` or choose **Fit View** to see the whole diagram.
-  - Click the right mouse button twice, quickly, in the same spot on the canvas. In Slide View, the camera frames the slide again. In Overview, it shows the whole diagram.
-  - A right-click on the canvas does not open the browser menu. On a Mac, `Ctrl`+click still opens it.
+  - Double-click the right mouse button on the canvas. The clicks can be up to about a second apart. In Slide View, the camera frames the slide again. In Overview, it shows the whole diagram.
+  - One right-click does nothing. The browser menu opens in text boxes only.
 
 ![Drawing a box around part of the Multi-Cloud diagram to zoom into it](010-assets/120-zoom-to-area.png)
 

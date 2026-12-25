@@ -22,7 +22,7 @@ Read [AGENTS.md](AGENTS.md) and [types.ts](types.ts) before you change a compone
 - [flowGraph.ts](flowGraph.ts): Turns a diagram into React Flow nodes and edges.
 - [slideNavigation.ts](slideNavigation.ts): Rules for slides and reveal steps.
 - [viewerLocation.ts](viewerLocation.ts): Page addresses and browser history.
-- [viewport.ts](viewport.ts): Zoom limits, zoom step, and margins that keep cards clear of the bars.
+- [viewport.ts](viewport.ts): Zoom limits, zoom step, camera timing, and margins that keep cards clear of the bars.
 - [cardMetrics.mjs](cardMetrics.mjs): Card measurements shared with the layout script.
 - [interactionContext.tsx](interactionContext.tsx): Shared actions, and the text of the detail drawer.
 - [tones.ts](tones.ts): Light and dark colors of the six tones.

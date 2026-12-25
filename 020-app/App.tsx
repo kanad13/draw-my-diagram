@@ -49,7 +49,7 @@ import type { ViewMode, ViewerLocation } from './viewerLocation';
 import { useMediaQuery } from './useMediaQuery';
 import { useTheme } from './theme';
 import type { ThemePreference } from './theme';
-import { MAX_ZOOM, MIN_ZOOM, SLIDE_MAX_ZOOM, ZOOM_STEP, getFitPadding } from './viewport';
+import { CAMERA_MOVE_MS, MAX_ZOOM, MIN_ZOOM, SLIDE_MAX_ZOOM, ZOOM_STEP, ZOOM_STEP_MS, easeCamera, easeStep, getFitPadding } from './viewport';
 
 const SLIDE_DIMMED_OPACITY = 0.06; // Hints at the rest of the diagram without drawing the eye.
 const HOVER_DIMMED_OPACITY = 0.35; // Keeps softened text readable.
@@ -82,13 +82,6 @@ const ARIA_LABEL_CONFIG = {
   'minimap.ariaLabel': 'Diagram overview minimap',
   'handle.ariaLabel': 'Connection handle',
 };
-
-// Long enough for an audience to follow a slide change. Shorter where the reader asked for one card.
-const SLIDE_MOVE_MS = 350;
-const OVERVIEW_MOVE_MS = 300;
-const SEARCH_MOVE_MS = 250;
-const AREA_MOVE_MS = 250;
-const ZOOM_STEP_MS = 150; // Short, so a step feels immediate.
 
 // `+` needs Shift on many keyboards, so its key also works without Shift.
 const ZOOM_KEYS: Record<string, 1 | -1> = { '+': 1, '=': 1, '-': -1 };
@@ -198,6 +191,7 @@ function DiagramWorkspace({
           padding: getFitPadding(view, getNodesBounds(targetIds), size, showMiniMap),
           maxZoom,
           duration: isMotionOn ? duration : 0,
+          ease: easeCamera,
         });
       }, settle),
     [scheduleCamera, fitView, getNodesBounds, isMotionOn, showMiniMap]
@@ -208,7 +202,8 @@ function DiagramWorkspace({
     (area: Rect) =>
       scheduleCamera(({ width, height }) => {
         void setViewport(getViewportForBounds(area, width, height, MIN_ZOOM, MAX_ZOOM, 0), {
-          duration: isMotionOn ? AREA_MOVE_MS : 0,
+          duration: isMotionOn ? CAMERA_MOVE_MS : 0,
+          ease: easeCamera,
         });
       }),
     [scheduleCamera, setViewport, isMotionOn]
@@ -223,7 +218,7 @@ function DiagramWorkspace({
       const target = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, from * ZOOM_STEP ** direction));
       const duration = isMotionOn ? ZOOM_STEP_MS : 0;
       zoomGlideRef.current = { target, endsAt: performance.now() + duration };
-      void zoomTo(target, { duration });
+      void zoomTo(target, { duration, ease: easeStep });
     },
     [getZoom, zoomTo, isMotionOn]
   );
@@ -335,7 +330,7 @@ function DiagramWorkspace({
       setHoveredNodeId(null);
       setViewMode('slides');
       setPosition(next);
-      frameSlide(next.slide, SLIDE_MOVE_MS);
+      frameSlide(next.slide, CAMERA_MOVE_MS);
     },
     [hasSlides, slides, frameSlide]
   );
@@ -343,13 +338,13 @@ function DiagramWorkspace({
   const showOverview = useCallback(() => {
     setHoveredNodeId(null);
     setViewMode('overview');
-    frameOverview(OVERVIEW_MOVE_MS);
+    frameOverview(CAMERA_MOVE_MS);
   }, [frameOverview]);
 
   // Fits again instead of restoring a stored camera, which a resized window would make wrong.
   const resetView = useCallback(() => {
-    if (viewMode === 'slides') frameSlide(position.slide, SLIDE_MOVE_MS);
-    else frameOverview(OVERVIEW_MOVE_MS);
+    if (viewMode === 'slides') frameSlide(position.slide, CAMERA_MOVE_MS);
+    else frameOverview(CAMERA_MOVE_MS);
   }, [viewMode, position.slide, frameSlide, frameOverview]);
 
   const goToSlide = useCallback((slide: number) => goToPosition({ slide, step: 0 }), [goToPosition]);
@@ -379,7 +374,7 @@ function DiagramWorkspace({
         if (next) setPosition(next);
         else setViewMode('overview');
       }
-      moveCamera(viewMode === 'slides' ? 'slide' : 'overview', [nodeId], { maxZoom: 1.25, duration: SEARCH_MOVE_MS });
+      moveCamera(viewMode === 'slides' ? 'slide' : 'overview', [nodeId], { maxZoom: 1.25, duration: CAMERA_MOVE_MS });
     },
     [activeDoc, viewMode, slides, position, moveCamera]
   );
