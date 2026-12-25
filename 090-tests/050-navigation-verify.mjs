@@ -1092,15 +1092,16 @@ const SCENARIOS = {
       return { ms: ends - starts, peak: (peak * (ends - starts)) / total };
     };
     const zooms = {
-      box: [() => drawBox(page, [300, 200], [620, 420]), 500],
-      'double right-click': [() => doubleRightClick(page, 600, 400), 500],
-      'percentage list': [() => presets(page).selectOption('2'), 500],
-      'Fit View': [() => page.evaluate(() => document.activeElement.blur()).then(() => page.keyboard.press('0')), 500],
-      'plus key': [() => page.keyboard.press('+'), 250],
+      box: [() => drawBox(page, [300, 200], [620, 420]), 800],
+      'double right-click': [() => doubleRightClick(page, 600, 400), 800],
+      'percentage list': [() => presets(page).selectOption('2'), 800],
+      'Fit View': [() => page.evaluate(() => document.activeElement.blur()).then(() => page.keyboard.press('0')), 800],
+      'double-click': [async () => page.mouse.dblclick(...(await emptySpot(page))), 800],
+      'minus key': [() => page.keyboard.press('-'), 400],
     };
     for (const [name, [action, expected]] of Object.entries(zooms)) {
       const { ms, peak } = await watch(action);
-      assert.ok(ms > expected * 0.7 && ms < expected * 1.6, `${name} takes ${Math.round(ms)}ms instead of about ${expected}ms`);
+      assert.ok(ms > expected * 0.75 && ms < expected * 1.5, `${name} takes ${Math.round(ms)}ms instead of about ${expected}ms`);
       assert.ok(peak < 2.1, `${name} moves ${peak.toFixed(1)} times as fast as its average`);
     }
   },
@@ -1168,9 +1169,20 @@ const SCENARIOS = {
     const places = () =>
       page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.react-flow__node')].map((n) => [n.dataset.id, n.style.transform])));
     const spot = await emptySpot(page);
-    const { zoom } = await viewOf(page);
+    const start = await viewOf(page);
+    const below = ({ x, y, zoom, left, top }) => [(spot[0] - left - x) / zoom, (spot[1] - top - y) / zoom];
+    const isInPlace = (view) => Math.hypot(...below(view).map((value, axis) => value - below(start)[axis])) < 2;
     await move(page, () => page.mouse.dblclick(...spot));
-    assert.ok(Math.abs((await viewOf(page)).zoom / zoom - 2) < 0.01, 'a double-click did not zoom in');
+    const closer = await viewOf(page);
+    assert.ok(Math.abs(closer.zoom / start.zoom - 2) < 0.01, 'a double-click did not zoom in');
+    assert.ok(isInPlace(closer), 'a double-click moved its spot away');
+    await page.keyboard.down('Shift');
+    await move(page, () => page.mouse.dblclick(...spot));
+    await page.keyboard.up('Shift');
+    assertSameView(await viewOf(page), start, 'Shift and a double-click must zoom back out');
+    await move(page, () => card(page, 'global-edge').dblclick({ position: { x: 60, y: 40 } }));
+    assert.equal((await viewOf(page)).zoom, start.zoom, 'a double-click on a card must not zoom');
+    await page.keyboard.press('Escape');
     await move(page, () => page.keyboard.press('0'));
 
     const ids = ['global-edge', 'aws-api-gateway'];

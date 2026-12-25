@@ -209,6 +209,24 @@ function DiagramWorkspace({
     [scheduleCamera, setViewport, isMotionOn]
   );
 
+  // React Flow's own double-click zoom has a fixed, faster speed, so this replaces it.
+  const zoomAtPointer = (event: ReactMouseEvent) => {
+    if (!(event.target as Element).matches('.react-flow__pane')) return;
+    const { clientX, clientY, shiftKey } = event;
+    scheduleCamera(() => {
+      const canvas = canvasRef.current?.getBoundingClientRect();
+      if (!canvas) return;
+      const view = getViewport();
+      const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, view.zoom * (shiftKey ? 0.5 : 2)));
+      // Keeps the spot below the pointer in place.
+      const keep = (pointer: number, offset: number) => pointer - ((pointer - offset) * zoom) / view.zoom;
+      void setViewport(
+        { x: keep(clientX - canvas.left, view.x), y: keep(clientY - canvas.top, view.y), zoom },
+        { duration: isMotionOn ? CAMERA_MOVE_MS : 0, ease: easeCamera }
+      );
+    });
+  };
+
   const zoomStep = useCallback(
     (direction: 1 | -1) => {
       cancelCameraRef.current();
@@ -606,6 +624,8 @@ function DiagramWorkspace({
               }}
               onNodeMouseLeave={() => setHoveredNodeId(null)}
               onPaneClick={() => setOpenPopup(null)}
+              onDoubleClick={zoomAtPointer}
+              zoomOnDoubleClick={false}
               // Arrow keys always move the deck, so a presenter never shifts a selected card by accident.
               disableKeyboardA11y={hasSlides}
               ariaLabelConfig={ARIA_LABEL_CONFIG}

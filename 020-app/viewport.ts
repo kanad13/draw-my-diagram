@@ -14,12 +14,12 @@ export const MAX_ZOOM = 2.5;
 /** Equal visible change per press at every zoom level. */
 export const ZOOM_STEP = 1.2;
 /**
- * Time for a move that can change the zoom several times over. A shorter move makes the
- * picture jump between two frames, and a longer one makes the reader wait.
+ * Time for every move except a zoom step. Such a move can change the zoom several times
+ * over, and a shorter one makes the picture jump between two frames.
  */
-export const CAMERA_MOVE_MS = 500;
+export const CAMERA_MOVE_MS = 800;
 /** A step changes the zoom little, so it can finish sooner. */
-export const ZOOM_STEP_MS = 250;
+export const ZOOM_STEP_MS = 400;
 /** Speeds up and slows down gently. React Flow's own curve is twice as fast in the middle. */
 export const easeCamera = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
 /** Starts at full speed, so repeated presses do not pause between steps. */
