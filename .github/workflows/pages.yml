@@ -1,4 +1,4 @@
-# Builds dist/index.html and deploys the read-only public sample demo to GitHub Pages.
+# Builds dist/index.html and dist-site/ and deploys presentmydiagrams.com to GitHub Pages.
 name: pages
 
 on:
@@ -28,10 +28,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - run: npm run build:site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: dist-site
       - id: deployment
         uses: actions/deploy-pages@v4

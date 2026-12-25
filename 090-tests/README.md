@@ -28,10 +28,11 @@ The [verify workflow](../.github/workflows/verify.yml) runs the same command on 
 | `npm run check:visual` | Changing a diagram or the viewer | In every diagram, slide, and step, everything in the file appears, no text is hidden or cut off, and nothing overlaps. |
 | `npm run check:navigation` | Changing the viewer | The controls, tooltips, mouse gestures, shortcuts, and page addresses of the viewer work. The user guide names only controls that exist, and lists every shortcut. On a Mac, it runs in the engines of both Chrome and Safari. The file carries its credit and licenses. |
 | `npm run check:export` | Changing the viewer or the export | Each diagram prints to a PDF with the right pages, cards, lines, and text. A failed export writes no file. |
+| `npm run check:site` | Changing `050-site/` or `090-build-site.mjs` | The built `dist-site/` has every required page, valid SEO metadata, JSON-LD, sitemap, `robots.txt`, `llms.txt`, `CNAME`, valid local links, and a byte-identical `/demo/index.html` that opens cleanly. |
 
 - The last three commands need a current build, and stop when the build is older than its sources.
 - They open the built file over `file://` and fail on any network request.
-- `npm run verify` runs all eight in this order.
+- `npm run verify` runs all checks, including `build:site` and `check:site`.
 
 ## When to Run
 
@@ -62,6 +63,7 @@ The [verify workflow](../.github/workflows/verify.yml) runs the same command on 
 - [070-contract-tests.mjs](070-contract-tests.mjs): Accepted and rejected input for the three static checkers.
 - [080-docs-check.mjs](080-docs-check.mjs): Screenshots against the viewer sources that they show.
 - [090-video-tests.mjs](090-video-tests.mjs): Video publishing against a throwaway workspace and a fake GitHub CLI.
+- [100-site-check.mjs](100-site-check.mjs): Static SEO site, metadata, structured data, links, and `/demo/` viewer check.
 
 ## Navigation
 

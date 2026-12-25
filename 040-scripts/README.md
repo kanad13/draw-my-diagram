@@ -19,6 +19,7 @@ Read [AGENTS.md](AGENTS.md) before you change a script. [Documentation & Contrib
 - [060-project-files.mjs](060-project-files.mjs): Shared paths, diagram list, and the check for an outdated build.
 - [070-record-videos.mjs](070-record-videos.mjs): Records the demo videos into `exports/videos/`, and defines each clip.
 - [080-publish-videos.mjs](080-publish-videos.mjs): Uploads the videos to GitHub and writes their addresses into the documents.
+- [090-build-site.mjs](090-build-site.mjs): Builds the static SEO website and `/demo/` bundle into `dist-site/`.
 
 ## Navigation
 

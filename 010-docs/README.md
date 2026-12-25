@@ -55,8 +55,9 @@ flowchart LR
 | [010-docs/](README.md) | User guide, tool comparison, screenshots, plan, and decisions |
 | [020-app/](../020-app/README.md) | The React + React Flow + Tailwind CSS viewer bundled by Vite |
 | [030-diagrams/](../030-diagrams/README.md) | Diagram JSON files, closed schema, and authoring rules |
-| [040-scripts/](../040-scripts/README.md) | Offline `elkjs` layout, PDF export, screenshot, and video scripts |
-| [090-tests/](../090-tests/README.md) | Automated structural, schema, unit, visual, navigation, and export checks |
+| [040-scripts/](../040-scripts/README.md) | Offline `elkjs` layout, PDF export, screenshot, video, and website build scripts |
+| [050-site/](../050-site/README.md) | Static SEO website guides and assets for `presentmydiagrams.com` |
+| [090-tests/](../090-tests/README.md) | Automated structural, schema, unit, visual, navigation, export, and site checks |
 
 ## Contents
 
