@@ -151,7 +151,7 @@ This file holds the fixed project context and the active architectural decision 
 - Open the details of a focused card or line with `Enter`. A panel opened from the keyboard takes focus and gives it back when it closes.
 - Leave browser shortcuts and form fields their own keys.
 - Close the detail drawer on a click anywhere outside it. Moving the canvas keeps it open.
-- Close one layer per `Escape`: slide list, popup, detail drawer, DevTools, then Slide View.
+- Close one layer per `Escape`: zoom box, slide list, popup, detail drawer, DevTools, then Slide View.
 - Soften cards without a direct line to the hovered card to `0.35`, in Overview only.
 - Keep every control usable in narrow windows.
 
@@ -229,3 +229,50 @@ This file holds the fixed project context and the active architectural decision 
 ### Revisit when
 
 - Reviews spend time on formatting, or several people edit the same files regularly.
+
+---
+
+## ADR-100 - Zoom to a drawn box
+
+### Selected approach
+
+- Zoom to a box that the reader draws with the right mouse button. Left-drag keeps moving the canvas and the cards.
+- Offer the same box for the left button and for touch after `Z` or the **Area** button. A right-button drag is awkward on a trackpad and impossible on a touchscreen. One box ends this mode.
+- Fill the canvas with the box, without margins for the bars or the minimap. Margins make a large box zoom out instead of in.
+- Frame the current view again on a double right-click: the active slide in Slide View, or the whole diagram in Overview. Store no earlier camera position, because a resized window makes it wrong.
+- Zoom one step on the center of the canvas with `+` and `-`. These keys and card search give keyboard users the same reach as the box.
+- Handle the gesture in [MarqueeZoom.tsx](../020-app/030-controls/MarqueeZoom.tsx), before React Flow sees the events. React Flow offers a selection box, but no zoom box.
+- Hide the browser's right-click menu on the canvas only. Keep `Ctrl`+click, and keep the menu on bars, panels, and the minimap.
+- Keep React Flow's double-click zoom and its `Shift`+drag selection. The selection moves several cards at once before **Copy Positions**.
+
+### Rejected approaches
+
+- `Left-drag on the empty canvas`: Takes the gesture that moves the canvas.
+- `React Flow's selection box as the zoom box`: Selects cards while it draws, and accepts only the left button.
+- `Transparent layer over the canvas`: Blocks pinch and wheel zoom while the mode is on.
+- `Key that returns to the previous view`: Repeats what the double right-click and `0` already do well enough.
+- `Minimap removed to free the corner`: Loses the reader's place at high zoom. The **Map** button already hides it.
+
+### Revisit when
+
+- React Flow adds a zoom box of its own, or readers need the browser's right-click menu on cards.
+
+---
+
+## ADR-110 - Documents checked against the viewer
+
+### Selected approach
+
+- Compare the guide with the running viewer: every control that it names, and every row of its shortcut table.
+- Record a fingerprint of the viewer sources and samples when `npm run capture:docs` takes the screenshots. Fail [080-docs-check.mjs](../090-tests/080-docs-check.mjs) when the sources no longer match it.
+- Skip the fingerprint in a workspace whose samples were deleted, and print that it was skipped.
+
+### Rejected approaches
+
+- `Pixel comparison with fresh screenshots`: Fonts differ between macOS and Linux, so the check fails without a real change.
+- `File dates`: Git does not keep them, so every clone looks outdated.
+- `A reminder in the instructions only`: Depends on each session remembering it.
+
+### Revisit when
+
+- Small source edits cause frequent captures that change no picture.

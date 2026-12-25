@@ -9,6 +9,8 @@ import { useReturnFocus } from '../useReturnFocus';
 const SHORTCUTS = [
   ['Search cards', '/ or Cmd/Ctrl+K'],
   ['Show the whole diagram', '0'],
+  ['Zoom in / out', '+ / -'],
+  ['Draw a box to zoom into', 'Z'],
   ['Next / previous step', '→ / ←'],
   ['First / last slide', 'Home / End'],
   ['Open card or line details', 'Enter'],

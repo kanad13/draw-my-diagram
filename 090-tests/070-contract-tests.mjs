@@ -1,5 +1,5 @@
 /**
- * Unit tests for the two checkers: diagram contract and repository structure.
+ * Unit tests for the three static checkers: diagram contract, repository structure, and screenshots.
  *
  * Architectural Purpose:
  *   Proves that every rule rejects a bad file. The bundled files are all valid, so
@@ -16,10 +16,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+import { SHOTS, SOURCES_FILE, fingerprintSources } from '../040-scripts/020-capture-doc-assets.mjs';
 import { MADE_WITH } from '../040-scripts/040-credits.mjs';
 import { ROOT, listDiagramIds } from '../040-scripts/060-project-files.mjs';
 import { listAnchors, listLinks, runStructureCheck } from './010-structure-check.mjs';
 import { applySchema, listPorts, validateDiagramLinks, validateDiagramObject } from './020-schema-check.mjs';
+import { runDocsCheck } from './080-docs-check.mjs';
 
 const FILE = '099-sample.json';
 const place = (x, y, width = 240, height = 100) => ({ position: { x, y }, width, height });
@@ -439,4 +441,59 @@ describe('structure checker', () => {
       assert.equal(run.status, 1);
       assert.match(run.stderr, /README\.md is missing/);
     }));
+});
+
+describe('screenshot checker', () => {
+  const ASSETS = '010-docs/010-assets';
+  const samples = [...new Set(SHOTS.map((shot) => shot.address.split('/')[0]))];
+
+  /** Runs the checker on a small repository after one change; `seal` records the sources first. */
+  const checkTree = (change = () => {}, seal = true) =>
+    withTree(
+      {
+        'README.md': SHOTS.map(({ file }) => `![x](${ASSETS}/${file})`).join('\n'),
+        '010-docs/030-user-guide.md': '# Guide',
+        'index.html': '<html>',
+        '020-app/App.tsx': 'one\ntwo\n',
+        '020-app/README.md': '# App',
+        '040-scripts/020-capture-doc-assets.mjs': 'x',
+        ...Object.fromEntries(samples.map((id) => [`030-diagrams/${id}.json`, '{}'])),
+        ...Object.fromEntries(SHOTS.map(({ file }) => [`${ASSETS}/${file}`, 'png'])),
+      },
+      (dir) => {
+        const at = (file) => path.join(dir, file);
+        if (seal) fs.writeFileSync(at(`${ASSETS}/${SOURCES_FILE}`), JSON.stringify(fingerprintSources(dir)));
+        change(at);
+        return runDocsCheck(dir);
+      }
+    );
+  const write = (file, text) => (at) => fs.writeFileSync(at(file), text);
+
+  for (const [name, change, message] of [
+    ['an unchanged repository', () => {}, null],
+    ['a changed component', write('020-app/App.tsx', 'three'), 'older than 020-app/App.tsx'],
+    ['a new component', write('020-app/New.tsx', 'x'), 'older than 020-app/New.tsx'],
+    ['a deleted component', (at) => fs.rmSync(at('020-app/App.tsx')), 'older than 020-app/App.tsx'],
+    ['a changed sample', write(`030-diagrams/${samples[0]}.json`, '{"a":1}'), `older than 030-diagrams/${samples[0]}.json`],
+    ['a new diagram of the user', write('030-diagrams/060-mine.json', '{}'), null],
+    ['a changed index file', write('020-app/README.md', '# New'), null],
+    ['Windows line endings', write('020-app/App.tsx', 'one\r\ntwo\r\n'), null],
+    ['a missing picture', (at) => fs.rmSync(at(`${ASSETS}/${SHOTS[0].file}`)), `${SHOTS[0].file} is missing`],
+    ['a picture made by hand', write(`${ASSETS}/990-mine.png`, 'png'), '990-mine.png has no entry in SHOTS'],
+    ['a picture that no document shows', write('README.md', '# Empty'), 'appears in neither'],
+    ['a missing record', (at) => fs.rmSync(at(`${ASSETS}/${SOURCES_FILE}`)), `${SOURCES_FILE} is missing`],
+  ]) {
+    it(message ? `rejects ${name}` : `accepts ${name}`, () => {
+      const { errors, skipped } = checkTree(change);
+      assert.equal(skipped, null);
+      if (message) assert.ok(errors.some((error) => error.includes(message)), errors.join('\n') || 'no error');
+      else assert.deepEqual(errors, []);
+    });
+  }
+
+  it('skips a workspace without the samples, and says so', () => {
+    const { errors, skipped } = checkTree((at) => fs.rmSync(at(`030-diagrams/${samples[0]}.json`)), false);
+    assert.deepEqual(errors, []);
+    assert.match(skipped, new RegExp(samples[0]));
+  });
 });

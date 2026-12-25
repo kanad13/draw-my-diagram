@@ -2,9 +2,9 @@
  * Search box (`NodeSearch`) that finds a card and shows it on the canvas.
  *
  * Follows the ARIA combobox pattern: focus stays in the input while the arrow keys
- * move through the results. Enter or a click opens the result
- * and moves to the slide that shows it, or to Overview. The list shows eight matches at most. Escape closes the list
- * and leaves the box, and that key press does not reach the workspace.
+ * move through the results. Enter or a click opens the result and moves to the slide
+ * that shows it, or to Overview. The list shows eight matches at most. Escape closes
+ * the list and leaves the box, and that key press does not reach the workspace.
  */
 import { useId, useMemo, useState } from 'react';
 import type { KeyboardEvent, RefObject } from 'react';

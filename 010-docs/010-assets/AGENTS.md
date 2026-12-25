@@ -4,10 +4,10 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `010-docs/010-assets/`.
 
 ## Scope Guard
 
-- Keep only screenshots that [020-capture-doc-assets.mjs](../../040-scripts/020-capture-doc-assets.mjs) writes here, beside this file and the index. Check pictures stay in `.verify-artifacts/`.
+- Keep only the screenshots and the record that [020-capture-doc-assets.mjs](../../040-scripts/020-capture-doc-assets.mjs) writes here, beside this file and the index. Check pictures stay in `.verify-artifacts/`.
 
 ## Local Rules
 
-- **Generated only:** Never edit or add a picture by hand. Add an entry to `SHOTS` in the capture script instead.
+- **Generated only:** Never edit or add a picture by hand. Add an entry to `SHOTS` in the capture script instead. Never edit [130-captured-from.json](130-captured-from.json) to silence a check.
 - **Look at every change:** Open each new picture before you commit it.
 - **Articulation:** Write one factual line per picture in [README.md](README.md) for readers who cannot see it.

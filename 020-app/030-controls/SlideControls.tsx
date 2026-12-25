@@ -147,7 +147,7 @@ export function SlideControls({
       <Panel
         position="bottom-center"
         data-dmd-slide-controls="true"
-        className="flex max-w-[95cqw] flex-col items-center gap-1.5 @max-[800px]:!mb-16"
+        className="flex max-w-[95cqw] flex-col items-center gap-1.5 @max-[940px]:!mb-16"
       >
         <div ref={containerRef} className="relative flex flex-col items-center gap-1.5">
           {pickerOpen ? (

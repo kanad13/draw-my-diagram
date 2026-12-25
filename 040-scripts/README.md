@@ -12,7 +12,7 @@ Read [AGENTS.md](AGENTS.md) before you change a script. The root [README.md](../
 
 - [AGENTS.md](AGENTS.md): Scope guard and rules for scripts.
 - [010-layout.mjs](010-layout.mjs): Sizes and places the cards of a diagram, and writes the tool credit.
-- [020-capture-doc-assets.mjs](020-capture-doc-assets.mjs): Takes the screenshots in `010-docs/010-assets/`.
+- [020-capture-doc-assets.mjs](020-capture-doc-assets.mjs): Takes the screenshots in `010-docs/010-assets/`, and records the sources that they show.
 - [030-browser.mjs](030-browser.mjs): Starts Chromium and blocks the network for every script and check that opens the viewer.
 - [040-credits.mjs](040-credits.mjs): Reads the creator credit from `package.json`.
 - [050-export-pdf.mjs](050-export-pdf.mjs): Prints one diagram or deck to `exports/<id>.pdf`.

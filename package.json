@@ -25,12 +25,13 @@
     "export:pdf": "npm run build && node 040-scripts/050-export-pdf.mjs",
     "build": "tsc --noEmit && vite build",
     "check:structure": "node 090-tests/010-structure-check.mjs",
+    "check:docs": "node 090-tests/080-docs-check.mjs",
     "check:schema": "node 090-tests/020-schema-check.mjs",
     "check:unit": "node --test 090-tests/040-unit-tests.mjs 090-tests/070-contract-tests.mjs",
     "check:visual": "node 090-tests/030-visual-verify.mjs",
     "check:navigation": "node 090-tests/050-navigation-verify.mjs",
     "check:export": "node 090-tests/060-export-verify.mjs",
-    "verify": "npm run check:structure && npm run check:schema && npm run check:unit && npm run build && npm run check:visual && npm run check:navigation && npm run check:export"
+    "verify": "npm run check:structure && npm run check:docs && npm run check:schema && npm run check:unit && npm run build && npm run check:visual && npm run check:navigation && npm run check:export"
   },
   "dependencies": {
     "@xyflow/react": "^12.6.0",

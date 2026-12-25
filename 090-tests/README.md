@@ -21,29 +21,31 @@ The [verify workflow](../.github/workflows/verify.yml) runs the same command on 
 | Command | Run it after | It proves that |
 | :--- | :--- | :--- |
 | `npm run check:structure` | Moving a file or editing a document | Names and numbers follow the rules, every folder has its two files, each README lists its folder, links and heading links work, and no document has a banner such as `Status: Draft` or `Last updated:`. |
+| `npm run check:docs` | Changing the viewer or a sample | The screenshots come from the current viewer and samples, and each one appears in the README or the guide. |
 | `npm run check:schema` | Editing a diagram | Every diagram follows the schema, and every reference between nodes, ports, edges, slides, steps, and files is valid. |
-| `npm run check:unit` | Changing a script, a rule, or a checker | The layout, deck rules, page addresses, and both checkers give the right result, also for broken input. |
+| `npm run check:unit` | Changing a script, a rule, or a checker | The layout, deck rules, page addresses, and all three static checkers give the right result, also for broken input. |
 | `npm run build` | Changing the viewer | The viewer code in `020-app/` has no type errors, and the build works. |
 | `npm run check:visual` | Changing a diagram or the viewer | In every diagram, slide, and step, everything in the file appears, no text is hidden or cut off, and nothing overlaps. |
-| `npm run check:navigation` | Changing the viewer | The controls, shortcuts, and page addresses of the viewer work, and the file carries its credit and licenses. |
+| `npm run check:navigation` | Changing the viewer | The controls, mouse and touch gestures, shortcuts, and page addresses of the viewer work. The user guide names only controls and shortcuts that exist. The file carries its credit and licenses. |
 | `npm run check:export` | Changing the viewer or the export | Each diagram prints to a PDF with the right pages, cards, lines, and text. A failed export writes no file. |
 
 - The last three commands need a current build, and stop when the build is older than its sources.
 - They open the built file over `file://` and fail on any network request.
-- `npm run verify` runs all seven in this order.
+- `npm run verify` runs all eight in this order.
 
 ## When to Run
 
 - **While you work:** Run the checks that the table names for your change.
 - **Before you complete any change:** Run `npm run verify`, also for a change to documents only.
-- **After the viewer or a sample changes:** Refresh the screenshots as [../010-docs/010-assets/README.md](../010-docs/010-assets/README.md) describes.
+- **After the viewer or a sample changes:** Refresh the screenshots as [../010-docs/010-assets/README.md](../010-docs/010-assets/README.md) describes. `npm run check:docs` fails until you do.
 
 ## What the Checks Cannot See
 
 - **Label and line:** A label can sit closer to another line than to its own. Look at the pictures in `.verify-artifacts/` after every diagram change.
-- **Words in the guide:** No check compares a button name in the user guide with the viewer. Search the guide when you rename a control.
-- **Other browsers:** The checks run in Chromium only.
-- **Deleted samples:** `check:navigation` uses the bundled samples. It skips a scenario whose sample is missing, and prints how many it skipped.
+- **Sentences in the guide:** The navigation check compares names and keys, not what a sentence says about them. Read the affected section when a control changes its behavior.
+- **Pictures:** The docs check proves that a picture is current, not that it looks right. Open each changed picture.
+- **Other browsers and devices:** The checks run in Chromium with simulated input. Try a mouse gesture on Windows, in Firefox, and on a real trackpad after you change [MarqueeZoom.tsx](../020-app/030-controls/MarqueeZoom.tsx). On Windows, also release a box over the top bar.
+- **Deleted samples:** `check:navigation` uses the bundled samples. It skips a scenario whose sample is missing, and prints how many it skipped. `check:docs` skips the screenshots when any of their samples is missing.
 - **Scripts and tests:** TypeScript checks only `020-app/`.
 
 ## Contents
@@ -55,7 +57,8 @@ The [verify workflow](../.github/workflows/verify.yml) runs the same command on 
 - [040-unit-tests.mjs](040-unit-tests.mjs): Layout, deck rules, page addresses, and shared helpers.
 - [050-navigation-verify.mjs](050-navigation-verify.mjs): Controls, shortcuts, addresses, and licenses.
 - [060-export-verify.mjs](060-export-verify.mjs): PDF export and its failure cases.
-- [070-contract-tests.mjs](070-contract-tests.mjs): Accepted and rejected input for both checkers.
+- [070-contract-tests.mjs](070-contract-tests.mjs): Accepted and rejected input for the three static checkers.
+- [080-docs-check.mjs](080-docs-check.mjs): Screenshots against the viewer sources that they show.
 
 ## Navigation
 

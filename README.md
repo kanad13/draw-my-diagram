@@ -18,13 +18,14 @@ An AI coding agent is a tool such as Claude Code, Codex, or Cursor that reads an
 - **Readers explore the diagram:**
   - Select a card or a line to read its details in a side drawer.
   - Search by title, tag, subtitle, or ID.
+  - Drag a box around any part to zoom into it.
   - Open a more detailed diagram from a card, then go back to the same place.
   - Read in a light or a dark theme, with or without motion.
 - **You present from the same canvas:**
   - Slides frame one part of the diagram and dim the rest.
   - A slide can reveal its cards one step at a time.
 - **You share one file:**
-  - The build writes `dist/index.html`, about 605 KB with all samples.
+  - The build writes `dist/index.html`, about 610 KB with all samples.
   - The file opens with a double-click and needs no server.
   - The file never contacts the network.
   - One command exports a deck or a diagram to PDF.
@@ -85,7 +86,7 @@ flowchart LR
 | `npm run setup:browser` | Downloads the Chromium browser that the PDF export and the checks use. Run it once. |
 | `npm run verify` | Runs [every check](090-tests/README.md), including a new build. |
 | `npm run export:pdf -- <id>` | Builds the viewer and writes `exports/<id>.pdf`. |
-| `npm run capture:docs` | Takes the screenshots in the docs again. It needs a fresh build and every bundled sample. |
+| `npm run capture:docs` | Takes the screenshots in the docs again. It needs a fresh build and every bundled sample. The checks fail when the viewer is newer than the screenshots. |
 
 The viewer uses React, React Flow (`@xyflow/react`), and Tailwind CSS. Vite bundles it into one file. `elkjs`, a graph layout library, runs only on your machine and never in the browser. Playwright, a browser automation tool, opens the built file and checks it.
 

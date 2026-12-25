@@ -32,6 +32,7 @@ export interface InteractionContextValue {
   animationsEnabled: boolean;
   onSelectDetail: (payload: DetailPayload) => void;
   onSelectEdge?: (edgeId: string) => void;
+  onZoomStep?: (direction: 1 | -1) => void;
   onShowOverview?: () => void;
   onFocusNode?: (nodeId: string) => void;
   onOpenDiagram?: (diagramId: string) => void;
