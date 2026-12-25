@@ -562,10 +562,7 @@ const SCENARIOS = {
     await move(page, () => page.keyboard.press('0'));
     assert.equal(await address(page), `${DECK}/overview`);
     await page.keyboard.press('?');
-    const listed = await shortcuts(page).innerText();
-    for (const key of ['/', 'Cmd/Ctrl+K', '0', '+ / -', 'Z', '→', 'Home / End', 'Enter', '?', 'Esc']) {
-      assert.ok(listed.includes(key), `the shortcut list misses ${key}`);
-    }
+    assert.equal(await shortcuts(page).count(), 1, '? must open the shortcut list');
   },
 
   'Escape closes one layer at a time': async (page) => {
@@ -979,6 +976,20 @@ const SCENARIOS = {
       assert.ok((await viewOf(phone)).zoom > before.zoom, 'two fingers no longer zoom');
       await move(phone, () => phone.keyboard.press('0'));
       await area(phone).tap();
+      const framed = await viewOf(phone);
+      await move(phone, async () => {
+        await touch('touchStart', [300, 200]);
+        await touch('touchMove', [500, 350]);
+        assert.equal(await marquee(phone).count(), 1, 'the finger drew no box');
+        await touch('touchStart', [500, 350], [700, 350]);
+        assert.equal(await marquee(phone).count(), 0, 'a second finger must cancel the box');
+        await touch('touchMove', [500, 350], [760, 420]);
+        assert.equal(await marquee(phone).count(), 0, 'a second finger drew a box');
+        await touch('touchEnd');
+      });
+      assert.equal(await isArmed(phone), true, 'a canceled box must leave Area on');
+      await move(phone, () => phone.keyboard.press('0'));
+      assertSameView(await viewOf(phone), framed, 'Overview frames differently after a canceled box');
       await swipe([300, 200], [620, 420], async () => assert.equal(await marquee(phone).count(), 1, 'the finger drew no box'));
       assert.ok((await viewOf(phone)).zoom > before.zoom * 1.5, 'the box did not zoom');
       assert.equal(await isArmed(phone), false);
@@ -1034,8 +1045,18 @@ const SCENARIOS = {
       assertSameView(await viewOf(page), before, `${name} moved the canvas`);
       assert.equal(await marquee(page).count(), 0, `${name} left a box`);
     }
-    await drawBox(page, [800, 300], [1700, 1200]);
-    assert.ok((await viewOf(page)).zoom > before.zoom, 'a box released outside the window was lost');
+    await drawBox(page, [600, 300], [630, 320]);
+    assert.ok((await viewOf(page)).zoom > before.zoom, 'a short drag drew no box');
+    await move(page, () => page.keyboard.press('0'));
+    const whole = await viewOf(page);
+    await dragTo(page, [800, 300], [1700, 1200], 'right');
+    const [box, canvas] = [await marquee(page).boundingBox(), await page.locator('.react-flow').boundingBox()];
+    for (const [edge, size] of [['x', 'width'], ['y', 'height']]) {
+      const overshoot = box[edge] + box[size] - canvas[edge] - canvas[size];
+      assert.ok(Math.abs(overshoot) < 1.5, `the box ends ${overshoot}px past the canvas`);
+    }
+    await move(page, () => page.mouse.up({ button: 'right' }));
+    assert.ok((await viewOf(page)).zoom > whole.zoom, 'a box released outside the window was lost');
   },
 
   'the browser menu stays closed on the canvas only': async (page) => {
@@ -1050,6 +1071,12 @@ const SCENARIOS = {
       card: () => card(page, 'azure-dr').click({ button: 'right', position: { x: 60, y: 40 } }),
       'top bar': () => page.locator('header').click({ button: 'right', position: { x: 5, y: 5 } }),
       minimap: () => page.locator('.react-flow__minimap').click({ button: 'right' }),
+      // Some browsers report Ctrl+click on a Mac as the right button.
+      'Ctrl on canvas': async () => {
+        await page.keyboard.down('Control');
+        await page.mouse.click(...spot, { button: 'right' });
+        await page.keyboard.up('Control');
+      },
     };
     for (const act of Object.values(places)) await act();
     const closed = await page.evaluate(() => window.menus);
@@ -1058,6 +1085,7 @@ const SCENARIOS = {
       card: true,
       'top bar': false,
       minimap: false,
+      'Ctrl on canvas': false,
     });
     // Windows opens the menu on release, over whatever is below the pointer then.
     await drawBox(page, [600, 300], [700, 20]);
@@ -1085,9 +1113,37 @@ const SCENARIOS = {
     await move(page, () => page.keyboard.press('+'));
     assertSameView(await viewOf(page), clicked, 'the key and the button zoom differently');
     assert.ok(clicked.zoom > start.zoom);
+    await move(page, () => page.keyboard.press('0'));
+    const whole = await zoomOf(page);
+    await move(page, async () => {
+      for (let press = 0; press < 4; press += 1) await page.keyboard.press('+');
+      await page.keyboard.press('-');
+    });
+    assert.ok(Math.abs((await zoomOf(page)) / whole - 1.2 ** 3) < 0.01, `five quick presses zoom by ${(await zoomOf(page)) / whole}`);
+    await move(page, () => presets(page).selectOption('2'));
+    await page.evaluate(() => document.activeElement.blur());
+    await move(page, async () => {
+      for (let press = 0; press < 5; press += 1) await page.keyboard.press('+');
+      await page.keyboard.press('-');
+    });
+    assert.ok(Math.abs((await zoomOf(page)) - 2.5 / 1.2) < 0.005, 'presses past the limit must not delay the way back');
+    await move(page, () => presets(page).selectOption('1'));
+    await page.evaluate(() => document.activeElement.blur());
+    // A second `down` without an `up` is how Playwright sends the repeat of a held key.
+    await move(page, async () => {
+      for (let press = 0; press < 4; press += 1) await page.keyboard.down('-');
+      await page.keyboard.up('-');
+    });
+    assert.ok(Math.abs((await zoomOf(page)) - 1 / 1.2) < 0.005, 'a held key must zoom one step only');
+    await move(page, () => page.keyboard.press('+'));
+    for (let press = 0; press < 2; press += 1) await page.keyboard.down('z');
+    await page.keyboard.up('z');
+    assert.equal(await isArmed(page), true, 'a held Z must not switch Area off again');
+    await page.keyboard.press('z');
+    const still = await viewOf(page);
     await presets(page).focus();
     await move(page, () => page.keyboard.press('-'));
-    assertSameView(await viewOf(page), clicked, 'a dropdown lost its key');
+    assertSameView(await viewOf(page), still, 'a dropdown lost its key');
     await page.evaluate(() => document.activeElement.blur());
     for (const [level, key] of [['2', '+'], ['0.5', '-']]) {
       await move(page, () => presets(page).selectOption(level));
@@ -1178,6 +1234,24 @@ const SCENARIOS = {
     );
     const inGuide = [...sections.join('\n').matchAll(/^\| (`.+?`) \| /gm)].map((match) => match[1].replaceAll('`', ''));
     assert.deepEqual(inGuide.sort(), inPopup.sort(), 'the shortcut table in the guide and the shortcut popup differ');
+
+    // Press every key, so that a new shortcut cannot stay out of the guide.
+    await openDiagram(page, DECK_ID);
+    const answered = await page.evaluate(() => {
+      const printable = Array.from({ length: 94 }, (_, index) => String.fromCharCode(33 + index));
+      const named = ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Tab', ' ', 'Backspace', 'Delete'];
+      return [...printable, ...named].filter((key) => {
+        document.activeElement.blur();
+        return !document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      });
+    });
+    const documented = [...sections.join('\n').matchAll(/^\| (`.+?`) \| /gm)]
+      .flatMap((match) => [...match[1].matchAll(/`(.+?)`/g)].map((key) => key[1]))
+      // These keys need a modifier, a focused card, or an open layer. Other scenarios press them.
+      .filter((key) => !['Cmd/Ctrl+K', 'Enter', 'Escape'].includes(key));
+    // `=` is `+` without Shift, and a letter works in both cases.
+    const base = (key) => (key === '=' ? '+' : key.length === 1 ? key.toUpperCase() : key);
+    assert.deepEqual([...new Set(answered.map(base))].sort(), documented.sort(), 'the keys of the viewer and the shortcut table in the guide differ');
   },
 };
 

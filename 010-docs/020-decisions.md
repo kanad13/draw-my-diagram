@@ -263,7 +263,7 @@ This file holds the fixed project context and the active architectural decision 
 
 ### Selected approach
 
-- Compare the guide with the running viewer: every control that it names, and every row of its shortcut table.
+- Compare the guide with the running viewer: every control that it names, every row of its shortcut table, and every key that the viewer answers.
 - Record a fingerprint of the viewer sources and samples when `npm run capture:docs` takes the screenshots. Fail [080-docs-check.mjs](../090-tests/080-docs-check.mjs) when the sources no longer match it.
 - Skip the fingerprint in a workspace whose samples were deleted, and print that it was skipped.
 

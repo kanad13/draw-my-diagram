@@ -22,7 +22,7 @@
   "020-app/040-misc/DetailDrawer.tsx": "80444ef917a0050c",
   "020-app/040-misc/DevTools.tsx": "9ed94512b1fca5ea",
   "020-app/040-misc/ShortcutsPanel.tsx": "56fdce7e22bd83a6",
-  "020-app/App.tsx": "91848367aaffcd0a",
+  "020-app/App.tsx": "211a131fbc260e87",
   "020-app/cardMetrics.mjs": "86f8a53c78bedde1",
   "020-app/diagramRegistry.ts": "0329c3764ed9faff",
   "020-app/flowGraph.ts": "ea887dd73901bee1",

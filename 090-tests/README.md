@@ -26,7 +26,7 @@ The [verify workflow](../.github/workflows/verify.yml) runs the same command on 
 | `npm run check:unit` | Changing a script, a rule, or a checker | The layout, deck rules, page addresses, and all three static checkers give the right result, also for broken input. |
 | `npm run build` | Changing the viewer | The viewer code in `020-app/` has no type errors, and the build works. |
 | `npm run check:visual` | Changing a diagram or the viewer | In every diagram, slide, and step, everything in the file appears, no text is hidden or cut off, and nothing overlaps. |
-| `npm run check:navigation` | Changing the viewer | The controls, mouse and touch gestures, shortcuts, and page addresses of the viewer work. The user guide names only controls and shortcuts that exist. The file carries its credit and licenses. |
+| `npm run check:navigation` | Changing the viewer | The controls, mouse and touch gestures, shortcuts, and page addresses of the viewer work. The user guide names only controls that exist, and lists every shortcut. The file carries its credit and licenses. |
 | `npm run check:export` | Changing the viewer or the export | Each diagram prints to a PDF with the right pages, cards, lines, and text. A failed export writes no file. |
 
 - The last three commands need a current build, and stop when the build is older than its sources.
