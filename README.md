@@ -12,7 +12,7 @@ Press play for a two-minute silent tour covering the AI workflow, step-by-step s
 
 <!-- video:hero -->
 
-https://github.com/user-attachments/assets/c01e887e-21b1-4a77-a10c-949afae09752
+https://github.com/user-attachments/assets/924d3bcb-6d8f-42f3-90dd-06bd90c2b30a
 
 <!-- /video:hero -->
 
@@ -49,7 +49,7 @@ Each silent MP4 opens with a summary card and pairs with a text walkthrough so b
 
 <!-- video:ai-update -->
 
-https://github.com/user-attachments/assets/b2930f05-2b0a-4957-933e-7e8358e838ef
+https://github.com/user-attachments/assets/4026ab70-5117-4966-ab67-7a26d639a5c0
 
 <!-- /video:ai-update -->
 
@@ -61,7 +61,7 @@ https://github.com/user-attachments/assets/b2930f05-2b0a-4957-933e-7e8358e838ef
 
 <!-- video:switch-and-explore -->
 
-https://github.com/user-attachments/assets/3a83bfee-6d86-4e0e-8315-699309154170
+https://github.com/user-attachments/assets/16738188-dd64-49dc-847f-e117b8c1f8ba
 
 <!-- /video:switch-and-explore -->
 
@@ -73,7 +73,7 @@ https://github.com/user-attachments/assets/3a83bfee-6d86-4e0e-8315-699309154170
 
 <!-- video:present-and-reveal -->
 
-https://github.com/user-attachments/assets/553599c8-b189-4b71-8e6d-74cff7072df2
+https://github.com/user-attachments/assets/87f3af22-7a1d-4f16-9b10-f150f523c6f2
 
 <!-- /video:present-and-reveal -->
 
@@ -85,7 +85,7 @@ https://github.com/user-attachments/assets/553599c8-b189-4b71-8e6d-74cff7072df2
 
 <!-- video:drill-and-zoom -->
 
-https://github.com/user-attachments/assets/1708e888-8b56-4d5b-b7cd-f2d1ada42dbb
+https://github.com/user-attachments/assets/37175806-e49f-47b7-bac6-4ed417c315ee
 
 <!-- /video:drill-and-zoom -->
 
@@ -97,7 +97,7 @@ https://github.com/user-attachments/assets/1708e888-8b56-4d5b-b7cd-f2d1ada42dbb
 
 <!-- video:theme-and-pin -->
 
-https://github.com/user-attachments/assets/fb720f27-8a69-4366-adc4-1469e80aaec6
+https://github.com/user-attachments/assets/c9e094f2-5140-4046-9da9-8a3816be3eb6
 
 <!-- /video:theme-and-pin -->
 
