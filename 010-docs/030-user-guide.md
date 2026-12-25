@@ -120,7 +120,8 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
 - **Zoom in and out:**
   - Scroll or pinch to zoom.
   - Press `+` or `-` to zoom on the center of the canvas.
-  - Double-click the empty canvas to zoom in on that spot. Hold `Shift` as well to zoom out.
+  - Double-click the empty canvas to zoom in on that spot.
+  - Hold `Shift` and double-click to zoom out.
   - Use the zoom buttons, the slider, or the percentage list in the bottom-left bar. The buttons and the slider hide when the canvas is narrow.
 - **Zoom to an area:**
   - Hold the right mouse button and drag a box. When you release the button, the view zooms in until the box just fits the canvas.
@@ -129,8 +130,10 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
   - The viewer zooms to 250% at most, so space can remain around a small box. It ignores a box only a few pixels wide or high.
 - **Return from a zoom:**
   - Press `0` or choose **Fit View** to see the whole diagram.
-  - Double-click the right mouse button on the canvas. The clicks can be up to about a second apart. In Slide View, the camera frames the slide again. In Overview, it shows the whole diagram.
-  - One right-click does nothing. The browser menu opens in text boxes only.
+  - Double-click the right mouse button on the canvas. In Slide View, the camera frames the slide again. In Overview, it shows the whole diagram.
+  - The two clicks can be almost a second apart.
+  - One right-click does nothing.
+  - The browser's right-click menu opens in text boxes only.
 
 ![Drawing a box around part of the Multi-Cloud diagram to zoom into it](010-assets/120-zoom-to-area.png)
 

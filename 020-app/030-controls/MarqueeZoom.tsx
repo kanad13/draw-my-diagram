@@ -7,7 +7,7 @@
  *   the finished box to the workspace, which moves the camera.
  *
  * Approach & Invariants:
- *   Only the right mouse button draws, because React Flow uses every other gesture.
+ *   Only the right mouse button draws, because the left one moves the canvas and the cards.
  *   Listeners sit on `window` in the capture phase, because React and React Flow would
  *   otherwise move the canvas or a card with the same drag. Events that do not belong to
  *   a box pass through untouched, so touch, wheel, and pinch keep working. Bars, panels, and

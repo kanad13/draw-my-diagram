@@ -194,7 +194,7 @@
       "details": [
         "Hold the right mouse button and drag a box to zoom into it. Double right-click to zoom back out.",
         "Map shows or hides the small overview map.",
-        "The ? button lists every keyboard shortcut.",
+        "The ? button lists every keyboard shortcut and the mouse gestures for zoom.",
         "The i button shows the creator, version, and licenses."
       ],
       "position": {
