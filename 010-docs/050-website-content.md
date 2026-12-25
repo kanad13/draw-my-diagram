@@ -23,6 +23,17 @@ This plan decides what [presentmydiagrams.com](https://presentmydiagrams.com) sa
 
 The site has no keyword volume data. Page topics come from the questions above, and Search Console data can change them.
 
+## Access for Crawlers and AI Agents
+
+| File | Purpose |
+| :--- | :--- |
+| `/robots.txt` | Allows every crawler and names the sitemap. A list of bot names adds nothing to `Allow: /`. |
+| `/sitemap.xml` | Lists every page with its last change. |
+| `/llms.txt` | Indexes the pages and the source documents for agents that look for it. |
+| `/llms-full.txt` | Holds the text of every page in one file. |
+
+Pages are static HTML without scripts, so any crawler reads them. The `/demo/` viewer needs JavaScript, so its content is not visible to a crawler that runs none.
+
 ## Inventory and Rank
 
 Rank 1 decides whether a visitor stays. Rank 2 decides whether they try the tool. Rank 3 helps a person who already uses it.

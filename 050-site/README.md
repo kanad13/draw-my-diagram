@@ -8,6 +8,8 @@ Holds the source content and static assets for [presentmydiagrams.com](https://p
 
 Run `npm run build:site` from the repository root to build the website and copy the offline viewer into `dist-site/demo/index.html`. Run `npm run check:site` to validate the output.
 
+To review the site before publishing, run `npm run build:site`, then `npm run preview:site`, and open the address that it prints.
+
 ## Contents
 
 - [AGENTS.md](AGENTS.md): Scope guard and rules for website content and assets.

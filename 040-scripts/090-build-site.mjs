@@ -268,7 +268,7 @@ export function loadGuides() {
     .filter((f) => /^\d{3}-.*\.md$/.test(f))
     .map((file) => {
       const { meta, body } = parseFrontmatter(fs.readFileSync(path.join(GUIDES_SRC, file), 'utf8'));
-      return { file, ...meta, html: renderMarkdown(body) };
+      return { file, ...meta, body, html: renderMarkdown(body) };
     })
     .sort((a, b) => a.order - b.order);
 }
@@ -549,19 +549,43 @@ ${pages
 `
   );
   write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`);
+  // Plain-text copies for AI agents: a short index, and one file with the text of every page.
+  const list = (entries) => entries.map((g) => `- [${g.h1}](${SITE_ORIGIN}/${g.slug}/): ${g.description}`).join('\n');
+  const raw = `${MADE_WITH.repository.replace('github.com', 'raw.githubusercontent.com')}/main`;
   write(
     'llms.txt',
     `# ${MADE_WITH.tool}
 
 > ${homeDescription}
 
-- Demo: ${SITE_ORIGIN}/demo/
-- Source code (MIT license): ${MADE_WITH.repository}
+## Pages
+
+${list(guides.filter((g) => g.nav))}
 
 ## Guides
 
-${guides.map((g) => `- [${g.h1}](${SITE_ORIGIN}/${g.slug}/): ${g.description}`).join('\n')}
+${list(guides.filter((g) => !g.nav))}
+
+## Full text and source
+
+- [Text of every page in one file](${SITE_ORIGIN}/llms-full.txt)
+- [README](${raw}/README.md)
+- [User guide](${raw}/010-docs/030-user-guide.md)
+- [Rules for AI agents that create diagrams](${raw}/030-diagrams/AGENTS.md)
+- [Source code, MIT license](${MADE_WITH.repository})
+- [Live demo](${SITE_ORIGIN}/demo/): needs JavaScript.
 `
+  );
+  // Pictures become their description, because a text reader cannot see them.
+  const plain = (body) => body.replace(/^!\[([^\]]+)\]\([^)]*\)$/gm, 'Picture: $1.');
+  write(
+    'llms-full.txt',
+    [
+      `# ${MADE_WITH.tool}\n\n${homeDescription}`,
+      `## Features\n\n${HOME_FEATURES.map(([h, t]) => `- ${h}: ${t}`).join('\n')}`,
+      `## Common questions\n\n${HOME_QUESTIONS.map(([q, a]) => `${q}\n${a}`).join('\n\n')}`,
+      ...guides.map((g) => `# ${g.h1}\n\nURL: ${SITE_ORIGIN}/${g.slug}/\n\n${g.lead}\n\n${plain(g.body)}`),
+    ].join('\n\n') + '\n'
   );
   write('CNAME', 'presentmydiagrams.com\n');
   return { routes };

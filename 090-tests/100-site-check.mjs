@@ -34,6 +34,7 @@ const REQUIRED_FILES = [
   'sitemap.xml',
   'robots.txt',
   'llms.txt',
+  'llms-full.txt',
   'CNAME',
   'favicon.svg',
   'apple-touch-icon.png',
@@ -116,7 +117,9 @@ export async function runSiteCheck() {
   }
 
   const llms = fs.readFileSync(path.join(SITE_DIR, 'llms.txt'), 'utf8');
+  const fullText = fs.readFileSync(path.join(SITE_DIR, 'llms-full.txt'), 'utf8');
   for (const g of guides) {
+    assert.ok(fullText.includes(`${SITE_ORIGIN}/${g.slug}/`), `llms-full.txt missing ${g.slug}`);
     assert.ok(llms.includes(`${SITE_ORIGIN}/${g.slug}/`), `llms.txt missing ${g.slug}`);
   }
 
