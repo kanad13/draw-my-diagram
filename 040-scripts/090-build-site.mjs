@@ -371,14 +371,19 @@ function noticePages() {
         <h2>What this website collects</h2>
         <p>The website has no accounts, forms, analytics, advertising, or cookies. Its operator keeps no record of visitors.</p>
         <h2>What the hosting company collects</h2>
-        <p>GitHub Pages hosts this website. GitHub logs and stores each visitor's IP address for security, as its ${link('https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement', 'privacy statement')} describes. GitHub decides how long it keeps these logs, and it may process them in the United States.</p>
-        <p>The reason for this processing is the legitimate interest in delivering the website safely (Article 6(1)(f) of the EU General Data Protection Regulation).</p>
+        <p>GitHub Pages hosts this website. When you visit, your browser sends your IP address, and GitHub logs and stores it for security. GitHub (GitHub, Inc. in the United States and GitHub B.V. in the Netherlands) receives this data, as its ${link('https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement', 'privacy statement')} describes.</p>
+        <p>The purpose is to deliver the website and keep it secure. The legal basis is the legitimate interest in doing so (Article 6(1)(f) of the EU General Data Protection Regulation, GDPR).</p>
+        <p>GitHub may transfer this data to the United States. GitHub states that it complies with the EU-U.S. Data Privacy Framework and generally relies on the European Commission's standard contractual clauses.</p>
+        <p>GitHub publishes no fixed period for these logs. It keeps data as long as it needs it for security, contracts, and legal duties.</p>
+        <p>You are not required to provide any data. A website cannot be delivered without your IP address. No automated decisions or profiling take place on this website.</p>
+        <h2>Domain name</h2>
+        <p>The domain name is registered and resolved through Cloudflare. Your visit does not pass through Cloudflare's servers: your browser connects to GitHub directly.</p>
         <h2>What stays in your browser</h2>
         <p>If you change the color theme or motion setting in the demo, your browser saves that choice in its local storage. It is not sent anywhere. Clearing your browser data removes it.</p>
         <h2>Links to other websites</h2>
         <p>Links open in a new tab and do not tell the other site which page you came from. The other site's own privacy rules then apply.</p>
         <h2>Your rights</h2>
-        <p>Under EU data protection law you can ask to see, correct, or delete personal data about you, restrict or object to its use, and complain to a data protection authority.</p>`,
+        <p>Under EU data protection law you can ask to see, correct, or delete personal data about you, to restrict its use, and to receive a copy you can move elsewhere. You can object to processing based on legitimate interest. You can complain to a data protection authority. For the hosting logs, GitHub's privacy statement explains how to contact GitHub.</p>`,
     },
     {
       slug: 'legal',
