@@ -54,15 +54,6 @@ export const SHOTS = [
     },
   },
   { file: '050-slide-walkthrough.png', address: '050-incident-walkthrough/slide/2/step/3' },
-  {
-    file: '060-dark-mode.png',
-    address: '040-multi-cloud-deployment/overview',
-    prepare: async (page) => {
-      const isDark = () => page.evaluate(() => document.documentElement.classList.contains('dark'));
-      for (let press = 0; press < 3 && !(await isDark()); press += 1) await page.locator('[data-dmd-theme]').click();
-      if (!(await isDark())) throw new Error('The theme button never reached dark mode.');
-    },
-  },
   { file: '070-guided-tour.png', address: '020-guided-tour/slide/1' },
   { file: '080-reveal-steps.png', address: '050-incident-walkthrough/slide/2/step/2' },
   {
@@ -71,14 +62,6 @@ export const SHOTS = [
     prepare: async (page) => {
       await page.locator('[data-dmd-node="drill-in"] [data-dmd-diagram-link]').click();
       await page.locator('[data-dmd-back="true"]').waitFor();
-    },
-  },
-  {
-    file: '100-info-popup.png',
-    address: '020-guided-tour/slide/1',
-    prepare: async (page) => {
-      await page.locator('button[aria-label="Toggle about panel"]').click();
-      await page.locator('[data-dmd-about="true"]').waitFor();
     },
   },
   { file: '110-building-blocks.png', address: '090-smoke-fixture/overview' },

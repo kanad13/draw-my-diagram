@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SHOTS, SOURCES_FILE, fingerprintSources, listSampleIds } from '../040-scripts/020-capture-doc-assets.mjs';
+import { listStale } from '../040-scripts/080-publish-videos.mjs';
 import { ROOT, isCommand } from '../040-scripts/060-project-files.mjs';
 import { listLinks } from './010-structure-check.mjs';
 
@@ -62,4 +63,7 @@ if (isCommand(import.meta.url)) {
     process.exit(1);
   }
   console.log(skipped ? `Docs check skipped: ${skipped}.` : `Docs check passed (${SHOTS.length} screenshots match the viewer).`);
+  // Only a signed-in maintainer can upload a video, so an old one must not block a change.
+  const stale = listStale();
+  if (stale.length > 0) console.warn(`Warning: videos out of date: ${stale.join(', ')}. See "Demo videos" in AGENTS.md.`);
 }

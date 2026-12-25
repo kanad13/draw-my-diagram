@@ -256,7 +256,7 @@ const SCENARIOS = {
 
   'a reply line waits for its own step': async (page) => {
     const readStep = async (step) => {
-      await page.goto(`${VIEWER_URL}#/020-guided-tour/slide/5/step/${step}`);
+      await page.goto(`${VIEWER_URL}#/020-guided-tour/slide/6/step/${step}`);
       await settle(page);
       return readDeck(page);
     };
@@ -425,16 +425,16 @@ const SCENARIOS = {
     const seen = new Set();
     for (let press = 0; press < 20 && (await button(page, 'Next step or slide').getAttribute('aria-disabled')) !== 'true'; press += 1) {
       const { counter: place } = await readDeck(page);
-      if (place === '4 / 5' && !seen.has(place)) {
+      if (place === '4 / 6' && !seen.has(place)) {
         await move(page, () => page.locator('[data-dmd-diagram-link]').click());
         assert.equal(await selected(page), TICKETS);
         await move(page, () => back(page).click());
-        assert.equal((await readDeck(page)).counter, '4 / 5', 'the tour lost its place');
+        assert.equal((await readDeck(page)).counter, '4 / 6', 'the tour lost its place');
       }
       seen.add(place);
       await next(page);
     }
-    assert.deepEqual([...seen, (await readDeck(page)).counter], ['1 / 5', '2 / 5', '3 / 5', '4 / 5', '5 / 5', '5 / 5']);
+    assert.deepEqual([...seen, (await readDeck(page)).counter], ['1 / 6', '2 / 6', '3 / 6', '4 / 6', '5 / 6', '6 / 6', '6 / 6']);
   },
 
   'info popup shows safe links and licenses, and closes by layer': async (page) => {

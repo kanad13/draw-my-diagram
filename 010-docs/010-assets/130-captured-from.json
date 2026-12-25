@@ -38,12 +38,12 @@
   "020-app/viewerLocation.ts": "4dec9cefc713a3e8",
   "020-app/viewport.ts": "57ba0e69240b9424",
   "020-app/vite-env.d.ts": "3ba09d20acdbd3a8",
-  "030-diagrams/020-guided-tour.json": "3598ba0fc056d62a",
+  "030-diagrams/020-guided-tour.json": "2ef6fb98c2a63531",
   "030-diagrams/030-ticket-management.json": "0f3a385c0d36b59e",
   "030-diagrams/040-multi-cloud-deployment.json": "ad526a3c26da6b54",
   "030-diagrams/050-incident-walkthrough.json": "b3549277495df393",
   "030-diagrams/090-smoke-fixture.json": "60937b94c5812557",
-  "040-scripts/020-capture-doc-assets.mjs": "2d243a6fb143f265",
+  "040-scripts/020-capture-doc-assets.mjs": "b4c247ff853640a2",
   "index.html": "77213be379a9f0b8",
   "package.json (credit and version)": "876160c9714090e8"
 }

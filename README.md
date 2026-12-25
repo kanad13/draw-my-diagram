@@ -32,7 +32,41 @@ An AI coding agent is a tool such as Claude Code, Codex, or Cursor that reads an
 
 **Your diagrams stay on your computer.** Layout, checks, PDF export, and viewing all run on your machine. You need no website, account, or upload.
 
-![Incident Walkthrough Deck in Slide View](010-docs/010-assets/050-slide-walkthrough.png)
+## See It Work
+
+Press play on a video. The videos have no sound, and a label names each mouse button and key.
+
+**Zoom into any part:** hold the right mouse button, drag a box, then double right-click to zoom back out.
+
+<!-- video:zoom -->
+
+https://github.com/user-attachments/assets/51caf4fc-a0b9-458a-8d9b-83cafc5a6f10
+
+<!-- /video:zoom -->
+
+**Read the rule behind a line:** select its button to open the detail drawer.
+
+<!-- video:details -->
+
+https://github.com/user-attachments/assets/92301fa0-cb29-4151-83f5-428c6d6b5b65
+
+<!-- /video:details -->
+
+**Present from the same canvas:** each press of the right arrow reveals the next step or slide.
+
+<!-- video:present -->
+
+https://github.com/user-attachments/assets/5b13fb4d-f272-42b7-af89-162b9708aea5
+
+<!-- /video:present -->
+
+**Go one level deeper:** open a detailed diagram from a card, then go back.
+
+<!-- video:linked -->
+
+https://github.com/user-attachments/assets/f6c365ed-fe09-4877-9782-3ad6a65e8c64
+
+<!-- /video:linked -->
 
 ## Try It
 
@@ -40,7 +74,7 @@ You need [Node.js 22 or newer](https://nodejs.org), which includes the `npm` com
 
 1. Run `npm install`.
 2. Run `npm run build`.
-3. Double-click `dist/index.html`. The guided tour opens. Press the right arrow to learn the viewer in five slides.
+3. Double-click `dist/index.html`. The guided tour opens. Press the right arrow to learn the viewer in six slides.
 
 Then open the folder with your AI coding agent and describe your system. For example:
 
@@ -86,6 +120,8 @@ flowchart LR
 | `npm run setup:browser` | Downloads the browsers that the PDF export and the checks use: Chromium, and WebKit for Safari. Run it once. |
 | `npm run verify` | Runs [every check](090-tests/README.md), including a new build. |
 | `npm run export:pdf -- <id>` | Builds the viewer and writes `exports/<id>.pdf`. |
+| `npm run videos:record` | Records the demo videos into `exports/videos/`. It needs [ffmpeg](https://ffmpeg.org) and uploads nothing. |
+| `npm run videos:publish` | Uploads the videos and writes their addresses into this file. It needs the [GitHub CLI](https://cli.github.com) with write access to the repository. |
 | `npm run capture:docs` | Takes the screenshots in the docs again. It needs a fresh build and every bundled sample. The checks fail when the viewer is newer than the screenshots. |
 
 The viewer uses React, React Flow (`@xyflow/react`), and Tailwind CSS. Vite bundles it into one file. `elkjs`, a graph layout library, runs only on your machine and never in the browser. Playwright, a browser automation tool, opens the built file and checks it.

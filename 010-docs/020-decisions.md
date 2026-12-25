@@ -280,3 +280,30 @@ This file holds the fixed project context and the active architectural decision 
 ### Revisit when
 
 - Small source edits cause frequent captures that change no picture.
+
+---
+
+## ADR-120 - Demo videos as GitHub attachments, published by hand
+
+### Selected approach
+
+- Show motion, such as a zoom or a reveal, with short MP4 videos in the README. Keep screenshots for everything that a still picture shows.
+- Record the videos from `dist/index.html` with Playwright's screencast, at twice the window size. Convert them to H.264 with `ffmpeg`.
+- Label each mouse button and key in the recording, because a video shows neither.
+- Upload with `gh issue comment --attach` to the storage issue that [140-videos.json](010-assets/140-videos.json) names. That issue stays closed and locked.
+- Keep each video address in its own paragraph between two markers. GitHub shows a player only for such an address.
+- Publish from a signed-in machine, after a person approves the upload.
+- Fingerprint each clip separately. `check:docs` warns about an old video and never fails.
+
+### Rejected approaches
+
+- `GIF`: Files are many times larger, and a reader cannot pause them.
+- `Video files in Git`: GitHub shows a broken image instead of a player, and every new recording grows the history.
+- `Publishing from GitHub Actions`: GitHub refuses the built-in token.
+- `A personal access token as a CI secret`: Gives a workflow in a public repository the right to write as its owner.
+- `A failing check for old videos`: Blocks a contributor who cannot upload.
+- `Playwright's own MP4 output`: Uses AV1, which many Apple devices cannot decode.
+
+### Revisit when
+
+- The GitHub Actions token can upload, `gh` can delete attachments, or GitHub stops showing a player for attachment addresses.

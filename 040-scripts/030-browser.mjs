@@ -57,18 +57,19 @@ export function listCachedChromium(cacheDir = getCacheDir()) {
 /**
  * Launches headless Chromium and warns when the matching build is missing.
  *
+ * @param {import('playwright').LaunchOptions} [options] Extra launch options.
  * @returns {Promise<import('playwright').Browser>} Running browser; the caller closes it.
  * @throws {Error} When no Chromium or Chrome starts.
  */
-export async function launchChromium() {
+export async function launchChromium(options = {}) {
   try {
-    return await chromium.launch();
+    return await chromium.launch(options);
   } catch (err) {
     if (!/Executable doesn't exist/.test(err.message)) throw err;
   }
   for (const executablePath of listCachedChromium()) {
     try {
-      const browser = await chromium.launch({ executablePath });
+      const browser = await chromium.launch({ ...options, executablePath });
       console.warn(`Warning: using an older cached Chromium (${executablePath}). ${SETUP_HINT}`);
       return browser;
     } catch {
@@ -76,7 +77,7 @@ export async function launchChromium() {
     }
   }
   try {
-    const browser = await chromium.launch({ channel: 'chrome' });
+    const browser = await chromium.launch({ ...options, channel: 'chrome' });
     console.warn(`Warning: using installed Google Chrome. ${SETUP_HINT}`);
     return browser;
   } catch {

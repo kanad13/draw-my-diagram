@@ -7,7 +7,7 @@
     "repository": "https://github.com/kanad13/draw-my-diagram"
   },
   "title": "Guided Tour",
-  "subtitle": "Learn the viewer in five slides",
+  "subtitle": "Learn the viewer in six slides",
   "direction": "LR",
   "initialView": "slides",
   "slides": [
@@ -68,6 +68,14 @@
         "drill-in"
       ],
       "caption": "Select Open on the card, then Back to return."
+    },
+    {
+      "id": "move-around",
+      "title": "Move Around",
+      "targetIds": [
+        "gestures"
+      ],
+      "caption": "Try each one on this slide, then press the right arrow."
     },
     {
       "id": "make-yours",
@@ -273,6 +281,25 @@
       "pinned": true,
       "width": 240,
       "height": 94
+    },
+    {
+      "id": "gestures",
+      "kind": "textCard",
+      "title": "Zoom and Move",
+      "tag": "TRY IT",
+      "tone": "blue",
+      "items": [
+        "Hold the right mouse button and drag a box to zoom in.",
+        "Double right-click to zoom back out.",
+        "Drag the empty canvas to move it. Scroll or pinch to zoom.",
+        "Press + or - to zoom one step."
+      ],
+      "position": {
+        "x": 2600,
+        "y": 40
+      },
+      "width": 380,
+      "height": 223
     },
     {
       "id": "describe",

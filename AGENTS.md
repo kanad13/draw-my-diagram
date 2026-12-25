@@ -29,6 +29,7 @@ When a user asks for a diagram, slides, or a presentation, start with [Choose th
 - **One home per fact:** Store each boundary, rule, contract, or specification in one canonical file and link to it with portable relative Markdown links.
 - **Consequential choices:** Record or update enduring scope, architectural, or policy decisions in [010-docs/020-decisions.md](010-docs/020-decisions.md) before implementing dependent changes.
 - **After an increment:** Keep [010-docs/010-plan.md](010-docs/010-plan.md) strictly forward-looking, update affected `README.md` indexes, and pass every check in [090-tests/README.md](090-tests/README.md).
+- **Demo videos:** After a change to what a video shows, run `npm run videos:record` and look at each `exports/videos/*.png`. Ask the user before `npm run videos:publish`, because an upload is public and permanent. To add a video, add a clip to [070-record-videos.mjs](040-scripts/070-record-videos.mjs) and a `<!-- video:name -->` … `<!-- /video:name -->` block to the README or the user guide. Never edit a video address by hand. Publishing needs a signed-in `gh`, because the GitHub Actions token cannot upload.
 - **End of turn:** Leave `Next action` in [010-docs/010-plan.md](010-docs/010-plan.md) concrete and runnable with zero prior context. Then commit verified changes locally, unless the active request explicitly defers commits or forbids pushing.
 
 ## Writing & Articulation Standard

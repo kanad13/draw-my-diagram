@@ -21,9 +21,9 @@ The [verify workflow](../.github/workflows/verify.yml) runs the same command on 
 | Command | Run it after | It proves that |
 | :--- | :--- | :--- |
 | `npm run check:structure` | Moving a file or editing a document | Names and numbers follow the rules, every folder has its two files, each README lists its folder, links and heading links work, and no document has a banner such as `Status: Draft` or `Last updated:`. |
-| `npm run check:docs` | Changing the viewer or a sample | The screenshots come from the current viewer and samples, and each one appears in the README or the guide. |
+| `npm run check:docs` | Changing the viewer or a sample | The screenshots come from the current viewer and samples, and each one appears in the README or the guide. It warns, without failing, when a demo video is older than what it shows. |
 | `npm run check:schema` | Editing a diagram | Every diagram follows the schema, and every reference between nodes, ports, edges, slides, steps, and files is valid. |
-| `npm run check:unit` | Changing a script, a rule, or a checker | The layout, deck rules, page addresses, and all three static checkers give the right result, also for broken input. |
+| `npm run check:unit` | Changing a script, a rule, or a checker | The layout, deck rules, page addresses, all three static checkers, and video publishing give the right result, also for broken input. |
 | `npm run build` | Changing the viewer | The viewer code in `020-app/` has no type errors, and the build works. |
 | `npm run check:visual` | Changing a diagram or the viewer | In every diagram, slide, and step, everything in the file appears, no text is hidden or cut off, and nothing overlaps. |
 | `npm run check:navigation` | Changing the viewer | The controls, tooltips, mouse gestures, shortcuts, and page addresses of the viewer work. The user guide names only controls that exist, and lists every shortcut. On a Mac, it runs in the engines of both Chrome and Safari. The file carries its credit and licenses. |
@@ -45,6 +45,8 @@ The [verify workflow](../.github/workflows/verify.yml) runs the same command on 
 - **Sentences in the guide:** The navigation check compares names and keys, not what a sentence says about them. Read the affected section when a control changes its behavior.
 - **Pictures:** The docs check proves that a picture is current, not that it looks right. Open each changed picture.
 - **Safari itself:** The navigation check uses WebKit, the engine inside Safari, with simulated input. On Linux, it runs in Chromium only.
+- **Videos:** No check watches a video. The recorder rejects a padded frame, and you open each contact sheet in `exports/videos/` before you publish. That test skips without `ffmpeg`.
+- **Glide speed:** The scenario `zooms glide gently instead of jumping` fails on some runs, mostly in WebKit, because it times real frames. Run `npm run check:navigation` again, and never loosen its limit to get a pass.
 - **Deleted samples:** `check:navigation` uses the bundled samples. It skips a scenario whose sample is missing, and prints how many it skipped. `check:docs` skips the screenshots when any of their samples is missing.
 - **Scripts and tests:** TypeScript checks only `020-app/`.
 
@@ -59,6 +61,7 @@ The [verify workflow](../.github/workflows/verify.yml) runs the same command on 
 - [060-export-verify.mjs](060-export-verify.mjs): PDF export and its failure cases.
 - [070-contract-tests.mjs](070-contract-tests.mjs): Accepted and rejected input for the three static checkers.
 - [080-docs-check.mjs](080-docs-check.mjs): Screenshots against the viewer sources that they show.
+- [090-video-tests.mjs](090-video-tests.mjs): Video publishing against a throwaway workspace and a fake GitHub CLI.
 
 ## Navigation
 

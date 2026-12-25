@@ -164,8 +164,6 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
   - Select the theme button in the top bar. It moves through `System`, `Light`, and `Dark`.
   - The viewer remembers your choice if your browser allows storage for local files.
 
-![Multi-Cloud Active-Passive Deployment in Dark Mode](010-assets/060-dark-mode.png)
-
 - **Stop the motion:**
   - Moving dots mark live traffic. Status dots pulse on **Active**, **Warning**, and **Error** cards.
   - Select **Pause Motion** to stop both and to make the camera jump instead of glide.
@@ -190,8 +188,6 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
 - **Find the creator, source, and licenses:**
   - Select **i** in the bottom-left bar.
   - Select **Show licenses** to read the license of every package inside the file.
-
-![Info popup with creator, source, version, and licenses](010-assets/100-info-popup.png)
 
 ## 6. Adjust and Pin Layouts with DevTools
 
