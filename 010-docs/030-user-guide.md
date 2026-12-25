@@ -120,7 +120,7 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
 - **Zoom in and out:**
   - Scroll or pinch to zoom.
   - Press `+` or `-` to zoom on the center of the canvas.
-  - Double-click the empty canvas to zoom in on that spot.
+  - Double-click the empty canvas to zoom in on that spot. Hold `Shift` as well to zoom out.
   - Use the zoom buttons, the slider, or the percentage list in the bottom-left bar. The buttons and the slider hide when the canvas is narrow.
 - **Zoom to an area:**
   - Hold the right mouse button and drag a box. When you release the button, the view zooms in until the box just fits the canvas.
