@@ -15,7 +15,7 @@ Offer this once, when a user has their first own diagram beside the bundled samp
 3. For each deleted sample, remove its line in [README.md](README.md), every sentence in this file that links to it, and every `opensDiagram` that names it.
 4. If the guided tour is gone, renumber the user's main diagram to `020-`, because the viewer opens the lowest number first. Change the file name, the `id`, and the links to it.
 5. In the root [README.md](../README.md), correct the step that says the guided tour opens.
-6. Run `npm run verify`. The navigation check skips scenarios whose sample is missing. Do not run `npm run capture:docs`, because it needs every sample.
+6. Run `npm run verify`. The navigation check skips scenarios whose sample is missing, and the docs check skips the screenshots. Do not run `npm run capture:docs`, because it needs every sample.
 
 ## Choose the Outcome
 
@@ -47,7 +47,7 @@ Choose the outcome above, then follow these steps in order for every new or chan
 3. Run `npm run layout -- <diagram-id>`, for example `npm run layout -- 030-ticket-management`. It sizes and places every card in that file.
 4. Run `npm run verify`. Fix each reported problem in the JSON, then repeat step 3.
 5. Open every picture of the diagram in `.verify-artifacts/`: `<diagram-id>-overview.png`, and `<diagram-id>-slide-<n>.png` for each slide. A slide picture shows the last reveal step.
-6. In each picture, confirm that every label clearly belongs to one line, that no line runs behind an unrelated card, and that the text is large enough to read. The checks cannot judge these points.
+6. In each picture, confirm that every label clearly belongs to one line. Confirm that no line runs behind an unrelated card, and that the text is large enough to read. The checks cannot judge these points.
 
 ## Identifiers and Top-Level Fields
 
@@ -218,7 +218,7 @@ Each entry in `handles` is an object:
 - **Give each branch its own port:** Lines that leave one port share a path at first, so their labels are hard to assign.
 - **Give a labeled line its own target port too:** Lines that end at one port share the last part of their path.
 - **Spread the ports:** Use `"right"` for the main path, and `"top"` and `"bottom"` for the other branches of an `LR` card.
-- **Avoid a shared path:** The visual check rejects lines from different ports that run on top of each other, and a line that runs through the label of another.
+- **Avoid a shared path:** The visual check rejects lines from different ports that run on top of each other. It also rejects a line that runs through the label of another.
 
 ### Replies and Return Paths
 

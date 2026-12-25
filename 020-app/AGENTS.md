@@ -13,7 +13,7 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `020-app/`.
 - **One owner per rule:**
   - Slide moves and reveals: [slideNavigation.ts](slideNavigation.ts)
   - Page addresses and history: [viewerLocation.ts](viewerLocation.ts)
-  - Zoom limits and canvas margins: [viewport.ts](viewport.ts)
+  - Zoom limits, zoom step, and canvas margins: [viewport.ts](viewport.ts)
   - Space for port labels and outside notes: [cardMetrics.mjs](cardMetrics.mjs)
 - **Same contract:** Change [types.ts](types.ts) and [../030-diagrams/010-schema.json](../030-diagrams/010-schema.json) together.
 - **Credit:** Read the credit from `__DMD_ABOUT__`, which [../vite.config.ts](../vite.config.ts) fills. Never type it into a component.

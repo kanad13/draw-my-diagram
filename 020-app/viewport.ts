@@ -2,7 +2,7 @@
  * Shared zoom limits and canvas margins for every camera move.
  *
  * Architectural Purpose:
- *   Gives the slider, the presets, the slides, and Overview one set of limits, so
+ *   Gives the slider, the presets, the zoom box, the slides, and Overview one set of limits, so
  *   no control clamps a zoom level that another control can reach.
  *
  * Approach & Invariants:
@@ -11,10 +11,15 @@
  */
 export const MIN_ZOOM = 0.05;
 export const MAX_ZOOM = 2.5;
+/** Equal visible change per press at every zoom level. */
+export const ZOOM_STEP = 1.2;
 /** Keeps a slide with one small card from filling the canvas. */
 export const SLIDE_MAX_ZOOM = 1.75;
-/** Below this canvas width the two bottom bars stack instead of sitting side by side. */
-export const NARROW_CANVAS_PX = 800;
+/**
+ * Below this canvas width the two bottom bars stack instead of sitting side by side.
+ * `SlideControls.tsx` repeats the number in a CSS class, which cannot read a constant.
+ */
+export const NARROW_CANVAS_PX = 940;
 
 const MINIMAP_CLEARANCE = { right: 232, bottom: 184 };
 

@@ -22,7 +22,7 @@ Read [AGENTS.md](AGENTS.md) and [types.ts](types.ts) before you change a compone
 - [flowGraph.ts](flowGraph.ts): Turns a diagram into React Flow nodes and edges.
 - [slideNavigation.ts](slideNavigation.ts): Rules for slides and reveal steps.
 - [viewerLocation.ts](viewerLocation.ts): Page addresses and browser history.
-- [viewport.ts](viewport.ts): Zoom limits, and margins that keep cards clear of the bars.
+- [viewport.ts](viewport.ts): Zoom limits, zoom step, and margins that keep cards clear of the bars.
 - [cardMetrics.mjs](cardMetrics.mjs): Card measurements shared with the layout script.
 - [interactionContext.tsx](interactionContext.tsx): Shared actions, and the text of the detail drawer.
 - [tones.ts](tones.ts): Light and dark colors of the six tones.
@@ -62,7 +62,8 @@ A diagram file passes through four stages:
 
 1. Write the component in [`030-controls/`](030-controls/README.md) or [`040-misc/`](040-misc/README.md), and place it in [App.tsx](App.tsx).
 2. Add a scenario to [../090-tests/050-navigation-verify.mjs](../090-tests/050-navigation-verify.mjs).
-3. Describe it in [../010-docs/030-user-guide.md](../010-docs/030-user-guide.md).
+3. Describe it in [../010-docs/030-user-guide.md](../010-docs/030-user-guide.md). Add a new key to [ShortcutsPanel.tsx](040-misc/ShortcutsPanel.tsx) too.
+4. Run `npm run build && npm run capture:docs`, and look at each changed picture.
 
 ## Navigation
 

@@ -8,9 +8,9 @@
  * Approach & Invariants:
  *   Hides cards that a later reveal step shows. Fades other elements to `0.06` in
  *   Slide View and to `0.35` when a reader points at a card in Overview. Every
- *   camera move goes through `moveCamera`, so a newer move always replaces an older
- *   one. `Escape` closes one layer at a time: slide list, popup,
- *   `DetailDrawer`, `DevTools`, then Slide View.
+ *   camera move that waits for a new layout goes through `scheduleCamera`, so a newer
+ *   move always replaces an older one. `Escape` closes one layer at a time: zoom box,
+ *   slide list, popup, `DetailDrawer`, `DevTools`, then Slide View.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FocusEvent as ReactFocusEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
@@ -21,17 +21,19 @@ import {
   Panel,
   ReactFlow,
   ReactFlowProvider,
+  getViewportForBounds,
   useEdgesState,
   useNodesState,
   useReactFlow,
 } from '@xyflow/react';
+import type { Rect } from '@xyflow/react';
 import type { DetailPayload } from './types';
 import { REGISTERED_DIAGRAMS, getDiagramTitle } from './diagramRegistry';
 import { nodeTypes } from './010-nodes';
 import type { AppNode } from './010-nodes/BaseCardNode';
 import { edgeTypes } from './020-edges';
 import type { AppEdge } from './020-edges/EdgeWithButton';
-import { NodeSearch, SlideControls, ZoomSelect, ZoomSlider } from './030-controls';
+import { MarqueeZoom, NodeSearch, SlideControls, ZoomSelect, ZoomSlider } from './030-controls';
 import { usePointerBlur } from './030-controls/usePointerBlur';
 import { DevTools } from './040-misc/DevTools';
 import { AboutPanel } from './040-misc/AboutPanel';
@@ -47,7 +49,7 @@ import type { ViewMode, ViewerLocation } from './viewerLocation';
 import { useMediaQuery } from './useMediaQuery';
 import { useTheme } from './theme';
 import type { ThemePreference } from './theme';
-import { MAX_ZOOM, MIN_ZOOM, SLIDE_MAX_ZOOM, getFitPadding } from './viewport';
+import { MAX_ZOOM, MIN_ZOOM, SLIDE_MAX_ZOOM, ZOOM_STEP, getFitPadding } from './viewport';
 
 const SLIDE_DIMMED_OPACITY = 0.06; // Hints at the rest of the diagram without drawing the eye.
 const HOVER_DIMMED_OPACITY = 0.35; // Keeps softened text readable.
@@ -85,6 +87,12 @@ const ARIA_LABEL_CONFIG = {
 const SLIDE_MOVE_MS = 350;
 const OVERVIEW_MOVE_MS = 300;
 const SEARCH_MOVE_MS = 250;
+const AREA_MOVE_MS = 250;
+const ZOOM_STEP_MS = 150; // Finishes before a quick second press.
+
+const AREA_KEYS = new Set(['z', 'Z']); // Caps Lock sends the capital letter.
+// `+` needs Shift on many keyboards, so its key also works without Shift.
+const ZOOM_KEYS: Record<string, 1 | -1> = { '+': 1, '=': 1, '-': -1 };
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
@@ -141,6 +149,7 @@ function DiagramWorkspace({
   const [showDevTools, setShowDevTools] = useState(false);
   // The info and shortcuts popups share one corner, so only one can be open.
   const [openPopup, setOpenPopup] = useState<'shortcuts' | 'about' | null>(null);
+  const [isAreaArmed, setIsAreaArmed] = useState(false);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DetailPayload | null>(null);
   const slides = useMemo(() => activeDoc.slides ?? [], [activeDoc]);
@@ -157,39 +166,62 @@ function DiagramWorkspace({
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const cancelCameraRef = useRef<() => void>(() => {});
-  const { fitView, getNodesBounds, getViewport, setViewport } = useReactFlow();
+  const { fitView, getNodesBounds, getViewport, getZoom, setViewport, zoomTo } = useReactFlow();
   const switcherBlur = usePointerBlur();
+
+  const scheduleCamera = useCallback((move: (size: { width: number; height: number }) => void, settle = false) => {
+    cancelCameraRef.current();
+    const run = () => {
+      const canvas = canvasRef.current;
+      if (canvas) move({ width: canvas.clientWidth, height: canvas.clientHeight });
+    };
+    // Two frames let React Flow measure new cards and a canvas that the drawer narrowed.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(run);
+    });
+    // A newly opened diagram can need longer on a slow machine, so frame it once more.
+    const timer = settle ? window.setTimeout(run, 120) : 0;
+    cancelCameraRef.current = () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   const moveCamera = useCallback(
     (
       view: 'overview' | 'slide',
       targetIds: string[],
       { maxZoom, duration, settle = false }: { maxZoom?: number; duration: number; settle?: boolean }
-    ) => {
-      cancelCameraRef.current();
-      const move = () => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const size = { width: canvas.clientWidth, height: canvas.clientHeight };
+    ) =>
+      scheduleCamera((size) => {
         void fitView({
           nodes: targetIds.map((id) => ({ id })),
           padding: getFitPadding(view, getNodesBounds(targetIds), size, showMiniMap),
           maxZoom,
           duration: isMotionOn ? duration : 0,
         });
-      };
-      // Two frames let React Flow measure new cards and a canvas that the drawer narrowed.
-      let frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(move);
-      });
-      // A newly opened diagram can need longer on a slow machine, so frame it once more.
-      const timer = settle ? window.setTimeout(move, 120) : 0;
-      cancelCameraRef.current = () => {
-        cancelAnimationFrame(frame);
-        window.clearTimeout(timer);
-      };
+      }, settle),
+    [scheduleCamera, fitView, getNodesBounds, isMotionOn, showMiniMap]
+  );
+
+  // Margins for the bars would make a large box zoom out, so the box fills the canvas.
+  const frameArea = useCallback(
+    (area: Rect) =>
+      scheduleCamera(({ width, height }) => {
+        void setViewport(getViewportForBounds(area, width, height, MIN_ZOOM, MAX_ZOOM, 0), {
+          duration: isMotionOn ? AREA_MOVE_MS : 0,
+        });
+      }),
+    [scheduleCamera, setViewport, isMotionOn]
+  );
+
+  const zoomStep = useCallback(
+    (direction: 1 | -1) => {
+      cancelCameraRef.current();
+      const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, getZoom() * ZOOM_STEP ** direction));
+      void zoomTo(zoom, { duration: isMotionOn ? ZOOM_STEP_MS : 0 });
     },
-    [fitView, getNodesBounds, isMotionOn, showMiniMap]
+    [getZoom, zoomTo, isMotionOn]
   );
 
   const frameSlide = useCallback(
@@ -214,6 +246,7 @@ function DiagramWorkspace({
     setEdges(initial.edges);
     setDetail(null);
     setHoveredNodeId(null);
+    setIsAreaArmed(false);
     frameRequestRef.current();
     // Following a link removes the button that had focus, so continue from the canvas.
     if (document.activeElement === document.body) canvasRef.current?.focus();
@@ -309,6 +342,12 @@ function DiagramWorkspace({
     setViewMode('overview');
     frameOverview(OVERVIEW_MOVE_MS);
   }, [frameOverview]);
+
+  // Fits again instead of restoring a stored camera, which a resized window would make wrong.
+  const resetView = useCallback(() => {
+    if (viewMode === 'slides') frameSlide(position.slide, SLIDE_MOVE_MS);
+    else frameOverview(OVERVIEW_MOVE_MS);
+  }, [viewMode, position.slide, frameSlide, frameOverview]);
 
   const goToSlide = useCallback((slide: number) => goToPosition({ slide, step: 0 }), [goToPosition]);
 
@@ -425,6 +464,13 @@ function DiagramWorkspace({
       if (event.key === '/') run(focusSearch);
       else if (event.key === '?') run(() => setOpenPopup((prev) => (prev === 'shortcuts' ? null : 'shortcuts')));
       else if (event.key === '0') run(showOverview);
+      // A dropdown jumps to an option when the reader types its first letter.
+      else if (AREA_KEYS.has(event.key) || event.key in ZOOM_KEYS) {
+        // A held key would switch the mode on and off, and restart each glide before it moves.
+        if (event.repeat || active?.matches('select')) return;
+        if (AREA_KEYS.has(event.key)) run(() => setIsAreaArmed((prev) => !prev));
+        else run(() => zoomStep(ZOOM_KEYS[event.key]));
+      }
       else if (!hasSlides || ownsArrowKeys(active)) return;
       else if (event.key === 'ArrowRight') run(() => moveBy(1));
       else if (event.key === 'ArrowLeft') run(() => moveBy(-1));
@@ -434,18 +480,19 @@ function DiagramWorkspace({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [openPopup, detail, showDevTools, hasSlides, viewMode, slides.length, goToSlide, moveBy, showOverview]);
+  }, [openPopup, detail, showDevTools, hasSlides, viewMode, slides.length, goToSlide, moveBy, showOverview, zoomStep]);
 
   const contextValue = useMemo(
     () => ({
       animationsEnabled: isMotionOn,
       onSelectDetail: setDetail,
       onSelectEdge: selectEdge,
+      onZoomStep: zoomStep,
       onShowOverview: showOverview,
       onFocusNode: handleFocusNode,
       onOpenDiagram: (id: string) => onOpenDiagram(id, true),
     }),
-    [isMotionOn, selectEdge, showOverview, handleFocusNode, onOpenDiagram]
+    [isMotionOn, selectEdge, zoomStep, showOverview, handleFocusNode, onOpenDiagram]
   );
 
   const activeSlide = viewMode === 'slides' ? slides[position.slide] : undefined;
@@ -542,6 +589,7 @@ function DiagramWorkspace({
             tabIndex={-1}
             onFocus={handleCanvasFocus}
             onKeyDown={handleCanvasKeyDown}
+            data-dmd-area-armed={isAreaArmed}
             className="@container relative h-full min-w-0 flex-1 outline-none"
           >
             <ReactFlow
@@ -608,11 +656,20 @@ function DiagramWorkspace({
 
                 <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white/95 px-2 py-1.5 shadow-xs dark:border-slate-700 dark:bg-slate-900/95">
                   {/* On a narrow canvas the slider would run under the slide bar; ZoomSelect still covers zooming. */}
-                  <div className="hidden items-center gap-2 @min-[1180px]:flex">
+                  <div className="hidden items-center gap-2 @min-[1270px]:flex">
                     <ZoomSlider />
                     {BAR_DIVIDER}
                   </div>
                   <ZoomSelect />
+                  <button
+                    type="button"
+                    aria-label="Zoom to an area"
+                    aria-pressed={isAreaArmed}
+                    onClick={() => setIsAreaArmed((prev) => !prev)}
+                    className={`${BAR_BUTTON} ${isAreaArmed ? PRESSED_BUTTON : QUIET_BUTTON}`}
+                  >
+                    Area
+                  </button>
                   {BAR_DIVIDER}
                   <button
                     type="button"
@@ -657,6 +714,13 @@ function DiagramWorkspace({
                 />
               ) : null}
             </ReactFlow>
+            <MarqueeZoom
+              canvasRef={canvasRef}
+              isArmed={isAreaArmed}
+              onDisarm={() => setIsAreaArmed(false)}
+              onFrameArea={frameArea}
+              onReset={resetView}
+            />
             {showDevTools ? <DevTools key={activeDoc.id} onClose={() => setShowDevTools(false)} /> : null}
           </div>
           <DetailDrawer payload={detail} onClose={() => setDetail(null)} />

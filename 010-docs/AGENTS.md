@@ -8,7 +8,7 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `010-docs/`.
 
 ## Local Rules
 
-- **User documents:** Keep [030-user-guide.md](030-user-guide.md), [040-tool-comparison.md](040-tool-comparison.md), and the root [README.md](../README.md) free of decision IDs (`ADR-*`) and internal names. Write "card", "line", "port", and "detail drawer". Use the exact label of each button.
+- **User documents:** Keep [030-user-guide.md](030-user-guide.md), [040-tool-comparison.md](040-tool-comparison.md), and the root [README.md](../README.md) free of decision IDs (`ADR-*`) and internal names. Write "card", "line", "port", and "detail drawer". Use the exact label of each button, in bold. `npm run check:navigation` compares the bold names and the shortcut table in sections 4 to 6 of the guide with the viewer.
 - **Bullets in user documents:** Use two levels: a bold line that names the topic, and plain child bullets with one thought each. A list of links stays flat.
 - **[010-plan.md](010-plan.md):** Record only `Goal`, `Acceptance`, `Next action`, and `Blockers`. `Acceptance` lists observable checks. `Next action` runs with zero prior context.
 - **[020-decisions.md](020-decisions.md):** Keep fixed facts under `Project Context` and active rules in architectural decision records, numbered `ADR-010`, `ADR-020`, and so on.

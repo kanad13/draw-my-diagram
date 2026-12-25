@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Stores local, offline PNG screenshots embedded in the root README and user guide.
+Stores the PNG screenshots in the root README and the user guide, and a record of the sources that they show.
 
 ## Start Here
 
-Run `npm run build && npm run capture:docs` after the viewer or a bundled sample changes. The script needs every bundled sample, so skip it after you delete one.
+Run `npm run build && npm run capture:docs` after the viewer or a bundled sample changes. The script needs every bundled sample, so skip it after you delete one. `npm run check:docs` fails while the pictures are older than the viewer.
 
 ## Contents
 
@@ -22,6 +22,8 @@ Run `npm run build && npm run capture:docs` after the viewer or a bundled sample
 - [090-linked-diagram.png](090-linked-diagram.png): Ticket Management opened from the Guided Tour, with the `Back to` button.
 - [100-info-popup.png](100-info-popup.png): Info popup with the creator, website, source, version, and license button.
 - [110-building-blocks.png](110-building-blocks.png): Overview of the Building Block Samples diagram.
+- [120-zoom-to-area.png](120-zoom-to-area.png): Multi-Cloud overview while a reader draws a zoom box around the AWS cards.
+- [130-captured-from.json](130-captured-from.json): Fingerprint of each viewer source and sample at the last capture. The capture script writes it.
 
 ## Navigation
 

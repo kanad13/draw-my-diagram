@@ -73,7 +73,8 @@ Say what you want in your own words. You never need to name a feature or a file 
   - It runs every check and looks at a picture of each view.
 - **Keep facts correct:**
   - The agent marks details that you did not give as "to confirm".
-  - DrawMyDiagram uploads nothing. An AI agent that runs in the cloud still sends its provider what you tell it, so check that provider's terms before you describe a confidential system.
+  - DrawMyDiagram uploads nothing. An AI agent that runs in the cloud still sends its provider what you tell it.
+  - Check that provider's terms before you describe a confidential system.
 
 ## 4. Present Walkthroughs with Slide View
 
@@ -89,6 +90,9 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
   - **Next** reveals the next cards and lines, and **Prev** hides them again.
   - The camera stays still until the slide changes.
   - The small map shows every card at all times.
+- **Zoom in on a detail:**
+  - [Drag a box](#5-explore-and-inspect-diagrams) with the right mouse button. The slide stays open.
+  - Double-click the right mouse button to frame the slide again. The next slide or step also frames it.
 
 ![Incident timeline at step 2 of 3, with the third card still hidden](010-assets/080-reveal-steps.png)
 
@@ -109,10 +113,24 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
 
 - **Move around the canvas:**
   - Drag the empty canvas to move it.
-  - Scroll or pinch to zoom.
-  - Use the zoom slider or the percentage list in the bottom-left bar. The slider hides when the canvas is narrow.
   - Press `0` or choose **Fit View** to see the whole diagram. Both leave Slide View.
   - Select **Map** to show or hide the small map. Drag inside it to move around. It starts hidden in narrow windows.
+- **Zoom in and out:**
+  - Scroll or pinch to zoom. On a touchscreen, pinch on the empty canvas.
+  - Press `+` or `-` to zoom on the center of the canvas.
+  - Double-click the empty canvas to zoom in on that spot.
+  - Use the zoom slider or the percentage list in the bottom-left bar. The slider hides when the canvas is narrow.
+- **Zoom to an area:**
+  - Hold the right mouse button and drag a box. The part inside the box fills the canvas when you release the button.
+  - On a trackpad or touchscreen, press `Z` or select **Area** first. Then drag the box as usual.
+  - Press `Escape` to cancel a box.
+  - The viewer zooms to 250% at most, so a very small box does not fill the canvas.
+- **Return from a zoom:**
+  - Double-click the right mouse button on the canvas. In Slide View, the camera frames the slide again. In Overview, it shows the whole diagram.
+  - A right-click on the canvas does not open the browser menu. On a Mac, `Ctrl`+click still opens it.
+
+![Drawing a box around part of the Multi-Cloud diagram to zoom into it](010-assets/120-zoom-to-area.png)
+
 - **Find a card:**
   - Press `/` and type a title, tag, subtitle, or ID.
   - Press `ArrowDown` to choose a match and `Enter` to open it. The camera centers the card.
@@ -154,11 +172,13 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
 | :--- | :--- |
 | `/` or `Cmd/Ctrl+K` | Search for a card |
 | `0` | Show the whole diagram |
+| `+` / `-` | Zoom in or out |
+| `Z` | Draw a box to zoom into |
 | `ArrowRight` / `ArrowLeft` | Next or previous step or slide |
 | `Home` / `End` | First or last slide |
 | `Enter` | Open the details of the focused card or line |
 | `?` | Show the shortcut list |
-| `Escape` | Close the top layer, in this order: slide list, popup, detail drawer, DevTools, Slide View |
+| `Escape` | Close the top layer, in this order: zoom box, slide list, popup, detail drawer, DevTools, Slide View |
 
 - **Find the creator, source, and licenses:**
   - Select **i** in the bottom-left bar.
@@ -170,7 +190,7 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
 
 You can drag any card in the browser. The file on disk does not change, so save a new position like this:
 
-1. Drag the cards that you want to move.
+1. Drag the cards that you want to move. To move several at once, hold `Shift` and drag a box around them, then drag the box.
 2. Select **DevTools** in the top bar, then **Copy Positions**. It copies only the cards that you moved.
 3. If the browser blocks the clipboard, copy the text from the box that appears.
 4. Paste the text to your agent and say: *"Apply these positions and verify."*
