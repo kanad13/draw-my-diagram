@@ -92,10 +92,10 @@ function findDefects(doc) {
   };
 
   for (const [id, card] of cardOf) {
-    for (const text of card.querySelectorAll('[data-dmd-no-truncate]')) {
-      if (text.scrollWidth > text.clientWidth + 1) found.push(`${text.dataset.dmdNoTruncate} is cut off on "${id}": "${text.textContent}"`);
+    for (const text of card.querySelectorAll('[data-pmd-no-truncate]')) {
+      if (text.scrollWidth > text.clientWidth + 1) found.push(`${text.dataset.pmdNoTruncate} is cut off on "${id}": "${text.textContent}"`);
     }
-    for (const body of card.querySelectorAll('[data-dmd-card-body]')) {
+    for (const body of card.querySelectorAll('[data-pmd-card-body]')) {
       for (const text of body.querySelectorAll('*')) {
         const clips = getComputedStyle(text).overflow !== 'visible' && !text.querySelector('.react-flow__handle');
         if (clips && (text.scrollWidth > text.clientWidth + 1 || text.scrollHeight > text.clientHeight + 1)) {
@@ -106,8 +106,8 @@ function findDefects(doc) {
       const wide = textBoxes(body).find((word) => word.rect.right > box(body).right + 1);
       if (wide) found.push(`"${wide.text}" runs past the right edge of "${id}"`);
     }
-    const words = [...card.querySelectorAll('[data-dmd-card-body]')].flatMap(textBoxes);
-    const pills = [...card.querySelectorAll('[data-dmd-port-label]')];
+    const words = [...card.querySelectorAll('[data-pmd-card-body]')].flatMap(textBoxes);
+    const pills = [...card.querySelectorAll('[data-pmd-port-label]')];
     pills.forEach((pill, index) => {
       const hidden = words.find((word) => overlap(box(pill), word.rect, 2 * zoom));
       if (hidden) found.push(`port label "${pill.textContent}" covers "${hidden.text}" on "${id}"`);
@@ -125,9 +125,9 @@ function findDefects(doc) {
 
   const ids = [...cardOf.keys()];
   for (const [index, id] of ids.entries()) {
-    const note = cardOf.get(id).querySelector('[data-dmd-appendix]');
-    const label = cardOf.get(id).querySelector('[data-dmd-group-label]');
-    const link = cardOf.get(id).querySelector('[data-dmd-diagram-link]');
+    const note = cardOf.get(id).querySelector('[data-pmd-appendix]');
+    const label = cardOf.get(id).querySelector('[data-pmd-group-label]');
+    const link = cardOf.get(id).querySelector('[data-pmd-diagram-link]');
     if (note && link && overlap(box(note), box(link))) found.push(`the note on "${id}" and its Open button overlap`);
     for (const [otherIndex, other] of ids.entries()) {
       if (other === id) continue;
@@ -136,7 +136,7 @@ function findDefects(doc) {
         found.push(`"${id}" overlaps "${other}"; move one farther away if it is pinned, then run npm run layout`);
       }
       if (note && !isInside(id, other) && overlap(box(note), box(cardOf.get(other)))) found.push(`the note on "${id}" covers "${other}"`);
-      const otherLabel = cardOf.get(other).querySelector('[data-dmd-group-label]');
+      const otherLabel = cardOf.get(other).querySelector('[data-pmd-group-label]');
       if (note && otherLabel && overlap(box(note), box(otherLabel))) found.push(`the note on "${id}" covers the label of "${other}"`);
       if (label && isInside(other, id) && overlap(box(label), box(cardOf.get(other)))) found.push(`"${other}" covers the label of its group "${id}"`);
     }
@@ -162,10 +162,10 @@ function findDefects(doc) {
   });
 
   const labels = [
-    ...document.querySelectorAll('.react-flow__edge-textwrapper, [data-dmd-edge-label], [data-dmd-edge-button], [data-dmd-edge-data]'),
+    ...document.querySelectorAll('.react-flow__edge-textwrapper, [data-pmd-edge-label], [data-pmd-edge-button], [data-pmd-edge-data]'),
   ].filter((label) => Number(getComputedStyle(label.closest('[style*="opacity"]') ?? label).opacity) > 0.9);
   for (const [id, card] of cardOf) {
-    const note = card.querySelector('[data-dmd-appendix]');
+    const note = card.querySelector('[data-pmd-appendix]');
     const area = note && box(note);
     const hit = area && lines.find(({ path }) => path.some((p) => p.x > area.left && p.x < area.right && p.y > area.top && p.y < area.bottom));
     if (hit) found.push(`line "${hit.spec.id}" runs behind the note on "${id}"; move the note or the port to another side`);
@@ -174,7 +174,7 @@ function findDefects(doc) {
     const twin = labels.slice(index + 1).find((next) => overlap(box(label), box(next), 2 * zoom));
     if (twin) found.push(`line labels "${label.textContent}" and "${twin.textContent}" overlap`);
     const own = label.closest('.react-flow__edge')?.dataset.id
-      ?? label.dataset.dmdEdgeLabel ?? label.dataset.dmdEdgeButton ?? label.dataset.dmdEdgeData;
+      ?? label.dataset.pmdEdgeLabel ?? label.dataset.pmdEdgeButton ?? label.dataset.pmdEdgeData;
     // A line that touches the border of a label looks as if it owns the label.
     const area = box(label);
     const near = 3 * zoom;
@@ -183,7 +183,7 @@ function findDefects(doc) {
       if (crosses) found.push(`line "${spec.id}" runs through the label "${label.textContent}" of "${own}"; give one of them its own port`);
     }
     for (const [id, card] of cardOf) {
-      const body = card.querySelector('[data-dmd-card-body]');
+      const body = card.querySelector('[data-pmd-card-body]');
       const hidden = body && textBoxes(body).find((word) => overlap(box(label), word.rect, 2 * zoom));
       if (hidden) found.push(`line label "${label.textContent}" covers "${hidden.text}" on "${id}"`);
     }
@@ -200,16 +200,16 @@ async function findMissing(page, doc) {
     '.react-flow__node': doc.nodes.length,
     '.react-flow__edge': doc.edges.length,
     '.react-flow__edge-path[marker-end]': doc.edges.length,
-    '[data-dmd-animated-dot]': edgesOf('animatedSvg').length,
-    '[data-dmd-edge-button]': edgesOf('edgeWithButton').length,
-    '[data-dmd-edge-data]': edgesOf('edgeWithNodeData').length,
-    '[data-dmd-button-handle]': handles.filter((handle) => handle.kind === 'button').length,
-    '[data-dmd-port-label]': handles.filter((handle) => handle.kind === 'labeled' || handle.kind === 'button').length,
-    '[data-dmd-appendix]': has('appendix').length,
-    '[data-dmd-group-label]': doc.nodes.filter((node) => node.kind === 'labeledGroup').length,
+    '[data-pmd-animated-dot]': edgesOf('animatedSvg').length,
+    '[data-pmd-edge-button]': edgesOf('edgeWithButton').length,
+    '[data-pmd-edge-data]': edgesOf('edgeWithNodeData').length,
+    '[data-pmd-button-handle]': handles.filter((handle) => handle.kind === 'button').length,
+    '[data-pmd-port-label]': handles.filter((handle) => handle.kind === 'labeled' || handle.kind === 'button').length,
+    '[data-pmd-appendix]': has('appendix').length,
+    '[data-pmd-group-label]': doc.nodes.filter((node) => node.kind === 'labeledGroup').length,
     // A planned item has no running state, so only its drawer shows a status.
     '.react-flow__node [role="img"][aria-label^="Status:"]': has('status').filter((node) => node.kind !== 'placeholder').length,
-    '.react-flow__node [data-dmd-diagram-link]': has('opensDiagram').length,
+    '.react-flow__node [data-pmd-diagram-link]': has('opensDiagram').length,
   };
   const problems = [];
   for (const [selector, count] of Object.entries(expected)) {
@@ -253,15 +253,15 @@ async function findSlideProblems(page, doc, slideIndex, step) {
   return page.evaluate(
     ({ shown, upcoming, dots, title, caption, minZoom, coversAll }) => {
       const problems = [];
-      const moving = document.querySelectorAll('[data-dmd-animated-dot]').length;
+      const moving = document.querySelectorAll('[data-pmd-animated-dot]').length;
       if (moving !== dots) problems.push(`draws ${moving} moving dots instead of ${dots}`);
-      const banner = document.querySelector('[data-dmd-slide-title-banner]');
+      const banner = document.querySelector('[data-pmd-slide-title-banner]');
       if (!banner?.textContent.includes(title)) problems.push('does not show its title');
       if (caption && !banner?.textContent.includes(caption)) problems.push(`does not show the caption "${caption}"`);
       const canvas = document.querySelector('.react-flow').getBoundingClientRect();
       const covers = [
         ['title', banner],
-        ['slide bar', document.querySelector('[data-dmd-slide-controls]')],
+        ['slide bar', document.querySelector('[data-pmd-slide-controls]')],
         ['view bar', document.querySelector('.react-flow__panel.bottom.left')],
         ['minimap', document.querySelector('.react-flow__minimap')],
       ].filter(([, element]) => element);
@@ -271,7 +271,7 @@ async function findSlideProblems(page, doc, slideIndex, step) {
         const style = getComputedStyle(card);
         if (shown.includes(id)) {
           if (style.visibility !== 'visible' || Number(style.opacity) !== 1 || card.inert) problems.push(`does not show "${id}" clearly`);
-          parts.push(card, ...card.querySelectorAll('[data-dmd-appendix]'));
+          parts.push(card, ...card.querySelectorAll('[data-pmd-appendix]'));
         } else {
           const wanted = upcoming.includes(id) ? '0' : '0.06';
           if (style.opacity !== wanted) problems.push(`draws "${id}" with opacity ${style.opacity} instead of ${wanted}`);
@@ -291,7 +291,7 @@ async function findSlideProblems(page, doc, slideIndex, step) {
           }
         }
       }
-      for (const control of document.querySelectorAll('[data-dmd-edge-button]')) {
+      for (const control of document.querySelectorAll('[data-pmd-edge-button]')) {
         if (Number(getComputedStyle(control.parentElement).opacity) < 0.9 && control.tabIndex !== -1) {
           problems.push(`lets the hidden button "${control.textContent}" take focus`);
         }

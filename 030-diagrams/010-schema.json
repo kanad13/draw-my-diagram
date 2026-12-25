@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "draw-my-diagram/010-schema.json",
-  "title": "DrawMyDiagram Document Schema",
-  "$comment": "Created by Kunal Pathak (https://www.kunal-pathak.com). Source: https://github.com/kanad13/draw-my-diagram. License: MIT.",
+  "$id": "present-my-diagrams/010-schema.json",
+  "title": "PresentMyDiagrams Document Schema",
+  "$comment": "Created by Kunal Pathak (https://www.kunal-pathak.com). Website: https://presentmydiagrams.com. Source: https://github.com/kanad13/present-my-diagrams. License: MIT.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "title", "direction", "nodes", "edges"],
@@ -14,10 +14,10 @@
     "madeWith": {
       "description": "Credit for the tool, not for the diagram's author. `npm run layout` writes it.",
       "const": {
-        "tool": "DrawMyDiagram",
+        "tool": "PresentMyDiagrams",
         "creator": "Kunal Pathak",
-        "website": "https://www.kunal-pathak.com",
-        "repository": "https://github.com/kanad13/draw-my-diagram"
+        "website": "https://presentmydiagrams.com",
+        "repository": "https://github.com/kanad13/present-my-diagrams"
       }
     },
     "title": {

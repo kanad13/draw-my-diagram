@@ -202,7 +202,7 @@ describe('offline layout', () => {
   });
 
   it('writes the new layout to the named file only', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dmd-layout-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pmd-layout-'));
     try {
       for (const name of ['040-scripts', 'package.json', '020-app/cardMetrics.mjs']) fs.cpSync(path.join(ROOT, name), path.join(root, name), { recursive: true });
       fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(root, 'node_modules'), 'junction');
@@ -397,7 +397,7 @@ describe('page addresses', () => {
 
 describe('shared helpers', () => {
   let dir;
-  before(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dmd-unit-')); });
+  before(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pmd-unit-')); });
   after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
   it('lists downloaded browsers from newest to oldest and skips other files', () => {

@@ -16,10 +16,10 @@ const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.ur
 
 /** Credit stamped into diagram JSON files. */
 export const MADE_WITH = Object.freeze({
-  tool: 'DrawMyDiagram',
+  tool: 'PresentMyDiagrams',
   creator: pkg.author.name,
-  website: pkg.author.url,
-  repository: pkg.homepage,
+  website: pkg.homepage,
+  repository: pkg.repository.url.replace(/^git\+/, '').replace(/\.git$/, ''),
 });
 
 /** Tool version and license shown beside the credit in the viewer. */

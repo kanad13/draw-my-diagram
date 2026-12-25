@@ -31,8 +31,8 @@ export const TONE_STYLES: Record<Tone, ToneStyle> = {
     groupBorder: 'border-slate-300 dark:border-slate-600/80',
     badgeBg: 'bg-slate-100 dark:bg-slate-700/70',
     badgeText: 'text-slate-700 dark:text-slate-200',
-    stroke: 'var(--dmd-tone-neutral-stroke)',
-    dot: 'var(--dmd-tone-neutral-dot)',
+    stroke: 'var(--pmd-tone-neutral-stroke)',
+    dot: 'var(--pmd-tone-neutral-dot)',
   },
   blue: {
     border: 'border-blue-300 dark:border-blue-400/60',
@@ -43,8 +43,8 @@ export const TONE_STYLES: Record<Tone, ToneStyle> = {
     groupBorder: 'border-blue-300 dark:border-blue-400/50',
     badgeBg: 'bg-blue-100 dark:bg-blue-500/20',
     badgeText: 'text-blue-800 dark:text-blue-200',
-    stroke: 'var(--dmd-tone-blue-stroke)',
-    dot: 'var(--dmd-tone-blue-dot)',
+    stroke: 'var(--pmd-tone-blue-stroke)',
+    dot: 'var(--pmd-tone-blue-dot)',
   },
   emerald: {
     border: 'border-emerald-300 dark:border-emerald-400/60',
@@ -55,8 +55,8 @@ export const TONE_STYLES: Record<Tone, ToneStyle> = {
     groupBorder: 'border-emerald-300 dark:border-emerald-400/50',
     badgeBg: 'bg-emerald-100 dark:bg-emerald-500/20',
     badgeText: 'text-emerald-800 dark:text-emerald-200',
-    stroke: 'var(--dmd-tone-emerald-stroke)',
-    dot: 'var(--dmd-tone-emerald-dot)',
+    stroke: 'var(--pmd-tone-emerald-stroke)',
+    dot: 'var(--pmd-tone-emerald-dot)',
   },
   amber: {
     border: 'border-amber-300 dark:border-amber-400/60',
@@ -67,8 +67,8 @@ export const TONE_STYLES: Record<Tone, ToneStyle> = {
     groupBorder: 'border-amber-300 dark:border-amber-400/50',
     badgeBg: 'bg-amber-100 dark:bg-amber-500/20',
     badgeText: 'text-amber-800 dark:text-amber-200',
-    stroke: 'var(--dmd-tone-amber-stroke)',
-    dot: 'var(--dmd-tone-amber-dot)',
+    stroke: 'var(--pmd-tone-amber-stroke)',
+    dot: 'var(--pmd-tone-amber-dot)',
   },
   rose: {
     border: 'border-rose-300 dark:border-rose-400/60',
@@ -79,8 +79,8 @@ export const TONE_STYLES: Record<Tone, ToneStyle> = {
     groupBorder: 'border-rose-300 dark:border-rose-400/50',
     badgeBg: 'bg-rose-100 dark:bg-rose-500/20',
     badgeText: 'text-rose-800 dark:text-rose-200',
-    stroke: 'var(--dmd-tone-rose-stroke)',
-    dot: 'var(--dmd-tone-rose-dot)',
+    stroke: 'var(--pmd-tone-rose-stroke)',
+    dot: 'var(--pmd-tone-rose-dot)',
   },
   violet: {
     border: 'border-violet-300 dark:border-violet-400/60',
@@ -91,8 +91,8 @@ export const TONE_STYLES: Record<Tone, ToneStyle> = {
     groupBorder: 'border-violet-300 dark:border-violet-400/50',
     badgeBg: 'bg-violet-100 dark:bg-violet-500/20',
     badgeText: 'text-violet-800 dark:text-violet-200',
-    stroke: 'var(--dmd-tone-violet-stroke)',
-    dot: 'var(--dmd-tone-violet-dot)',
+    stroke: 'var(--pmd-tone-violet-stroke)',
+    dot: 'var(--pmd-tone-violet-dot)',
   },
 };
 

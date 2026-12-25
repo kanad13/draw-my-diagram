@@ -61,7 +61,7 @@ function BaseHandle({
       type={type}
       position={SIDE_TO_POSITION[position]}
       style={{
-        backgroundColor: 'var(--dmd-handle-bg)',
+        backgroundColor: 'var(--pmd-handle-bg)',
         border: `2px solid ${toneStyle.stroke}`,
         ...style,
       }}
@@ -93,12 +93,12 @@ function LabeledHandle({
         position={SIDE_TO_POSITION[spec.position]}
         style={{
           backgroundColor: toneStyle.dot,
-          border: '2px solid var(--dmd-handle-bg)',
+          border: '2px solid var(--pmd-handle-bg)',
         }}
       />
       {spec.label ? (
         <span
-          data-dmd-port-label={spec.id}
+          data-pmd-port-label={spec.id}
           className={[
             'absolute whitespace-nowrap rounded border px-1 py-0.5 font-mono text-[9px] font-medium leading-none',
             toneStyle.border,
@@ -142,13 +142,13 @@ function ButtonHandle({
         position={SIDE_TO_POSITION[spec.position]}
         style={{
           backgroundColor: toneStyle.stroke,
-          border: '2px solid var(--dmd-handle-bg)',
+          border: '2px solid var(--pmd-handle-bg)',
         }}
       />
       <button
         type="button"
-        data-dmd-button-handle={spec.id}
-        data-dmd-port-label={spec.id}
+        data-pmd-button-handle={spec.id}
+        data-pmd-port-label={spec.id}
         aria-label={`${nodeTitle}: ${spec.label || spec.id}`}
         title="Show the details of this connection point"
         onClick={(e) => {

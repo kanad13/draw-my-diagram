@@ -37,8 +37,8 @@ export const SHOTS = [
     file: '030-interactive-drawer.png',
     address: '020-start-here-pizza-order/overview',
     prepare: async (page) => {
-      await page.locator('[data-dmd-edge-button="e-app-db"]').click();
-      await page.locator('[data-dmd-detail-drawer="true"]').waitFor();
+      await page.locator('[data-pmd-edge-button="e-app-db"]').click();
+      await page.locator('[data-pmd-detail-drawer="true"]').waitFor();
       await page.waitForTimeout(300);
       await fit(page);
     },
@@ -47,12 +47,12 @@ export const SHOTS = [
     file: '040-edit-layout-and-search.png',
     address: '040-multi-cloud-deployment/overview',
     prepare: async (page) => {
-      await page.locator('[data-dmd-devtools]').click();
+      await page.locator('[data-pmd-devtools]').click();
       await page.locator('aside[aria-label="Edit Layout panel"]').waitFor();
       await page.waitForTimeout(300);
       await fit(page);
       await page.locator('input[aria-label="Search cards"]').fill('AWS');
-      await page.locator('[data-dmd-search-result]').first().waitFor();
+      await page.locator('[data-pmd-search-result]').first().waitFor();
     },
   },
   { file: '050-slide-walkthrough.png', address: '050-incident-walkthrough/slide/2/step/3' },
@@ -66,8 +66,8 @@ export const SHOTS = [
     file: '090-linked-diagram.png',
     address: '020-start-here-pizza-order/slide/3',
     prepare: async (page) => {
-      await page.locator('[data-dmd-node="orders-db"] [data-dmd-diagram-link]').click();
-      await page.locator('[data-dmd-back="true"]').waitFor();
+      await page.locator('[data-pmd-node="orders-db"] [data-pmd-diagram-link]').click();
+      await page.locator('[data-pmd-back="true"]').waitFor();
     },
   },
   { file: '110-building-blocks.png', address: '090-smoke-fixture/overview' },
@@ -86,7 +86,7 @@ export const SHOTS = [
         Math.max(...boxes.map((b) => b.y + b.height)) + margin,
         { steps: 5 }
       );
-      await page.locator('[data-dmd-marquee]').waitFor();
+      await page.locator('[data-pmd-marquee]').waitFor();
     },
     // Moving the pointer away would stretch the box.
     keepPointer: true,
@@ -128,7 +128,7 @@ async function main() {
   const missing = listSampleIds().filter((id) => !available.includes(id));
   if (missing.length > 0) throw new Error(`The screenshots need the sample diagrams ${missing.join(', ')}.`);
 
-  const draftDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dmd-assets-'));
+  const draftDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pmd-assets-'));
   const browser = await launchChromium();
   try {
     for (const { file, address, colorScheme = 'light', prepare, keepPointer = false } of SHOTS) {

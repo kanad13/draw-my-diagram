@@ -1,10 +1,10 @@
-# DrawMyDiagram
+# PresentMyDiagrams
 
 **Use agents to visualize work by agents.**
 
 Architecture, processes, and workflows change fast in an agentic world. Open this free, MIT-licensed open-source repository, point your AI coding agent (Claude Code, Codex, or Cursor) at it, describe what you want in plain English, and get interactive diagrams and walkthrough presentations in one offline HTML file. Never draw a diagram by hand again: your agent keeps diagrams and presentations in sync automatically.
 
-**[Try the live interactive demo](https://kanad13.github.io/draw-my-diagram/)** (hosts the public sample diagrams; your own diagrams stay on your computer).
+**[Try the live interactive demo](https://presentmydiagrams.com/demo/)** (hosts the public sample diagrams; your own diagrams stay on your computer).
 
 ## Full Walkthrough
 
@@ -24,7 +24,7 @@ https://github.com/user-attachments/assets/c01e887e-21b1-4a77-a10c-949afae09752
 
 ## Why This Exists
 
-| What you use today | Where it breaks | What DrawMyDiagram does instead |
+| What you use today | Where it breaks | What PresentMyDiagrams does instead |
 | :--- | :--- | :--- |
 | Hand-drawn tools (`draw.io`, Lucidchart, PowerPoint) | You place every box by hand and redo the layout whenever code or processes change. | Your AI agent edits structured JSON, runs offline layout, and verifies zero overlaps. |
 | Static AI diagrams (chat images, plain Mermaid) | Dead pictures you cannot click, search, drill into, or present step by step. | Interactive canvas with detail drawers, search, box zoom, drill-down links, and live slides. |
@@ -109,7 +109,7 @@ https://github.com/user-attachments/assets/fb720f27-8a69-4366-adc4-1469e80aaec6
 
 ## Inside `dist/index.html`: Screen Map
 
-When you open the [live demo](https://kanad13.github.io/draw-my-diagram/) or double-click `dist/index.html`, four control zones appear:
+When you open the [live demo](https://presentmydiagrams.com/demo/) or double-click `dist/index.html`, four control zones appear:
 
 - **Top bar:**
   - **Diagrams** dropdown (top left): Switch between all bundled diagrams and decks inside the single HTML file.
@@ -143,7 +143,7 @@ You need [Node.js 22 or newer](https://nodejs.org), which includes `npm`. Clone 
 
 ## Boundaries (What This Is Not)
 
-- **Not a hosted collaborative editor:** The [GitHub Pages link](https://kanad13.github.io/draw-my-diagram/) serves a read-only demo of the public samples. Your own diagrams, layout, checks, and PDF export run 100% locally in one offline HTML file with no servers or multi-user editing.
+- **Not a hosted collaborative editor:** The [live demo](https://presentmydiagrams.com/demo/) serves a read-only demo of the public samples. Your own diagrams, layout, checks, and PDF export run 100% locally in one offline HTML file with no servers or multi-user editing.
 - **Not a freehand drawing tool:** No drawing pen, sticky notes, or cloud icon packs. Your AI agent writes closed-schema JSON and an offline layout engine places every card.
 - **Not PowerPoint:** Export runs through `npm run export:pdf -- <id>` on your machine. There are no in-browser export buttons and no `.pptx` export.
 
@@ -158,4 +158,4 @@ You need [Node.js 22 or newer](https://nodejs.org), which includes `npm`. Clone 
 
 ## Creator and License
 
-[Kunal Pathak](https://www.kunal-pathak.com) created DrawMyDiagram and publishes the source at [github.com/kanad13/draw-my-diagram](https://github.com/kanad13/draw-my-diagram). The code uses the [MIT license](LICENSE). Every package inside `dist/index.html` uses the MIT, ISC, or BSD-3-Clause license, and the file carries each license text. Select **`i`** in the bottom-left bar to view credits and licenses.
+[Kunal Pathak](https://www.kunal-pathak.com) created PresentMyDiagrams ([presentmydiagrams.com](https://presentmydiagrams.com)) and publishes the source at [github.com/kanad13/present-my-diagrams](https://github.com/kanad13/present-my-diagrams). The code uses the [MIT license](LICENSE). Every package inside `dist/index.html` uses the MIT, ISC, or BSD-3-Clause license, and the file carries each license text. Select **`i`** in the bottom-left bar to view credits and licenses.

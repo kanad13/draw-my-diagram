@@ -3,11 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DrawMyDiagram</title>
+    <title>PresentMyDiagrams</title>
     <!-- Sets the theme before the first paint, so a dark page never flashes white. Keep in step with 020-app/theme.ts. -->
     <script>
       try {
-        var pref = localStorage.getItem('dmd-theme');
+        var pref = localStorage.getItem('pmd-theme');
         if (pref !== 'light' && pref !== 'dark' && pref !== 'system') pref = 'system';
         var sysDark =
           window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;

@@ -1,4 +1,4 @@
-# DrawMyDiagram: Repository Instructions
+# PresentMyDiagrams: Repository Instructions
 
 ## Where Things Live
 

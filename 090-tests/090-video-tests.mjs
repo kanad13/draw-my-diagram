@@ -22,7 +22,7 @@ const block = (name) => `<!-- video:${name} -->\n\n<!-- /video:${name} -->\n`;
 
 /** Builds a workspace with two recorded clips that no document has published yet. */
 function workspace(t, { readme = block('ai-update') + block('present-and-reveal') } = {}) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dmd-video-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pmd-video-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const write = (file, text) => {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });

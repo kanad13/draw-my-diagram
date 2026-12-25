@@ -35,7 +35,7 @@ export function ShortcutsPanel({ onClose }: { onClose: () => void }) {
       tabIndex={-1}
       role="dialog"
       aria-label="Keyboard shortcuts"
-      data-dmd-shortcuts-popover="true"
+      data-pmd-shortcuts-popover="true"
       className="w-72 max-w-[85cqw] rounded-lg border border-slate-200 bg-white/95 p-3 text-xs shadow-lg backdrop-blur-xs focus:outline-none dark:border-slate-700 dark:bg-slate-900/95"
     >
       <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-1.5 dark:border-slate-800">

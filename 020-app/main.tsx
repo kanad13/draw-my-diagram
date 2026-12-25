@@ -1,5 +1,5 @@
 /**
- * Browser entry point mounting the DrawMyDiagram React application.
+ * Browser entry point mounting the PresentMyDiagrams React application.
  *
  * Imports `styles.css` before rendering `<App />` so Tailwind utility classes
  * and React Flow base styles apply on the initial frame.

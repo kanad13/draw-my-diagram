@@ -3,7 +3,7 @@
  *
  * Groups related services, cloud regions, or team tiers behind a soft dashed
  * border. Reserves its corner label height within the layout script's padding
- * and exposes `data-dmd-group-label="true"` for automated clearance checks.
+ * and exposes `data-pmd-group-label="true"` for automated clearance checks.
  */
 import type { NodeProps } from '@xyflow/react';
 import type { AppNode } from './BaseCardNode';
@@ -30,7 +30,7 @@ export function LabeledGroupNode({ data, selected }: NodeProps<AppNode>) {
 
   return (
     <div
-      data-dmd-node={data.id}
+      data-pmd-node={data.id}
       className={[
         'relative h-full w-full rounded-xl border-2 border-dashed',
         toneStyle.groupBg,
@@ -39,7 +39,7 @@ export function LabeledGroupNode({ data, selected }: NodeProps<AppNode>) {
       ].join(' ')}
     >
       <div
-        data-dmd-group-label="true"
+        data-pmd-group-label="true"
         className={[
           'absolute flex max-w-[90%] items-center gap-2 rounded-md border px-2.5 py-1 shadow-xs',
           toneStyle.border,
@@ -59,14 +59,14 @@ export function LabeledGroupNode({ data, selected }: NodeProps<AppNode>) {
           </span>
         ) : null}
         <span
-          data-dmd-no-truncate="group title"
+          data-pmd-no-truncate="group title"
           className={['truncate text-[12px] font-bold', toneStyle.headerText].join(' ')}
         >
           {data.title}
         </span>
         {data.subtitle ? (
           <span
-            data-dmd-no-truncate="group subtitle"
+            data-pmd-no-truncate="group subtitle"
             className="truncate text-[10px] text-slate-600 dark:text-slate-400"
           >
             {data.subtitle}

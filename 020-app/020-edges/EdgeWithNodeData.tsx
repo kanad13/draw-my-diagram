@@ -67,7 +67,7 @@ export function EdgeWithNodeData({
       />
       <EdgeLabelRenderer>
         <div
-          data-dmd-edge-data={id}
+          data-pmd-edge-data={id}
           style={{
             position: 'absolute',
             transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,

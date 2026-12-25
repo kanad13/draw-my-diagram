@@ -116,10 +116,10 @@ export function buildFlowGraph(doc: DiagramDocument): { nodes: AppNode[]; edges:
       ariaLabel: [spec.label, describeEdgeRoute(spec, doc.nodes)].filter(Boolean).join(': '),
       label: isStandard ? spec.label : undefined,
       labelStyle: isStandard
-        ? { fontSize: 10, fontFamily: 'ui-monospace, monospace', fill: 'var(--dmd-edge-label-text)' }
+        ? { fontSize: 10, fontFamily: 'ui-monospace, monospace', fill: 'var(--pmd-edge-label-text)' }
         : undefined,
       labelBgStyle: isStandard
-        ? { fill: 'var(--dmd-edge-label-bg)', fillOpacity: 0.92 }
+        ? { fill: 'var(--pmd-edge-label-bg)', fillOpacity: 0.92 }
         : undefined,
       labelBgPadding: isStandard ? [4, 2] : undefined,
       labelBgBorderRadius: isStandard ? 4 : undefined,

@@ -44,7 +44,7 @@ function DrawerPanel({ payload, onClose }: { payload: DetailPayload; onClose: ()
   return (
     <aside
       aria-label="Detail drawer"
-      data-dmd-detail-drawer="true"
+      data-pmd-detail-drawer="true"
       className="absolute inset-y-0 right-0 z-20 flex h-full w-80 max-w-full shrink-0 flex-col break-words lg:static border-l border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900"
     >
       <div className={['border-b px-4 py-3', toneStyle.border, toneStyle.headerBg].join(' ')}>

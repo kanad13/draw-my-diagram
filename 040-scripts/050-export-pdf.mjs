@@ -67,7 +67,7 @@ function copyCanvas(viewer) {
     const canvas = live.cloneNode(true);
     canvas
       .querySelectorAll(
-        '.react-flow__panel:not([data-dmd-slide-title-banner]), [data-dmd-slide-step], [data-dmd-diagram-link], [data-pdf-skip]'
+        '.react-flow__panel:not([data-pmd-slide-title-banner]), [data-pmd-slide-step], [data-pmd-diagram-link], [data-pdf-skip]'
       )
       .forEach((element) => element.remove());
     const styles = [...document.querySelectorAll('style')].map((style) => style.textContent);
@@ -111,11 +111,11 @@ export async function exportPdf(browser, diagramId, outFile, htmlFile = DIST_HTM
       await viewer.goto(`${pathToFileURL(htmlFile)}${address}`);
       await viewer.locator('.react-flow__node').first().waitFor({ state: 'attached' });
       // Fitting the page again without the minimap uses the space that it covered.
-      const map = viewer.locator('[data-dmd-map]');
+      const map = viewer.locator('[data-pmd-map]');
       if ((await map.getAttribute('aria-pressed')) === 'true') await map.click();
       if (doc.slides?.length) {
         // Opening the slide list frames the current step again, and Escape closes the list.
-        await viewer.locator('[data-dmd-slide-counter]').click();
+        await viewer.locator('[data-pmd-slide-counter]').click();
         await viewer.keyboard.press('Escape');
       } else {
         await viewer.locator('select[aria-label="Zoom preset"]').selectOption('fit');
@@ -144,7 +144,7 @@ export async function exportPdf(browser, diagramId, outFile, htmlFile = DIST_HTM
         cards: [...page.querySelectorAll('.react-flow__node')].map((card) => card.dataset.id),
         lines: page.querySelectorAll('.react-flow__edge-path').length,
         controls: page.querySelectorAll(
-          'select, .react-flow__minimap, .react-flow__panel:not([data-dmd-slide-title-banner])'
+          'select, .react-flow__minimap, .react-flow__panel:not([data-pmd-slide-title-banner])'
         ).length,
         dark: document.documentElement.classList.contains('dark') || Boolean(page.querySelector('.dark')),
       }))

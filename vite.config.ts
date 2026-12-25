@@ -42,7 +42,7 @@ function readNotice(packageDir: string): string {
  */
 function provenance(): Plugin {
   return {
-    name: 'dmd-provenance',
+    name: 'pmd-provenance',
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
@@ -51,9 +51,9 @@ function provenance(): Plugin {
         const credit = `Made with ${tool} by ${creator}\n  Website: ${website}\n  Source: ${repository}\n  License: ${TOOL_LICENSE}`.replace(/-(?=-)/g, '- ');
         const tags = [
           { name: 'generator', content: `${tool} ${TOOL_VERSION} by ${creator}` },
-          { name: 'dmd-creator', content: creator },
-          { name: 'dmd-website', content: website },
-          { name: 'dmd-repository', content: repository },
+          { name: 'pmd-creator', content: creator },
+          { name: 'pmd-website', content: website },
+          { name: 'pmd-repository', content: repository },
         ].map((attrs) => ({ tag: 'meta', attrs, injectTo: 'head' as const }));
 
         // The dev server has no bundle, so only built files carry the notices of other packages.
@@ -80,7 +80,7 @@ function provenance(): Plugin {
             ...tags,
             {
               tag: 'script',
-              attrs: { type: 'text/plain', id: 'dmd-licenses' },
+              attrs: { type: 'text/plain', id: 'pmd-licenses' },
               // A license text that contains a closing script tag would cut the list short.
               children: notices.join(`\n\n${'-'.repeat(40)}\n\n`).replace(/<\/script/gi, '<\\/script'),
               injectTo: 'body' as const,
@@ -95,7 +95,7 @@ function provenance(): Plugin {
 export default defineConfig({
   base: './',
   define: {
-    __DMD_ABOUT__: JSON.stringify({ ...MADE_WITH, version: TOOL_VERSION, license: TOOL_LICENSE }),
+    __PMD_ABOUT__: JSON.stringify({ ...MADE_WITH, version: TOOL_VERSION, license: TOOL_LICENSE }),
   },
   plugins: [
     react(),

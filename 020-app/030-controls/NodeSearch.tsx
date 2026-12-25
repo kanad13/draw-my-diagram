@@ -105,7 +105,7 @@ export function NodeSearch({
                 id={`${listId}-${node.id}`}
                 role="option"
                 aria-selected={index === activeIndex}
-                data-dmd-search-result={node.id}
+                data-pmd-search-result={node.id}
                 onClick={() => choose(node)}
                 onMouseMove={() => setActiveIndex(index)}
                 className={[

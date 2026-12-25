@@ -128,7 +128,7 @@ async function main() {
   assertFreshBuild();
   const docs = readDiagrams();
   assert.ok(docs.length > 0, 'no diagram to export');
-  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dmd-export-'));
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pmd-export-'));
   const browser = await launchChromium();
   try {
     const jobs = [() => verifyFailures(browser, docs, outDir), ...docs.map((doc) => () => verifyExport(browser, doc, outDir))];

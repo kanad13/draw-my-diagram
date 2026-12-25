@@ -1,5 +1,5 @@
 {
-  "name": "draw-my-diagram",
+  "name": "present-my-diagrams",
   "private": true,
   "version": "0.1.0",
   "description": "Interactive architecture diagrams and walkthrough decks maintained by AI coding agents and shipped as one offline HTML file.",
@@ -8,10 +8,10 @@
     "name": "Kunal Pathak",
     "url": "https://www.kunal-pathak.com"
   },
-  "homepage": "https://github.com/kanad13/draw-my-diagram",
+  "homepage": "https://presentmydiagrams.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kanad13/draw-my-diagram.git"
+    "url": "git+https://github.com/kanad13/present-my-diagrams.git"
   },
   "type": "module",
   "engines": {

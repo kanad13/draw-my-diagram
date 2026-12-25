@@ -1,6 +1,6 @@
-# DrawMyDiagram User Guide
+# PresentMyDiagrams User Guide
 
-DrawMyDiagram keeps architecture diagrams and walkthrough decks current. You describe what you want to an AI coding agent, such as Claude Code, Codex, or Cursor. The agent edits a diagram file, and the build turns every diagram into one offline HTML file.
+PresentMyDiagrams keeps architecture diagrams and walkthrough decks current. You describe what you want to an AI coding agent, such as Claude Code, Codex, or Cursor. The agent edits a diagram file, and the build turns every diagram into one offline HTML file.
 
 - **Find your topic:**
   - [Install and open the viewer](#1-install-and-open-the-viewer)
@@ -73,7 +73,7 @@ Say what you want in your own words. You never need to name a feature or a file 
   - It runs every check and looks at a picture of each view.
 - **Keep facts correct:**
   - The agent marks details that you did not give as "to confirm".
-  - DrawMyDiagram uploads nothing. An AI agent that runs in the cloud still sends its provider what you tell it.
+  - PresentMyDiagrams uploads nothing. An AI agent that runs in the cloud still sends its provider what you tell it.
   - Check that provider's terms before you describe a confidential system.
 
 ## 4. Present Walkthroughs with Slide View

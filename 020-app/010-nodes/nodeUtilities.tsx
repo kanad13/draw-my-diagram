@@ -100,8 +100,8 @@ export function StatusIndicator({ status }: { status?: StatusKind }) {
           'relative inline-block h-2.5 w-2.5 shrink-0 rounded-full',
           meta.colorClass,
           meta.textClass,
-          meta.pulse ? 'dmd-status-pulse' : '',
-          meta.spin ? 'dmd-status-spin' : '',
+          meta.pulse ? 'pmd-status-pulse' : '',
+          meta.spin ? 'pmd-status-spin' : '',
         ].join(' ')}
       />
       <span className="text-[10px] font-medium uppercase tracking-wide text-slate-600 dark:text-slate-400">
@@ -119,7 +119,7 @@ const APPENDIX_POSITION_CLASS: Record<HandleSide, string> = {
 };
 
 /**
- * Renders an external pill anchored outside a card edge with `data-dmd-appendix`.
+ * Renders an external pill anchored outside a card edge with `data-pmd-appendix`.
  *
  * @param props - Optional appendix side/text spec, semantic tone, and whether a link button
  *   sits on the bottom border. A bottom note then moves below that button.
@@ -138,7 +138,7 @@ export function NodeAppendix({
   const toneStyle = getToneStyle(tone);
   return (
     <div
-      data-dmd-appendix="true"
+      data-pmd-appendix="true"
       style={belowLink && appendix.position === 'bottom' ? { marginTop: 6 + LINK_OVERHANG_PX } : undefined}
       className={[
         'pointer-events-none absolute z-10 whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-medium shadow-xs',
@@ -172,7 +172,7 @@ export function NodeDiagramLink({ diagramId, tone = 'neutral' }: { diagramId?: s
       type="button"
       aria-label={`Open diagram: ${title}`}
       title={`Open diagram: ${title}`}
-      data-dmd-diagram-link={diagramId}
+      data-pmd-diagram-link={diagramId}
       style={{ bottom: -LINK_OVERHANG_PX }}
       onClick={(event) => {
         event.stopPropagation();

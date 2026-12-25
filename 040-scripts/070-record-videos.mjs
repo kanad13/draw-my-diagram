@@ -133,7 +133,7 @@ function installOverlays() {
   const showBadge = (text, event, hideAfter) => {
     if (!badge) {
       badge = document.createElement('div');
-      badge.id = 'dmd-rec-badge';
+      badge.id = 'pmd-rec-badge';
       badge.style.cssText =
         'position:fixed;left:50%;bottom:96px;z-index:2147483645;pointer-events:none;background:#0f172ae8;color:#fff;font:600 17px system-ui,-apple-system,sans-serif;padding:7px 14px;border-radius:8px;border:1px solid #334155;box-shadow:0 8px 24px #0004;white-space:nowrap';
       document.body.append(badge);
@@ -195,16 +195,16 @@ function installOverlays() {
     true
   );
 
-  window.__dmdRec = {
+  window.__pmdRec = {
     setChapter(text) {
-      let pill = document.getElementById('dmd-rec-chapter');
+      let pill = document.getElementById('pmd-rec-chapter');
       if (!text) {
         if (pill) pill.remove();
         return;
       }
       if (!pill) {
         pill = document.createElement('div');
-        pill.id = 'dmd-rec-chapter';
+        pill.id = 'pmd-rec-chapter';
         pill.style.cssText =
           'position:fixed;right:16px;top:64px;z-index:2147483644;pointer-events:none;background:#0f172ae8;color:#f8fafc;font:600 14px system-ui,-apple-system,sans-serif;padding:7px 14px;border-radius:999px;border:1px solid #3b82f6;box-shadow:0 8px 20px #0003;max-width:460px;line-height:1.3';
         document.body.append(pill);
@@ -217,7 +217,7 @@ function installOverlays() {
       this.hidePromptCard();
       this.setChapter('');
       const overlay = document.createElement('div');
-      overlay.id = 'dmd-rec-slate';
+      overlay.id = 'pmd-rec-slate';
       overlay.style.cssText =
         'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 20% 20%,#1e293b 0%,#020617 70%);color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;padding:48px';
       const box = document.createElement('div');
@@ -237,7 +237,7 @@ function installOverlays() {
       this.hidePromptCard();
       this.setChapter('');
       const card = document.createElement('div');
-      card.id = 'dmd-rec-prompt';
+      card.id = 'pmd-rec-prompt';
       card.style.cssText =
         'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483646;pointer-events:none;width:720px;max-width:90vw;background:#0f172af5;color:#f8fafc;border:1px solid #3b82f6;border-radius:16px;padding:28px 34px;box-shadow:0 24px 60px #0008;font-family:system-ui,-apple-system,sans-serif';
       const label = document.createElement('div');
@@ -256,12 +256,12 @@ function installOverlays() {
       document.body.append(card);
     },
     hidePromptCard() {
-      document.getElementById('dmd-rec-prompt')?.remove();
+      document.getElementById('pmd-rec-prompt')?.remove();
     },
     showSlate(spec) {
       this.hideSlate();
       const overlay = document.createElement('div');
-      overlay.id = 'dmd-rec-slate';
+      overlay.id = 'pmd-rec-slate';
       overlay.style.cssText =
         'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 20% 20%,#1e293b 0%,#020617 70%);color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;padding:48px';
       const box = document.createElement('div');
@@ -313,44 +313,44 @@ function installOverlays() {
       document.body.append(overlay);
     },
     hideSlate() {
-      document.getElementById('dmd-rec-slate')?.remove();
+      document.getElementById('pmd-rec-slate')?.remove();
     },
     hideBadge() {
-      const b = document.getElementById('dmd-rec-badge');
+      const b = document.getElementById('pmd-rec-badge');
       if (b) b.style.display = 'none';
     },
   };
 }
 
 async function setChapter(page, text) {
-  await page.evaluate((t) => window.__dmdRec.setChapter(t), text);
+  await page.evaluate((t) => window.__pmdRec.setChapter(t), text);
 }
 
 async function showDivider(page, stepLabel, title, durationMs = 1700) {
-  await page.evaluate(([s, t]) => window.__dmdRec.showDivider(s, t), [stepLabel, title]);
+  await page.evaluate(([s, t]) => window.__pmdRec.showDivider(s, t), [stepLabel, title]);
   await page.waitForTimeout(durationMs);
-  await page.evaluate(() => window.__dmdRec.hideSlate());
+  await page.evaluate(() => window.__pmdRec.hideSlate());
   await page.waitForTimeout(350);
 }
 
 async function showSlate(page, spec, durationMs = 3000) {
   await page.evaluate((s) => {
-    window.__dmdRec.hideBadge();
-    window.__dmdRec.hidePromptCard();
-    window.__dmdRec.setChapter('');
-    window.__dmdRec.showSlate(s);
+    window.__pmdRec.hideBadge();
+    window.__pmdRec.hidePromptCard();
+    window.__pmdRec.setChapter('');
+    window.__pmdRec.showSlate(s);
   }, spec);
   await page.waitForTimeout(durationMs);
 }
 
 async function hideSlate(page) {
-  await page.evaluate(() => window.__dmdRec.hideSlate());
+  await page.evaluate(() => window.__pmdRec.hideSlate());
 }
 
 async function showPromptCard(page, promptText, noteText, durationMs = 2800) {
-  await page.evaluate(([p, n]) => window.__dmdRec.showPromptCard(p, n), [promptText, noteText]);
+  await page.evaluate(([p, n]) => window.__pmdRec.showPromptCard(p, n), [promptText, noteText]);
   await page.waitForTimeout(durationMs);
-  await page.evaluate(() => window.__dmdRec.hidePromptCard());
+  await page.evaluate(() => window.__pmdRec.hidePromptCard());
 }
 
 async function openAddress(page, address, waitMs = 1200) {
@@ -365,7 +365,7 @@ async function openAddress(page, address, waitMs = 1200) {
  * before/after build without ever mutating `030-diagrams/` in the repository.
  */
 function buildAfterHtml() {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dmd-after-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pmd-after-'));
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(tmpDir, 'node_modules'));
   for (const name of ['020-app', '040-scripts']) {
     fs.cpSync(path.join(ROOT, name), path.join(tmpDir, name), { recursive: true });
@@ -432,7 +432,7 @@ export const CLIPS = {
     diagrams: ['020-start-here-pizza-order', '030-orders-data-model', '040-multi-cloud-deployment'],
     needsAfterBuild: true,
     intro: {
-      tag: 'DrawMyDiagram · Full Walkthrough · No Sound',
+      tag: 'PresentMyDiagrams · Full Walkthrough · No Sound',
       headline: 'Use agents to visualize work by agents.',
       subline:
         'Open this free, MIT-licensed repo, point your AI coding agent at it, and describe your system in plain English. Never draw a diagram by hand again.',
@@ -445,7 +445,7 @@ export const CLIPS = {
       footer: 'Free · Open Source (MIT) · Zero servers needed · Works offline',
     },
     outro: {
-      tag: 'DrawMyDiagram · Ready to Try',
+      tag: 'PresentMyDiagrams · Ready to Try',
       headline: 'Never draw a diagram by hand again.',
       subline: 'Keep your diagrams and presentations in sync automatically as systems change.',
       bullets: [
@@ -453,7 +453,7 @@ export const CLIPS = {
         '2. Clone the repo and run: npm install && npm run build',
         '3. Point Claude Code, Codex, or Cursor at it and describe your system',
       ],
-      footer: 'github.com/kanad13/draw-my-diagram · MIT License',
+      footer: 'presentmydiagrams.com · MIT License',
     },
     play: async (page, at, ctx) => {
       // Beat 1: AI prompt → zoomed-in updated diagram.
@@ -486,7 +486,7 @@ export const CLIPS = {
       // Beat 3: Inspect card, line rule, and port details (no competing chapter pill while drawer is open).
       await openAddress(page, '020-start-here-pizza-order/slide/2', 1000);
       await showDivider(page, '3 of 5', 'Click lines and ports for hidden details');
-      await click(page, at, '[data-dmd-edge-button="e-app-db"]');
+      await click(page, at, '[data-pmd-edge-button="e-app-db"]');
       await page.waitForTimeout(2200);
       await page.keyboard.press('Escape');
       await page.waitForTimeout(600);
@@ -495,9 +495,9 @@ export const CLIPS = {
       // Beat 4: Drill into Orders Data Model ER schema & return to exact slide.
       await openAddress(page, '020-start-here-pizza-order/slide/3', 1000);
       await showDivider(page, '4 of 5', 'Open an ER data model & return');
-      await click(page, at, '[data-dmd-node="orders-db"] [data-dmd-diagram-link]');
+      await click(page, at, '[data-pmd-node="orders-db"] [data-pmd-diagram-link]');
       await waitCamera(page, 2200);
-      await click(page, at, '[data-dmd-back="true"]');
+      await click(page, at, '[data-pmd-back="true"]');
       await waitCamera(page, 1600);
 
       // Beat 5: Switch diagrams top-left, search, dark mode, Edit Layout.
@@ -512,9 +512,9 @@ export const CLIPS = {
       await waitCamera(page, 1800);
       await page.keyboard.press('Escape');
       await page.waitForTimeout(500);
-      await click(page, at, '[data-dmd-theme="true"]');
+      await click(page, at, '[data-pmd-theme="true"]');
       await page.waitForTimeout(450);
-      await click(page, at, '[data-dmd-theme="true"]');
+      await click(page, at, '[data-pmd-theme="true"]');
       await parkPointer(page, at);
       await page.waitForTimeout(1800);
     },
@@ -581,7 +581,7 @@ export const CLIPS = {
       await setChapter(page, 'Switch diagrams with the top-left dropdown');
       await parkPointer(page, at);
       await page.waitForTimeout(1200);
-      await page.locator('#dmd-diagram-select').selectOption('040-multi-cloud-deployment');
+      await page.locator('#pmd-diagram-select').selectOption('040-multi-cloud-deployment');
       await waitCamera(page, 1600);
       await setChapter(page, 'Search any card with /');
       await page.keyboard.press('/');
@@ -591,7 +591,7 @@ export const CLIPS = {
       await setChapter(page, '');
       await waitCamera(page, 1800);
       await page.keyboard.press('Escape');
-      await click(page, at, '[data-dmd-edge-button="e-aws-gw-workers"]');
+      await click(page, at, '[data-pmd-edge-button="e-aws-gw-workers"]');
       await parkPointer(page, at);
       await page.waitForTimeout(2200);
     },
@@ -624,10 +624,10 @@ export const CLIPS = {
       await page.keyboard.press('ArrowRight');
       await page.waitForTimeout(1800);
       await setChapter(page, 'Switch to Overview anytime');
-      await click(page, at, '[data-dmd-slide-toggle="true"]');
+      await click(page, at, '[data-pmd-slide-toggle="true"]');
       await waitCamera(page, 1800);
       await setChapter(page, 'Return right back to the exact step');
-      await click(page, at, '[data-dmd-slide-toggle="true"]');
+      await click(page, at, '[data-pmd-slide-toggle="true"]');
       await waitCamera(page, 1800);
       await parkPointer(page, at);
     },
@@ -656,7 +656,7 @@ export const CLIPS = {
       await parkPointer(page, at);
       await page.waitForTimeout(900);
       await setChapter(page, 'Click Open to inspect Orders Data Model');
-      await click(page, at, '[data-dmd-node="orders-db"] [data-dmd-diagram-link]');
+      await click(page, at, '[data-pmd-node="orders-db"] [data-pmd-diagram-link]');
       await setChapter(page, '');
       await waitCamera(page, 2200);
       await setChapter(page, 'Right-drag a box to zoom smoothly');
@@ -664,7 +664,7 @@ export const CLIPS = {
       await setChapter(page, 'Double right-click to reset zoom');
       await doubleRightReset(page, at);
       await setChapter(page, 'Back to restores the exact slide');
-      await click(page, at, '[data-dmd-back="true"]');
+      await click(page, at, '[data-pmd-back="true"]');
       await setChapter(page, '');
       await waitCamera(page, 1600);
       await parkPointer(page, at);
@@ -693,9 +693,9 @@ export const CLIPS = {
     play: async (page, at) => {
       await parkPointer(page, at);
       await page.waitForTimeout(1000);
-      await click(page, at, '[data-dmd-theme="true"]');
+      await click(page, at, '[data-pmd-theme="true"]');
       await page.waitForTimeout(550);
-      await click(page, at, '[data-dmd-theme="true"]');
+      await click(page, at, '[data-pmd-theme="true"]');
       await parkPointer(page, at);
       await page.waitForTimeout(1600);
       await setChapter(page, 'Drag a card to fine-tune its spot');
@@ -708,7 +708,7 @@ export const CLIPS = {
         await page.waitForTimeout(1000);
       }
       await setChapter(page, '');
-      await click(page, at, '[data-dmd-devtools="true"]');
+      await click(page, at, '[data-pmd-devtools="true"]');
       await page.waitForTimeout(900);
       await click(page, at, 'button:has-text("Copy Positions")');
       await parkPointer(page, at);
@@ -817,7 +817,7 @@ async function recordClip(browser, name, out, ctx) {
   const page = await context.newPage();
   page.on('pageerror', (err) => problems.push(err.message));
   await openAddress(page, clip.address, 1100);
-  await page.evaluate((s) => window.__dmdRec.showSlate(s), clip.intro);
+  await page.evaluate((s) => window.__pmdRec.showSlate(s), clip.intro);
   await page.waitForTimeout(200);
 
   const raw = path.join(out, `${name}.webm`);

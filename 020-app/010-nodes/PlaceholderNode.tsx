@@ -26,13 +26,13 @@ export function PlaceholderNode({ data, selected }: NodeProps<AppNode>) {
       className="relative h-full w-full"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      data-dmd-node={data.id}
+      data-pmd-node={data.id}
     >
       <NodeTooltip text={data.tooltip} visible={hovered && !selected} />
       <NodeAppendix appendix={data.appendix} tone={data.tone} belowLink={Boolean(data.opensDiagram)} />
       <BaseNodeFrame tone={data.tone ?? 'neutral'} selected={selected} dashed>
         <div
-          data-dmd-card-body="true"
+          data-pmd-card-body="true"
           style={{
             paddingLeft: pad.left || 12,
             paddingRight: pad.right || 12,

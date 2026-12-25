@@ -33,13 +33,13 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
       className="relative h-full w-full"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      data-dmd-node={data.id}
+      data-pmd-node={data.id}
     >
       <NodeTooltip text={data.tooltip} visible={hovered && !selected} />
       <NodeAppendix appendix={data.appendix} tone={data.tone} belowLink={Boolean(data.opensDiagram)} />
       <BaseNodeFrame tone={data.tone} selected={selected} className="overflow-hidden">
         <div
-          data-dmd-card-body="true"
+          data-pmd-card-body="true"
           style={{ paddingBottom: pad.bottom }}
           className="flex h-full flex-col overflow-hidden"
         >
@@ -53,7 +53,7 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
           >
             <div className="flex items-center justify-between gap-2">
               <div
-                data-dmd-no-truncate="table title"
+                data-pmd-no-truncate="table title"
                 className={['truncate font-mono text-[12px] font-bold', toneStyle.headerText].join(' ')}
               >
                 {data.title}
@@ -74,7 +74,7 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
               </div>
             </div>
             {data.subtitle ? (
-              <div data-dmd-no-truncate="table subtitle" className="mt-0.5 truncate text-[10px] text-slate-600 dark:text-slate-300">{data.subtitle}</div>
+              <div data-pmd-no-truncate="table subtitle" className="mt-0.5 truncate text-[10px] text-slate-600 dark:text-slate-300">{data.subtitle}</div>
             ) : null}
           </div>
 
@@ -91,12 +91,12 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
                     type="target"
                     position={Position.Left}
                     style={{
-                      backgroundColor: 'var(--dmd-handle-bg)',
+                      backgroundColor: 'var(--pmd-handle-bg)',
                       border: `2px solid ${toneStyle.stroke}`,
                     }}
                   />
                 )}
-                <span data-dmd-no-truncate="field name" className="truncate font-medium text-slate-800 dark:text-slate-100">{field.name}</span>
+                <span data-pmd-no-truncate="field name" className="truncate font-medium text-slate-800 dark:text-slate-100">{field.name}</span>
                 <span className="shrink-0 text-[10px] text-slate-600 dark:text-slate-400">{field.type}</span>
                 {(field.handle === 'source' || field.handle === 'both') && (
                   <Handle
@@ -105,7 +105,7 @@ export function DatabaseSchemaNode({ data, selected }: NodeProps<AppNode>) {
                     position={Position.Right}
                     style={{
                       backgroundColor: toneStyle.dot,
-                      border: '2px solid var(--dmd-handle-bg)',
+                      border: '2px solid var(--pmd-handle-bg)',
                     }}
                   />
                 )}

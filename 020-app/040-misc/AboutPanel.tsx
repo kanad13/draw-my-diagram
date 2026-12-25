@@ -22,8 +22,8 @@ export function AboutPanel({ onClose }: { onClose: () => void }) {
   const [showLicenses, setShowLicenses] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
   useReturnFocus(panelRef, 'always');
-  const { tool, creator, website, repository, version, license } = __DMD_ABOUT__;
-  const notices = document.getElementById('dmd-licenses')?.textContent ?? '';
+  const { tool, creator, website, repository, version, license } = __PMD_ABOUT__;
+  const notices = document.getElementById('pmd-licenses')?.textContent ?? '';
 
   return (
     <div
@@ -31,7 +31,7 @@ export function AboutPanel({ onClose }: { onClose: () => void }) {
       tabIndex={-1}
       role="dialog"
       aria-label={`About ${tool}`}
-      data-dmd-about="true"
+      data-pmd-about="true"
       className="max-h-[65cqh] w-80 max-w-[85cqw] overflow-y-auto rounded-lg border border-slate-200 bg-white/95 p-3 text-xs focus:outline-none text-slate-700 shadow-lg backdrop-blur-xs dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-300"
     >
       <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-1.5 dark:border-slate-800">
@@ -91,7 +91,7 @@ export function AboutPanel({ onClose }: { onClose: () => void }) {
         <pre
           tabIndex={0}
           aria-label="License notices"
-          data-dmd-licenses="true"
+          data-pmd-licenses="true"
           className="nowheel mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded border border-slate-200 bg-slate-50 p-2 font-mono text-[9px] leading-snug dark:border-slate-700 dark:bg-slate-950"
         >
           {notices}

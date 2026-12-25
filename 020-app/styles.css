@@ -2,7 +2,7 @@
  * Global styles: theme colors, React Flow overrides, and status animations.
  *
  * SVG lines and markers cannot use Tailwind classes, so their colors live here as
- * `--dmd-*` properties. Each property has one light and one dark value.
+ * `--pmd-*` properties. Each property has one light and one dark value.
  */
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
@@ -10,48 +10,48 @@
 
 :root {
   color-scheme: light;
-  --dmd-canvas: #f8fafc;
-  --dmd-grid-dot: #cbd5e1;
-  --dmd-handle-bg: #ffffff;
-  --dmd-edge-label-bg: #ffffff;
-  --dmd-edge-label-text: #334155;
-  --dmd-minimap-group: #e2e8f0;
+  --pmd-canvas: #f8fafc;
+  --pmd-grid-dot: #cbd5e1;
+  --pmd-handle-bg: #ffffff;
+  --pmd-edge-label-bg: #ffffff;
+  --pmd-edge-label-text: #334155;
+  --pmd-minimap-group: #e2e8f0;
 
-  --dmd-tone-neutral-stroke: #64748b;
-  --dmd-tone-neutral-dot: #475569;
-  --dmd-tone-blue-stroke: #2563eb;
-  --dmd-tone-blue-dot: #1d4ed8;
-  --dmd-tone-emerald-stroke: #059669;
-  --dmd-tone-emerald-dot: #047857;
-  --dmd-tone-amber-stroke: #b45309;
-  --dmd-tone-amber-dot: #92400e;
-  --dmd-tone-rose-stroke: #e11d48;
-  --dmd-tone-rose-dot: #be123c;
-  --dmd-tone-violet-stroke: #7c3aed;
-  --dmd-tone-violet-dot: #6d28d9;
+  --pmd-tone-neutral-stroke: #64748b;
+  --pmd-tone-neutral-dot: #475569;
+  --pmd-tone-blue-stroke: #2563eb;
+  --pmd-tone-blue-dot: #1d4ed8;
+  --pmd-tone-emerald-stroke: #059669;
+  --pmd-tone-emerald-dot: #047857;
+  --pmd-tone-amber-stroke: #b45309;
+  --pmd-tone-amber-dot: #92400e;
+  --pmd-tone-rose-stroke: #e11d48;
+  --pmd-tone-rose-dot: #be123c;
+  --pmd-tone-violet-stroke: #7c3aed;
+  --pmd-tone-violet-dot: #6d28d9;
 }
 
 .dark {
   color-scheme: dark;
-  --dmd-canvas: #0f172a;
-  --dmd-grid-dot: #334155;
-  --dmd-handle-bg: #1e293b;
-  --dmd-edge-label-bg: #1e293b;
-  --dmd-edge-label-text: #e2e8f0;
-  --dmd-minimap-group: #334155;
+  --pmd-canvas: #0f172a;
+  --pmd-grid-dot: #334155;
+  --pmd-handle-bg: #1e293b;
+  --pmd-edge-label-bg: #1e293b;
+  --pmd-edge-label-text: #e2e8f0;
+  --pmd-minimap-group: #334155;
 
-  --dmd-tone-neutral-stroke: #94a3b8;
-  --dmd-tone-neutral-dot: #cbd5e1;
-  --dmd-tone-blue-stroke: #60a5fa;
-  --dmd-tone-blue-dot: #93c5fd;
-  --dmd-tone-emerald-stroke: #34d399;
-  --dmd-tone-emerald-dot: #6ee7b7;
-  --dmd-tone-amber-stroke: #fbbf24;
-  --dmd-tone-amber-dot: #fcd34d;
-  --dmd-tone-rose-stroke: #fb7185;
-  --dmd-tone-rose-dot: #fda4af;
-  --dmd-tone-violet-stroke: #a78bfa;
-  --dmd-tone-violet-dot: #c4b5fd;
+  --pmd-tone-neutral-stroke: #94a3b8;
+  --pmd-tone-neutral-dot: #cbd5e1;
+  --pmd-tone-blue-stroke: #60a5fa;
+  --pmd-tone-blue-dot: #93c5fd;
+  --pmd-tone-emerald-stroke: #34d399;
+  --pmd-tone-emerald-dot: #6ee7b7;
+  --pmd-tone-amber-stroke: #fbbf24;
+  --pmd-tone-amber-dot: #fcd34d;
+  --pmd-tone-rose-stroke: #fb7185;
+  --pmd-tone-rose-dot: #fda4af;
+  --pmd-tone-violet-stroke: #a78bfa;
+  --pmd-tone-violet-dot: #c4b5fd;
 }
 
 html,
@@ -65,7 +65,7 @@ body,
 }
 
 .react-flow {
-  --xy-background-color: var(--dmd-canvas);
+  --xy-background-color: var(--pmd-canvas);
 }
 
 .react-flow__node,
@@ -75,7 +75,7 @@ body,
 
 /* React Flow removes the browser outline, so keyboard users need a visible replacement. */
 .react-flow__node:focus-visible {
-  outline: 3px solid var(--dmd-tone-blue-stroke);
+  outline: 3px solid var(--pmd-tone-blue-stroke);
   outline-offset: 3px;
   border-radius: 0.5rem;
 }
@@ -99,7 +99,7 @@ body,
   z-index: 3;
 }
 
-@keyframes dmd-pulse-ring {
+@keyframes pmd-pulse-ring {
   0% {
     transform: scale(0.95);
     opacity: 0.75;
@@ -114,7 +114,7 @@ body,
   }
 }
 
-@keyframes dmd-spin {
+@keyframes pmd-spin {
   from {
     transform: rotate(0deg);
   }
@@ -123,20 +123,20 @@ body,
   }
 }
 
-.dmd-status-pulse::after {
+.pmd-status-pulse::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 9999px;
   background-color: currentColor;
-  animation: dmd-pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  animation: pmd-pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 
-.dmd-status-spin {
-  animation: dmd-spin 1s linear infinite;
+.pmd-status-spin {
+  animation: pmd-spin 1s linear infinite;
 }
 
-.dmd-paused .dmd-status-pulse::after,
-.dmd-paused .dmd-status-spin {
+.pmd-paused .pmd-status-pulse::after,
+.pmd-paused .pmd-status-spin {
   animation-play-state: paused;
 }

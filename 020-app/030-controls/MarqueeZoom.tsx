@@ -159,7 +159,7 @@ export function MarqueeZoom(props: MarqueeZoomProps) {
   if (!box) return null;
   return (
     <div
-      data-dmd-marquee="true"
+      data-pmd-marquee="true"
       aria-hidden="true"
       className="pointer-events-none absolute z-30 rounded-sm border-2 border-blue-600 bg-blue-500/15 dark:border-blue-400"
       style={{ left: box.x, top: box.y, width: box.width, height: box.height }}

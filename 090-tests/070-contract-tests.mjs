@@ -316,7 +316,7 @@ describe('diagram contract: limits', () => {
 
 /** Writes files to a temporary folder, runs a function on it, and removes it. */
 function withTree(files, run) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dmd-tree-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pmd-tree-'));
   try {
     for (const [name, content] of Object.entries(files)) {
       fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });

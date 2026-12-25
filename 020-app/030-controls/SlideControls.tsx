@@ -112,7 +112,7 @@ export function SlideControls({
       {isSlides ? (
         <Panel
           position="top-center"
-          data-dmd-slide-title-banner="true"
+          data-pmd-slide-title-banner="true"
           className={[
             'w-max',
             hasBackButton
@@ -126,7 +126,7 @@ export function SlideControls({
             </h2>
             {caption ? (
               <p
-                data-dmd-slide-caption="true"
+                data-pmd-slide-caption="true"
                 className="mt-0.5 text-xs text-slate-600 dark:text-slate-300"
               >
                 {caption}
@@ -134,7 +134,7 @@ export function SlideControls({
             ) : null}
             {activeSlide.steps ? (
               <p
-                data-dmd-slide-step="true"
+                data-pmd-slide-step="true"
                 className="mt-1 font-mono text-[10px] tabular-nums text-slate-600 dark:text-slate-400"
               >
                 Step {position.step + 1} of {activeSlide.steps.length}
@@ -146,7 +146,7 @@ export function SlideControls({
 
       <Panel
         position="bottom-center"
-        data-dmd-slide-controls="true"
+        data-pmd-slide-controls="true"
         className="flex max-w-[95cqw] flex-col items-center gap-1.5 @max-[860px]:!mb-16"
       >
         <div ref={containerRef} className="relative flex flex-col items-center gap-1.5">
@@ -156,7 +156,7 @@ export function SlideControls({
               onKeyDown={onMenuKeyDown}
               role="menu"
               aria-label="Jump to slide"
-              data-dmd-slide-picker="true"
+              data-pmd-slide-picker="true"
               className="mb-1 max-h-64 w-72 max-w-[90cqw] overflow-y-auto rounded-lg border border-slate-200 bg-white/95 py-1 shadow-lg backdrop-blur-xs dark:border-slate-700 dark:bg-slate-800/95"
             >
               {slides.map((slide, idx) => {
@@ -206,7 +206,7 @@ export function SlideControls({
             <button
               ref={counterRef}
               type="button"
-              data-dmd-slide-counter="true"
+              data-pmd-slide-counter="true"
               aria-label={`Slide ${activeIndex + 1} / ${slides.length}: choose a slide`}
               title="Choose a slide"
               aria-haspopup="menu"
@@ -235,7 +235,7 @@ export function SlideControls({
 
             <button
               type="button"
-              data-dmd-slide-toggle="true"
+              data-pmd-slide-toggle="true"
               title={isSlides ? 'Leave the slides and see the whole diagram (0)' : 'Show the diagram one slide at a time (→)'}
               onClick={() => {
                 setPickerOpen(false);

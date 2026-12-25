@@ -1,5 +1,5 @@
 /**
- * Top-level DrawMyDiagram workspace: the switcher, the canvas, and its panels.
+ * Top-level PresentMyDiagrams workspace: the switcher, the canvas, and its panels.
  *
  * Architectural Purpose:
  *   Owns the state that several controls share: the open diagram, the deck
@@ -418,7 +418,7 @@ function DiagramWorkspace({
   // Runs before the click reaches its target, so a click on another card closes the old details
   // and then opens the new ones. Keyboard presses count as clicks with `detail` 0 and keep the drawer.
   const handleOutsideClick = (event: ReactMouseEvent) => {
-    const isInside = (event.target as Element).closest('[data-dmd-detail-drawer]');
+    const isInside = (event.target as Element).closest('[data-pmd-detail-drawer]');
     if (!isInside && event.detail > 0) setDetail(null);
   };
 
@@ -527,27 +527,27 @@ function DiagramWorkspace({
         onClickCapture={handleOutsideClick}
         className={[
           'flex h-full w-full flex-col overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100',
-          isMotionOn ? '' : 'dmd-paused',
+          isMotionOn ? '' : 'pmd-paused',
         ].join(' ')}
       >
-        <div className="sr-only" aria-live="polite" data-dmd-live-region="true">
+        <div className="sr-only" aria-live="polite" data-pmd-live-region="true">
           {liveAnnouncement}
         </div>
 
         <header className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex min-w-0 flex-1 basis-80 items-center gap-3">
             <span className="font-mono text-xs font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              DrawMyDiagram
+              PresentMyDiagrams
             </span>
             <span className="h-4 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
             <label
-              htmlFor="dmd-diagram-select"
+              htmlFor="pmd-diagram-select"
               className="hidden shrink-0 text-xs font-medium text-slate-600 sm:inline dark:text-slate-400"
             >
               Diagrams
             </label>
             <select
-              id="dmd-diagram-select"
+              id="pmd-diagram-select"
               aria-label="Select diagram"
               title="Choose a diagram"
               value={activeDoc.id}
@@ -575,7 +575,7 @@ function DiagramWorkspace({
             <NodeSearch key={activeDoc.id} nodes={activeDoc.nodes} inputRef={searchRef} />
             <button
               type="button"
-              data-dmd-theme="true"
+              data-pmd-theme="true"
               title="Change the theme: system, light, or dark"
               onClick={cyclePreference}
               className={`${HEADER_BUTTON} ${QUIET_BUTTON}`}
@@ -584,7 +584,7 @@ function DiagramWorkspace({
             </button>
             <button
               type="button"
-              data-dmd-motion="true"
+              data-pmd-motion="true"
               title={isMotionOn ? 'Stop moving dots and camera glides' : 'Start moving dots and camera glides'}
               onClick={() => setMotionChoice(!isMotionOn)}
               className={`${HEADER_BUTTON} ${
@@ -597,7 +597,7 @@ function DiagramWorkspace({
             </button>
             <button
               type="button"
-              data-dmd-devtools="true"
+              data-pmd-devtools="true"
               title="Drag cards, then copy their pinned positions for your AI agent"
               aria-pressed={showDevTools}
               onClick={() => setShowDevTools((prev) => !prev)}
@@ -646,7 +646,7 @@ function DiagramWorkspace({
                 variant={BackgroundVariant.Dots}
                 gap={18}
                 size={1}
-                color="var(--dmd-grid-dot)"
+                color="var(--pmd-grid-dot)"
               />
               {showMiniMap ? (
                 <MiniMap
@@ -654,7 +654,7 @@ function DiagramWorkspace({
                   zoomable
                   nodeColor={(n) => {
                     const data = n.data as AppNode['data'];
-                    if (data.kind === 'labeledGroup') return 'var(--dmd-minimap-group)';
+                    if (data.kind === 'labeledGroup') return 'var(--pmd-minimap-group)';
                     return getToneStyle(data.tone).stroke;
                   }}
                   className="!border !border-slate-200 !bg-white/90 dark:!border-slate-700 dark:!bg-slate-900/90"
@@ -664,7 +664,7 @@ function DiagramWorkspace({
                 <Panel position="top-left">
                   <button
                     type="button"
-                    data-dmd-back="true"
+                    data-pmd-back="true"
                     title={`Go back to ${returnTitle}`}
                     onClick={() => window.history.back()}
                     className="max-w-60 truncate rounded-md border border-slate-300 bg-white/95 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-800/95 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -691,7 +691,7 @@ function DiagramWorkspace({
                   {BAR_DIVIDER}
                   <button
                     type="button"
-                    data-dmd-map="true"
+                    data-pmd-map="true"
                     title={showMiniMap ? 'Hide the small map' : 'Show a small map of the whole diagram'}
                     aria-pressed={showMiniMap}
                     onClick={() => setMiniMapChoice(!showMiniMap)}

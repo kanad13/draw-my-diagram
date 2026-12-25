@@ -1,10 +1,10 @@
-# Tool Comparison: DrawMyDiagram and Alternatives
+# Tool Comparison: PresentMyDiagrams and Alternatives
 
 Tools differ in drawing freedom, interactivity, manual speed, and upkeep. The table compares them by need. The sections below it state what each tool does best and where it falls short.
 
 ## Side-by-Side Matrix
 
-| Need | DrawMyDiagram | draw.io | Excalidraw | Mermaid / D2 | tldraw |
+| Need | PresentMyDiagrams | draw.io | Excalidraw | Mermaid / D2 | tldraw |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Free for work** | Yes (MIT) | Yes (Apache-2.0 code; icon sets have limits) | Yes (MIT) | Yes (MIT / MPL-2.0) | Production use needs a license key |
 | **An AI agent maintains it** | Main workflow, with automated checks | Possible through XML | Possible through JSON | Yes, through short text | Yes, through its developer toolkit |
@@ -21,7 +21,7 @@ Tools differ in drawing freedom, interactivity, manual speed, and upkeep. The ta
 
 ## Each Tool
 
-- **DrawMyDiagram:**
+- **PresentMyDiagrams:**
   - Best for diagrams and decks that an AI agent keeps current.
   - Readers get search, a detail drawer, slides, and linked diagrams in one offline file.
   - Every change needs Node.js on your machine and a rebuild.
@@ -48,7 +48,7 @@ Tools differ in drawing freedom, interactivity, manual speed, and upkeep. The ta
 
 ## Which One to Pick
 
-- **An AI agent maintains your diagrams, and people explore or present them:** DrawMyDiagram
+- **An AI agent maintains your diagrams, and people explore or present them:** PresentMyDiagrams
 - **You need vendor icons and exact placement by hand:** draw.io
 - **You sketch together in a meeting:** Excalidraw
 - **You want a small diagram inside a GitHub page:** Mermaid

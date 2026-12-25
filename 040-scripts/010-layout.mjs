@@ -182,7 +182,7 @@ const getOuterSpace = (node, width) =>
  * Left alone, `elkjs` may break the loop at any edge and place the last card
  * first. Walking from the first node in file order keeps the authored order.
  *
- * @param {object} doc Parsed DrawMyDiagram document.
+ * @param {object} doc Parsed PresentMyDiagrams document.
  * @returns {Set<string>} IDs of edges that point back to a card on the current path.
  */
 export function findLoopEdges(doc) {
@@ -205,7 +205,7 @@ export function findLoopEdges(doc) {
 /**
  * Builds the ELK graph for a document.
  *
- * @param {object} doc Parsed DrawMyDiagram document.
+ * @param {object} doc Parsed PresentMyDiagrams document.
  * @param {Map<string, object[]>} nodesByParent Nodes by parent ID; `null` holds the top level.
  * @param {Map<string, { width: number, height: number }>} sizes Card sizes by node ID.
  * @returns {object} Graph for `elk.layout`.
@@ -294,7 +294,7 @@ function buildElkGraph(doc, nodesByParent, sizes) {
 /**
  * Rejects references that would crash ELK or drop nodes without a message.
  *
- * @param {object} doc Parsed DrawMyDiagram document.
+ * @param {object} doc Parsed PresentMyDiagrams document.
  * @param {Map<string, object>} byId Nodes by ID.
  * @throws {Error} When an ID repeats, or a parent or a line end is missing or forms a loop.
  */
@@ -380,7 +380,7 @@ function fitGroup(group, children) {
 /**
  * Splits a deck into one block of nodes per slide.
  *
- * @param {object} doc Parsed DrawMyDiagram document.
+ * @param {object} doc Parsed PresentMyDiagrams document.
  * @param {Map<string, object>} byId Nodes by ID.
  * @returns {Set<string>[] | null} Top-level node IDs of each slide, or `null` when lines join
  *   slides or a top-level node belongs to none, because one shared layout then reads better.
@@ -409,7 +409,7 @@ function getSlideBlocks(doc, byId) {
 /**
  * Places each slide of a deck beside the previous one.
  *
- * @param {object} doc Parsed DrawMyDiagram document.
+ * @param {object} doc Parsed PresentMyDiagrams document.
  * @param {Set<string>[]} blocks Node IDs of each slide.
  * @returns {Promise<object[]>} Nodes in file order with new geometry.
  */
@@ -463,7 +463,7 @@ function growToFit(node) {
 /**
  * Computes coordinates and sizes for a diagram document in memory.
  *
- * @param {object} input Parsed DrawMyDiagram document.
+ * @param {object} input Parsed PresentMyDiagrams document.
  * @returns {Promise<object>} New document with updated node geometry.
  * @throws {Error} When a parent or a line end does not exist.
  */

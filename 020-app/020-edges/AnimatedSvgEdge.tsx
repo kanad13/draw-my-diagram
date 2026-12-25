@@ -59,14 +59,14 @@ export function AnimatedSvgEdge({
         }}
       />
       {animationsEnabled && !slideDimmed ? (
-        <circle r="4" fill={toneStyle.dot} opacity={opacity} data-dmd-animated-dot={id}>
+        <circle r="4" fill={toneStyle.dot} opacity={opacity} data-pmd-animated-dot={id}>
           <animateMotion dur={dur} repeatCount="indefinite" path={edgePath} />
         </circle>
       ) : null}
       {data?.label ? (
         <EdgeLabelRenderer>
           <div
-            data-dmd-edge-label={id}
+            data-pmd-edge-label={id}
             style={{
               position: 'absolute',
               transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,

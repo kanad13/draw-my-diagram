@@ -5,7 +5,7 @@ This file holds the fixed project context and the active architectural decision 
 ## Project Context
 
 - **Locality:** Diagrams stay on the user's computer. The scripts and the built HTML send no data anywhere and need no website. A cloud AI agent still sends its provider what it reads.
-- **Licensing:** DrawMyDiagram uses the [MIT license](../LICENSE). Every package inside `dist/index.html` uses MIT, ISC, or BSD-3-Clause. Build and test tools also use free licenses, such as Apache-2.0, EPL-2.0, and MPL-2.0. Tools that need a paid license stay excluded.
+- **Licensing:** PresentMyDiagrams uses the [MIT license](../LICENSE). Every package inside `dist/index.html` uses MIT, ISC, or BSD-3-Clause. Build and test tools also use free licenses, such as Apache-2.0, EPL-2.0, and MPL-2.0. Tools that need a paid license stay excluded.
 - **Delivery:** One offline file, `dist/index.html`, holds every diagram behind a dropdown and opens over `file://` without a web server.
 - **Authoring:** AI agents, including smaller models, write diagram JSON from plain-language prompts. The closed contract and the automated checks keep their results valid.
 
@@ -144,7 +144,7 @@ This file holds the fixed project context and the active architectural decision 
 
 ### Selected approach
 
-- Drive both themes from one `.dark` class on `<html>`, React Flow's `colorMode`, and the `--dmd-*` CSS properties in [styles.css](../020-app/styles.css).
+- Drive both themes from one `.dark` class on `<html>`, React Flow's `colorMode`, and the `--pmd-*` CSS properties in [styles.css](../020-app/styles.css).
 - Follow the system theme by default. Save a reader's choice in `localStorage`, and ignore the error when `file://` blocks storage.
 - Allow only the six named tones in diagram JSON.
 - In dark mode, use opaque cards on a darker canvas, so grid dots and group fills never show through text.
@@ -316,7 +316,7 @@ This file holds the fixed project context and the active architectural decision 
 
 ### Selected approach
 
-- Deploy `dist/index.html` to GitHub Pages (`https://kanad13.github.io/draw-my-diagram/`) through `.github/workflows/pages.yml` on push to `main` and manual dispatch.
+- Deploy `dist/index.html` to GitHub Pages (`https://presentmydiagrams.com/demo/`) through `.github/workflows/pages.yml` on push to `main` and manual dispatch.
 - Keep the hosted page read-only and limited to the bundled public sample diagrams.
 - Keep user authoring, layout, verification, PDF export, and personal diagrams 100% local and offline.
 

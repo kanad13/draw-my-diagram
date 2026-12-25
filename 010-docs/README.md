@@ -12,7 +12,7 @@ New readers start with [030-user-guide.md](030-user-guide.md) and [040-tool-comp
 
 ```mermaid
 ---
-title: "DrawMyDiagram Authoring and Build Pipeline"
+title: "PresentMyDiagrams Authoring and Build Pipeline"
 ---
 flowchart LR
   classDef default fill:#64748B1F,stroke:#64748B,stroke-width:1.5px;

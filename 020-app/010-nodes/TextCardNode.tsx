@@ -2,7 +2,7 @@
  * Plain-text bulleted card node (`textCard`) for slide-camera decks and notes.
  *
  * Renders concise, wrapped bullet items with pure Tailwind CSS typography and
- * zero Markdown dependencies. Exposes `data-dmd-card-body="true"` so the
+ * zero Markdown dependencies. Exposes `data-pmd-card-body="true"` so the
  * visual check can find clipped text.
  */
 import { useState } from 'react';
@@ -30,13 +30,13 @@ export function TextCardNode({ data, selected }: NodeProps<AppNode>) {
       className="relative h-full w-full"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      data-dmd-node={data.id}
+      data-pmd-node={data.id}
     >
       <NodeTooltip text={data.tooltip} visible={hovered && !selected} />
       <NodeAppendix appendix={data.appendix} tone={data.tone} belowLink={Boolean(data.opensDiagram)} />
       <BaseNodeFrame tone={data.tone} selected={selected}>
         <div
-          data-dmd-card-body="true"
+          data-pmd-card-body="true"
           style={{
             paddingLeft: pad.left || 16,
             paddingRight: pad.right || 16,
