@@ -83,7 +83,7 @@ flowchart LR
 | `npm run dev` | Starts a local server that reloads after each edit. |
 | `npm run layout -- <id>` | Sizes and places the cards of one diagram. Without `-- <id>`, it handles every diagram. |
 | `npm run build` | Checks the viewer's types and writes `dist/index.html`. It does not check diagram files. |
-| `npm run setup:browser` | Downloads the Chromium browser that the PDF export and the checks use. Run it once. |
+| `npm run setup:browser` | Downloads the browsers that the PDF export and the checks use: Chromium, and WebKit for Safari. Run it once. |
 | `npm run verify` | Runs [every check](090-tests/README.md), including a new build. |
 | `npm run export:pdf -- <id>` | Builds the viewer and writes `exports/<id>.pdf`. |
 | `npm run capture:docs` | Takes the screenshots in the docs again. It needs a fresh build and every bundled sample. The checks fail when the viewer is newer than the screenshots. |

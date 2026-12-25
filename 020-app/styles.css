@@ -73,14 +73,6 @@ body,
   cursor: pointer;
 }
 
-/* Cards and lines set their own cursor, which would hide that the next drag draws a box. */
-[data-dmd-area-armed="true"] :is(.react-flow__pane, .react-flow__node, .react-flow__edge, .react-flow__edgelabel-renderer) {
-  &,
-  & * {
-    cursor: crosshair !important;
-  }
-}
-
 /* React Flow removes the browser outline, so keyboard users need a visible replacement. */
 .react-flow__node:focus-visible {
   outline: 3px solid var(--dmd-tone-blue-stroke);

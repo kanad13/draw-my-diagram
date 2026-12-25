@@ -19,7 +19,7 @@ DrawMyDiagram keeps architecture diagrams and walkthrough decks current. You des
   - Run `npm install`, then `npm run build`.
   - Double-click `dist/index.html`. It needs no server, website, or account, and your diagrams stay on your computer.
 - **Prepare the checks and the PDF export:**
-  - Run `npm run setup:browser` once. It downloads the browser that both use.
+  - Run `npm run setup:browser` once. It downloads the browsers that they use.
   - On Linux, run `npx playwright install --with-deps chromium` instead. It also installs system libraries.
 - **Switch between diagrams:**
   - Use the dropdown at the top left.
@@ -111,21 +111,24 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
 
 ## 5. Explore and Inspect Diagrams
 
+- **Learn what a button does:**
+  - Rest the pointer on any button, dropdown, or text box. A short tooltip explains it and names its key.
 - **Move around the canvas:**
   - Drag the empty canvas to move it.
   - Press `0` or choose **Fit View** to see the whole diagram. Both leave Slide View.
   - Select **Map** to show or hide the small map. Drag inside it to move around. It starts hidden in narrow windows.
 - **Zoom in and out:**
-  - Scroll or pinch to zoom. On a touchscreen, pinch on the empty canvas.
+  - Scroll or pinch to zoom.
   - Press `+` or `-` to zoom on the center of the canvas.
   - Double-click the empty canvas to zoom in on that spot.
-  - Use the zoom slider or the percentage list in the bottom-left bar. The slider hides when the canvas is narrow.
+  - Use the zoom buttons, the slider, or the percentage list in the bottom-left bar. The buttons and the slider hide when the canvas is narrow.
 - **Zoom to an area:**
   - Hold the right mouse button and drag a box. When you release the button, the view zooms in until the box just fits the canvas.
-  - On a trackpad or touchscreen, press `Z` or select **Area** first. Then drag the box as usual.
+  - Without a right mouse button, use the zoom buttons or the `+` key instead.
   - Press `Escape` to cancel a box.
   - The viewer zooms to 250% at most, so space can remain around a small box. It ignores a box only a few pixels wide or high.
 - **Return from a zoom:**
+  - Press `0` or choose **Fit View** to see the whole diagram.
   - Click the right mouse button twice, quickly, in the same spot on the canvas. In Slide View, the camera frames the slide again. In Overview, it shows the whole diagram.
   - A right-click on the canvas does not open the browser menu. On a Mac, `Ctrl`+click still opens it.
 
@@ -173,7 +176,8 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
 | `/` or `Cmd/Ctrl+K` | Search for a card |
 | `0` | Show the whole diagram |
 | `+` / `-` | Zoom in or out |
-| `Z` | Draw a box to zoom into |
+| `Right-drag` | Zoom to a box |
+| `Double right-click` | Reset the zoom |
 | `ArrowRight` / `ArrowLeft` | Next or previous step or slide |
 | `Home` / `End` | First or last slide |
 | `Enter` | Open the details of the focused card or line |
@@ -226,7 +230,7 @@ Diagrams use text, borders, and six colors with fixed meanings. The **Building B
   - Ask your agent to route the line from the top or bottom of the card.
   - Or move the cards apart as [section 6](#6-adjust-and-pin-layouts-with-devtools) describes.
 - **The page stays blank:**
-  - Open the file in a current version of Chrome or Edge. The checks run in Chromium only.
+  - Open the file in a current version of Chrome or Safari. The checks cover Chrome and Safari on a Mac.
   - If a company policy blocks scripts in local files, run `npx vite preview` and open the address that it prints.
 - **You want to change the viewer itself:**
   - Follow [the extension steps](../020-app/README.md#architecture-and-how-to-extend).

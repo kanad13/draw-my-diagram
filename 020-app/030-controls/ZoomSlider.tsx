@@ -24,6 +24,7 @@ export function ZoomSlider() {
       <button
         type="button"
         aria-label="Zoom out"
+        title="Zoom out (-)"
         onClick={() => onZoomStep?.(-1)}
         className="flex h-6 w-6 items-center justify-center rounded border border-slate-200 bg-white font-mono text-xs text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
       >
@@ -36,6 +37,7 @@ export function ZoomSlider() {
         step="any"
         value={zoom}
         aria-label="Zoom slider"
+        title="Drag to zoom"
         aria-valuetext={`${Math.round(zoom * 100)}%`}
         {...blur.props}
         onPointerUp={(e) => blur.afterChange(e.currentTarget)}
@@ -49,6 +51,7 @@ export function ZoomSlider() {
       <button
         type="button"
         aria-label="Zoom in"
+        title="Zoom in (+)"
         onClick={() => onZoomStep?.(1)}
         className="flex h-6 w-6 items-center justify-center rounded border border-slate-200 bg-white font-mono text-xs text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
       >

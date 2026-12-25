@@ -147,7 +147,7 @@ export function SlideControls({
       <Panel
         position="bottom-center"
         data-dmd-slide-controls="true"
-        className="flex max-w-[95cqw] flex-col items-center gap-1.5 @max-[940px]:!mb-16"
+        className="flex max-w-[95cqw] flex-col items-center gap-1.5 @max-[800px]:!mb-16"
       >
         <div ref={containerRef} className="relative flex flex-col items-center gap-1.5">
           {pickerOpen ? (
@@ -166,6 +166,7 @@ export function SlideControls({
                     key={slide.id}
                     type="button"
                     role="menuitem"
+                    title={`Go to slide ${idx + 1}`}
                     aria-current={isCurrent}
                     onClick={() => {
                       onSelectSlide(idx);
@@ -194,6 +195,7 @@ export function SlideControls({
             <button
               type="button"
               aria-label="Previous step or slide"
+              title="Previous step or slide (←)"
               aria-disabled={isSlides && atFirst}
               onClick={onPrev}
               className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -206,6 +208,7 @@ export function SlideControls({
               type="button"
               data-dmd-slide-counter="true"
               aria-label={`${activeIndex + 1} / ${slides.length}: choose a slide`}
+              title="Choose a slide"
               aria-haspopup="menu"
               aria-expanded={pickerOpen}
               onClick={() => {
@@ -220,6 +223,7 @@ export function SlideControls({
             <button
               type="button"
               aria-label="Next step or slide"
+              title="Next step or slide (→)"
               aria-disabled={isSlides && atLast}
               onClick={onNext}
               className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -232,6 +236,7 @@ export function SlideControls({
             <button
               type="button"
               data-dmd-slide-toggle="true"
+              title={isSlides ? 'Leave the slides and see the whole diagram (0)' : 'Show the diagram one slide at a time (→)'}
               onClick={() => {
                 setPickerOpen(false);
                 onToggleMode();

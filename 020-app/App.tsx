@@ -90,7 +90,6 @@ const SEARCH_MOVE_MS = 250;
 const AREA_MOVE_MS = 250;
 const ZOOM_STEP_MS = 150; // Short, so a step feels immediate.
 
-const AREA_KEYS = new Set(['z', 'Z']); // Caps Lock sends the capital letter.
 // `+` needs Shift on many keyboards, so its key also works without Shift.
 const ZOOM_KEYS: Record<string, 1 | -1> = { '+': 1, '=': 1, '-': -1 };
 
@@ -149,7 +148,6 @@ function DiagramWorkspace({
   const [showDevTools, setShowDevTools] = useState(false);
   // The info and shortcuts popups share one corner, so only one can be open.
   const [openPopup, setOpenPopup] = useState<'shortcuts' | 'about' | null>(null);
-  const [isAreaArmed, setIsAreaArmed] = useState(false);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DetailPayload | null>(null);
   const slides = useMemo(() => activeDoc.slides ?? [], [activeDoc]);
@@ -252,7 +250,6 @@ function DiagramWorkspace({
     setEdges(initial.edges);
     setDetail(null);
     setHoveredNodeId(null);
-    setIsAreaArmed(false);
     frameRequestRef.current();
     // Following a link removes the button that had focus, so continue from the canvas.
     if (document.activeElement === document.body) canvasRef.current?.focus();
@@ -470,12 +467,10 @@ function DiagramWorkspace({
       if (event.key === '/') run(focusSearch);
       else if (event.key === '?') run(() => setOpenPopup((prev) => (prev === 'shortcuts' ? null : 'shortcuts')));
       else if (event.key === '0') run(showOverview);
-      // A dropdown jumps to an option when the reader types its first letter.
-      else if (AREA_KEYS.has(event.key) || event.key in ZOOM_KEYS) {
-        // A held key would switch the mode on and off, and restart each glide before it moves.
+      else if (event.key in ZOOM_KEYS) {
+        // A held key would race to the limit, and a dropdown uses typed characters to find an option.
         if (event.repeat || active?.matches('select')) return;
-        if (AREA_KEYS.has(event.key)) run(() => setIsAreaArmed((prev) => !prev));
-        else run(() => zoomStep(ZOOM_KEYS[event.key]));
+        run(() => zoomStep(ZOOM_KEYS[event.key]));
       }
       else if (!hasSlides || ownsArrowKeys(active)) return;
       else if (event.key === 'ArrowRight') run(() => moveBy(1));
@@ -534,6 +529,7 @@ function DiagramWorkspace({
             <span className="h-4 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
             <select
               aria-label="Select diagram"
+              title="Choose a diagram"
               value={activeDoc.id}
               {...switcherBlur.props}
               onChange={(e) => {
@@ -560,6 +556,7 @@ function DiagramWorkspace({
             <button
               type="button"
               data-dmd-theme="true"
+              title="Change the theme: system, light, or dark"
               onClick={cyclePreference}
               className={`${HEADER_BUTTON} ${QUIET_BUTTON}`}
             >
@@ -568,6 +565,7 @@ function DiagramWorkspace({
             <button
               type="button"
               data-dmd-motion="true"
+              title={isMotionOn ? 'Stop moving dots and camera glides' : 'Start moving dots and camera glides'}
               onClick={() => setMotionChoice(!isMotionOn)}
               className={`${HEADER_BUTTON} ${
                 isMotionOn
@@ -580,6 +578,7 @@ function DiagramWorkspace({
             <button
               type="button"
               data-dmd-devtools="true"
+              title="Show the position and size of every card, for editing the diagram"
               aria-pressed={showDevTools}
               onClick={() => setShowDevTools((prev) => !prev)}
               className={`${HEADER_BUTTON} font-mono ${showDevTools ? PRESSED_BUTTON : QUIET_BUTTON}`}
@@ -595,7 +594,6 @@ function DiagramWorkspace({
             tabIndex={-1}
             onFocus={handleCanvasFocus}
             onKeyDown={handleCanvasKeyDown}
-            data-dmd-area-armed={isAreaArmed}
             className="@container relative h-full min-w-0 flex-1 outline-none"
           >
             <ReactFlow
@@ -645,6 +643,7 @@ function DiagramWorkspace({
                   <button
                     type="button"
                     data-dmd-back="true"
+                    title={`Go back to ${returnTitle}`}
                     onClick={() => window.history.back()}
                     className="max-w-60 truncate rounded-md border border-slate-300 bg-white/95 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-800/95 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
@@ -662,24 +661,16 @@ function DiagramWorkspace({
 
                 <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white/95 px-2 py-1.5 shadow-xs dark:border-slate-700 dark:bg-slate-900/95">
                   {/* On a narrow canvas the slider would run under the slide bar; ZoomSelect still covers zooming. */}
-                  <div className="hidden items-center gap-2 @min-[1270px]:flex">
+                  <div className="hidden items-center gap-2 @min-[1180px]:flex">
                     <ZoomSlider />
                     {BAR_DIVIDER}
                   </div>
                   <ZoomSelect />
-                  <button
-                    type="button"
-                    aria-label="Zoom to an area"
-                    aria-pressed={isAreaArmed}
-                    onClick={() => setIsAreaArmed((prev) => !prev)}
-                    className={`${BAR_BUTTON} ${isAreaArmed ? PRESSED_BUTTON : QUIET_BUTTON}`}
-                  >
-                    Area
-                  </button>
                   {BAR_DIVIDER}
                   <button
                     type="button"
                     data-dmd-map="true"
+                    title={showMiniMap ? 'Hide the small map' : 'Show a small map of the whole diagram'}
                     aria-pressed={showMiniMap}
                     onClick={() => setMiniMapChoice(!showMiniMap)}
                     className={`${BAR_BUTTON} ${showMiniMap ? PRESSED_BUTTON : QUIET_BUTTON}`}
@@ -689,6 +680,7 @@ function DiagramWorkspace({
                   <button
                     type="button"
                     aria-label="Toggle keyboard shortcuts"
+                    title="Show keyboard and mouse shortcuts (?)"
                     aria-expanded={openPopup === 'shortcuts'}
                     onClick={() => setOpenPopup((prev) => (prev === 'shortcuts' ? null : 'shortcuts'))}
                     className={`${BAR_BUTTON} ${openPopup === 'shortcuts' ? PRESSED_BUTTON : QUIET_BUTTON}`}
@@ -698,6 +690,7 @@ function DiagramWorkspace({
                   <button
                     type="button"
                     aria-label="Toggle about panel"
+                    title="Show the creator, version, and licenses"
                     aria-expanded={openPopup === 'about'}
                     onClick={() => setOpenPopup((prev) => (prev === 'about' ? null : 'about'))}
                     className={`${BAR_BUTTON} ${openPopup === 'about' ? PRESSED_BUTTON : QUIET_BUTTON}`}
@@ -722,8 +715,6 @@ function DiagramWorkspace({
             </ReactFlow>
             <MarqueeZoom
               canvasRef={canvasRef}
-              isArmed={isAreaArmed}
-              onDisarm={() => setIsAreaArmed(false)}
               onFrameArea={frameArea}
               onReset={resetView}
             />

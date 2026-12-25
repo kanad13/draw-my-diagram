@@ -41,6 +41,7 @@ export function AboutPanel({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           aria-label="Close about panel"
+          title="Close (Esc)"
           onClick={onClose}
           className="rounded px-1 font-mono text-xs text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-400 dark:hover:bg-slate-800"
         >
@@ -80,6 +81,7 @@ export function AboutPanel({ onClose }: { onClose: () => void }) {
       <button
         type="button"
         aria-expanded={showLicenses}
+        title="License text of every package inside this file"
         onClick={() => setShowLicenses((prev) => !prev)}
         className="mt-2 rounded border border-slate-200 px-2 py-0.5 text-[11px] font-medium hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:hover:bg-slate-800"
       >

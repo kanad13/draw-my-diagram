@@ -74,6 +74,7 @@ export function NodeSearch({
         type="search"
         role="combobox"
         aria-label="Search cards"
+        title="Find a card by any text on it (/)"
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={listId}

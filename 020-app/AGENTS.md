@@ -18,5 +18,6 @@ Extends [../AGENTS.md](../AGENTS.md) for files inside `020-app/`.
 - **Same contract:** Change [types.ts](types.ts) and [../030-diagrams/010-schema.json](../030-diagrams/010-schema.json) together.
 - **Credit:** Read the credit from `__DMD_ABOUT__`, which [../vite.config.ts](../vite.config.ts) fills. Never type it into a component.
 - **Keyboard:** Every action needs a keyboard path and a visible focus ring. Give focus back when a panel closes ([useReturnFocus.ts](useReturnFocus.ts)).
+- **Tooltips:** Give every button, dropdown, and text box a `title` that says what it does, and its key in parentheses. When a button switches something, change the `title` with its state.
 - **Test hooks:** Mark an element that a check needs with a `data-dmd-*` attribute. When you rename one, update every file in [../090-tests/README.md](../090-tests/README.md) and [../040-scripts/README.md](../040-scripts/README.md) that uses it.
 - **Articulation:** Write comments for frontend maintainers who have not seen the repository.

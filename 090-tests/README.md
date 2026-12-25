@@ -12,7 +12,7 @@ Run the full suite from the repository root:
 npm run verify
 ```
 
-It needs Node.js 22 or newer, `npm install`, and one run of `npm run setup:browser`. On Linux, run `npx playwright install --with-deps chromium` instead. Without the matching Chromium, the checks print a warning and use an older download or an installed Chrome.
+It needs Node.js 22 or newer, `npm install`, and one run of `npm run setup:browser`. On Linux, run `npx playwright install --with-deps chromium` instead. Without the matching browsers, the checks print a warning and use older downloads, or an installed Chrome in place of Chromium.
 
 The [verify workflow](../.github/workflows/verify.yml) runs the same command on GitHub for every pull request and every push to `main`.
 
@@ -26,7 +26,7 @@ The [verify workflow](../.github/workflows/verify.yml) runs the same command on 
 | `npm run check:unit` | Changing a script, a rule, or a checker | The layout, deck rules, page addresses, and all three static checkers give the right result, also for broken input. |
 | `npm run build` | Changing the viewer | The viewer code in `020-app/` has no type errors, and the build works. |
 | `npm run check:visual` | Changing a diagram or the viewer | In every diagram, slide, and step, everything in the file appears, no text is hidden or cut off, and nothing overlaps. |
-| `npm run check:navigation` | Changing the viewer | The controls, mouse and touch gestures, shortcuts, and page addresses of the viewer work. The user guide names only controls that exist, and lists every shortcut. The file carries its credit and licenses. |
+| `npm run check:navigation` | Changing the viewer | The controls, tooltips, mouse gestures, shortcuts, and page addresses of the viewer work. The user guide names only controls that exist, and lists every shortcut. On a Mac, it runs in the engines of both Chrome and Safari. The file carries its credit and licenses. |
 | `npm run check:export` | Changing the viewer or the export | Each diagram prints to a PDF with the right pages, cards, lines, and text. A failed export writes no file. |
 
 - The last three commands need a current build, and stop when the build is older than its sources.
@@ -44,7 +44,7 @@ The [verify workflow](../.github/workflows/verify.yml) runs the same command on 
 - **Label and line:** A label can sit closer to another line than to its own. Look at the pictures in `.verify-artifacts/` after every diagram change.
 - **Sentences in the guide:** The navigation check compares names and keys, not what a sentence says about them. Read the affected section when a control changes its behavior.
 - **Pictures:** The docs check proves that a picture is current, not that it looks right. Open each changed picture.
-- **Other browsers and devices:** The checks run in Chromium with simulated input. Try a mouse gesture on Windows, in Firefox, and on a real trackpad after you change [MarqueeZoom.tsx](../020-app/030-controls/MarqueeZoom.tsx). On Windows, also release a box over the top bar.
+- **Safari itself:** The navigation check uses WebKit, the engine inside Safari, with simulated input. On Linux, it runs in Chromium only.
 - **Deleted samples:** `check:navigation` uses the bundled samples. It skips a scenario whose sample is missing, and prints how many it skipped. `check:docs` skips the screenshots when any of their samples is missing.
 - **Scripts and tests:** TypeScript checks only `020-app/`.
 
