@@ -159,6 +159,11 @@ export async function runSiteCheck() {
     assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1, `${rel}: expected exactly one <h1>`);
   }
 
+  for (const rel of ['index.html', 'features/index.html', 'get-started/index.html']) {
+    const html = fs.readFileSync(path.join(SITE_DIR, rel), 'utf8');
+    assert.ok(/<video [^>]*preload="none"[^>]*src="https:\/\/github\.com\/user-attachments\//.test(html), `${rel}: missing video`);
+  }
+
   // Render landing page in light, dark, and mobile viewports and save screenshots.
   fs.mkdirSync(ARTIFACTS_DIR, { recursive: true });
   const server = await startStaticServer();

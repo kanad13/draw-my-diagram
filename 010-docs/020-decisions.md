@@ -323,6 +323,7 @@ This file holds the fixed project context and the active architectural decision 
 - Write the website for readers who are not programmers. Keep implementation detail in the repository documents.
 - Open every link in a new tab without a referrer, and link to each destination once per page.
 - Serve script-free pages with a strict Content Security Policy, plus `sitemap.xml`, `robots.txt`, `llms.txt`, a social preview image, JSON-LD structured data, and `CNAME`.
+- Embed the tour, slides, and AI assistant videos from their GitHub attachment addresses. Load nothing until a reader plays one.
 - Write short legal notices about the website that name no person and give GitHub tickets as the only contact. The owner accepts that they leave out items that EU and German law list.
 - Deploy `dist-site/` through `.github/workflows/pages.yml` on push to `main` and manual dispatch.
 - Keep user authoring, layout, verification, PDF export, and personal diagrams 100% local and offline.

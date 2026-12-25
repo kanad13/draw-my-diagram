@@ -34,6 +34,8 @@ Open the project folder in your AI coding assistant and describe what you want.
 
 Name the parts you know. The assistant marks missing details as "to confirm".
 
+@video(ai-update "A request in plain words adds a loyalty program card. The assistant rebuilds and checks the diagram.")
+
 ## 3. Check it and share it
 
 Reload the page and read the diagram. Then send `dist/index.html` to your audience, or ask for a PDF.

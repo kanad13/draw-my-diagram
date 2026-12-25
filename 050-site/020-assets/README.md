@@ -18,6 +18,9 @@ Holds the stylesheet, icons, home page pictures, and social preview image copied
 - [090-cloud-architecture.png](090-cloud-architecture.png): Home page close-up of a cloud architecture diagram.
 - [100-data-model.png](100-data-model.png): Home page close-up of a data model.
 - [110-incident-timeline.png](110-incident-timeline.png): Home page close-up of an incident timeline.
+- [120-video-hero.jpg](120-video-hero.jpg): Still shown before the tour video plays.
+- [130-video-present-and-reveal.jpg](130-video-present-and-reveal.jpg): Still for the slides video.
+- [140-video-ai-update.jpg](140-video-ai-update.jpg): Still for the AI assistant video.
 
 ## Icon Credit
 

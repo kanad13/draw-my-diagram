@@ -8,7 +8,7 @@
  * Invariants:
  *   - Every link opens in a new tab and sends no referrer.
  *   - A page links to each destination once.
- *   - Pages run no scripts and load nothing from other hosts.
+ *   - Pages run no scripts. Only videos load from another host, and only when a reader plays one.
  *   - Guide Markdown uses absolute site URLs, which the build makes root-relative.
  *
  * Usage: npm run build:site
@@ -40,6 +40,14 @@ const SHOTS = {
   '120-zoom-to-area.png': 'zoom-into-large-diagram.png',
 };
 
+// The publish script writes the upload addresses, so no page holds one that someone typed.
+const VIDEOS_FILE = path.join(ROOT, '010-docs', '010-assets', '140-videos.json');
+const VIDEOS = {
+  hero: { poster: '120-video-hero.jpg', label: 'Tour of PresentMyDiagrams' },
+  'present-and-reveal': { poster: '130-video-present-and-reveal.jpg', label: 'Presenting a diagram step by step' },
+  'ai-update': { poster: '140-video-ai-update.jpg', label: 'Asking an AI assistant to change a diagram' },
+};
+
 const AUTHOR_URL = 'https://www.kunal-pathak.com/';
 const ISSUES_URL = `${MADE_WITH.repository}/issues`;
 
@@ -63,6 +71,8 @@ const ASSETS = {
 const CSP = [
   "default-src 'self'",
   "script-src 'none'",
+  // A GitHub attachment redirects to a signed address on Amazon S3, so both hosts need access.
+  "media-src https://github.com https://*.s3.amazonaws.com",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
@@ -88,6 +98,14 @@ function figure(source, alt, caption) {
   const name = SHOTS[source];
   if (!name) throw new Error(`050-site: ${source} is not listed in SHOTS in 090-build-site.mjs.`);
   return `<figure><img class="shot" src="/assets/${name}" alt="${escapeHtml(alt)}" width="1280" height="720" loading="lazy" /><figcaption>${escapeHtml(caption)}</figcaption></figure>`;
+}
+
+/** Draws one silent video that downloads nothing until the reader presses play. */
+function video(name, caption) {
+  const clip = VIDEOS[name];
+  const url = JSON.parse(fs.readFileSync(VIDEOS_FILE, 'utf8')).clips[name]?.url;
+  if (!clip || !url) throw new Error(`050-site: no video named ${name}. Check VIDEOS and 140-videos.json.`);
+  return `<figure><video class="shot" controls muted playsinline preload="none" poster="/assets/video-${name}.jpg" aria-label="${escapeHtml(clip.label)}" src="${escapeHtml(url)}"></video><figcaption>${escapeHtml(caption)}</figcaption></figure>`;
 }
 
 /** Parses inline Markdown bold, italic, code, and links. */
@@ -147,6 +165,12 @@ function renderMarkdown(markdown) {
     const image = /^!\[([^\]]+)\]\(([^\s)]+)\s+"([^"]+)"\)$/.exec(line);
     if (image) {
       out.push(figure(path.basename(image[2]), image[1], image[3]));
+      i += 1;
+      continue;
+    }
+    const clip = /^@video\(([a-z-]+) "([^"]+)"\)$/.exec(line);
+    if (clip) {
+      out.push(video(clip[1], clip[2]));
       i += 1;
       continue;
     }
@@ -316,6 +340,11 @@ function homeBody(guides) {
       <img class="shot" src="/assets/ai-diagram-presentation.png" width="1530" height="870" alt="A pizza order drawn as connected boxes and shown as the first slide of a presentation" />
     </picture>
 
+    <section class="narrow">
+      <h2>See it in one minute</h2>
+      ${video('hero', 'Silent tour: ask for a diagram, present it step by step, open the details, and zoom in.')}
+    </section>
+
     <section>
       <h2>What you get</h2>
       <ul class="grid">${HOME_FEATURES.map(([h, t]) => `<li><h3>${h}</h3><p>${t}</p></li>`).join('')}</ul>
@@ -341,7 +370,7 @@ function homeBody(guides) {
     <section class="band">
       <h2>Open source, and yours to change</h2>
       <p>The whole tool is public: the viewer, the layout, the checks, and this website. Use it at work, copy it, and change it under the ${link(`${MADE_WITH.repository}/blob/main/LICENSE`, 'MIT license')}.</p>
-      <p class="links">${link(`${MADE_WITH.repository}#full-walkthrough`, 'Watch the walkthrough videos')}${link(`${MADE_WITH.repository}/blob/main/010-docs/030-user-guide.md`, 'Read the user guide')}${link(ISSUES_URL, 'Report a problem or suggest a feature')}</p>
+      <p class="links">${link(`${MADE_WITH.repository}#see-every-interaction-in-action`, 'Watch more videos')}${link(`${MADE_WITH.repository}/blob/main/010-docs/030-user-guide.md`, 'Read the user guide')}${link(ISSUES_URL, 'Report a problem or suggest a feature')}</p>
     </section>
 
     <section class="narrow">
@@ -376,6 +405,8 @@ function noticePages() {
         <p>Cloudflare, Inc. provides domain name services for this website.</p>
         <h2>Preferences stored on your device</h2>
         <p>The demonstration page may store your display preferences in your own browser. These preferences are not transmitted to us or to any other party.</p>
+        <h2>Videos</h2>
+        <p>Videos on this website are delivered by GitHub and its storage provider, Amazon Web Services. Your browser contacts them only when you play a video, and they then receive your IP address.</p>
         <h2>Third-party websites</h2>
         <p>This website contains links to third-party websites. Their privacy practices are governed by their own policies, for which this website accepts no responsibility.</p>
         <h2>Changes to this notice</h2>
@@ -433,6 +464,10 @@ export function buildSite() {
   write('demo/index.html', fs.readFileSync(DIST_HTML));
   for (const [source, target] of Object.entries(ASSETS)) {
     write(target, fs.readFileSync(path.join(ASSETS_SRC, source)));
+  }
+
+  for (const [name, clip] of Object.entries(VIDEOS)) {
+    write(`assets/video-${name}.jpg`, fs.readFileSync(path.join(ASSETS_SRC, clip.poster)));
   }
 
   const guides = loadGuides();
@@ -580,7 +615,7 @@ ${list(guides.filter((g) => !g.nav))}
 `
   );
   // Pictures become their description, because a text reader cannot see them.
-  const plain = (body) => body.replace(/^!\[([^\]]+)\]\([^)]*\)$/gm, 'Picture: $1.');
+  const plain = (body) => body.replace(/^@video\([a-z-]+ "([^"]+)"\)$/gm, 'Video: $1').replace(/^!\[([^\]]+)\]\([^)]*\)$/gm, 'Picture: $1.');
   write(
     'llms-full.txt',
     [

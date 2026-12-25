@@ -23,6 +23,8 @@ lead: Your AI assistant draws the diagram. You explore it, present it, and share
 
 ![Slide showing two incident steps while the third is still hidden](../../010-docs/010-assets/080-reveal-steps.png "Step 2 of 3: the third box appears on the next key press")
 
+@video(present-and-reveal "Slides move around one diagram. The arrow keys reveal cards and reply lines one at a time.")
+
 ## Explain without clutter
 
 - **Details on click.** Select a box, a line, or a button on a line to read the explanation in a side panel.

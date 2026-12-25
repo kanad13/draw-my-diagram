@@ -14,6 +14,8 @@ Each slide moves the view to one part of the diagram and fades the rest. Your au
 
 ![A pizza order diagram shown as slide 1 of 5](../../010-docs/010-assets/010-start-here-slide.png "A slide is a view of the diagram itself")
 
+@video(present-and-reveal "Slides move around one diagram. The arrow keys reveal cards and reply lines one at a time.")
+
 ## What to ask for
 
 - *"Make slides that walk new staff through our checkout."*
