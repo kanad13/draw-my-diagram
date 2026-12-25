@@ -3,14 +3,15 @@
  *
  * Architectural Purpose:
  *   Keeps `dist/index.html` a 100% offline single-file viewer while deploying a
- *   crawlable landing page, static guide pages, structured data, and the live
- *   interactive demo at `dist-site/demo/index.html`.
+ *   crawlable landing page, six symmetrical guide pages, Privacy Notice, Legal
+ *   Notice, structured data, and the live interactive demo at `dist-site/demo/index.html`.
  *
  * Approach & Invariants:
  *   - Asserts `dist/index.html` is fresh and copies it byte-for-byte into
  *     `dist-site/demo/index.html`.
- *   - Compiles `050-site/010-guides/*.md` to zero-JavaScript HTML pages with a
- *     strict `script-src 'none'` Content Security Policy.
+ *   - Compiles `050-site/010-guides/*.md`, `/privacy/`, and `/legal/` to
+ *     zero-JavaScript HTML pages with a strict `script-src 'none'` CSP.
+ *   - Adds `target="_blank" rel="noopener noreferrer"` to every external link.
  *   - Rewrites absolute `https://presentmydiagrams.com/` links inside rendered
  *     guide body HTML to root-relative `/` paths so Markdown sources stay valid
  *     under `090-tests/010-structure-check.mjs` while keeping canonical, Open
@@ -29,8 +30,9 @@ const SITE_SRC = path.join(ROOT, '050-site');
 const GUIDES_SRC = path.join(SITE_SRC, '010-guides');
 const ASSETS_SRC = path.join(SITE_SRC, '020-assets');
 const DOC_ASSETS_SRC = path.join(ROOT, '010-docs', '010-assets');
+const ISSUES_URL = `${MADE_WITH.repository}/issues`;
 
-// Guide pages run no scripts and load only self-hosted stylesheets and images.
+// Guide and notice pages run no scripts and load only self-hosted stylesheets and images.
 const GUIDE_CSP = [
   "default-src 'self'",
   "script-src 'none'",
@@ -78,6 +80,10 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+function externalLink(href, label) {
+  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+}
+
 /** Parses inline Markdown bold, italic, code, and links. */
 function renderInline(raw) {
   const escaped = escapeHtml(raw);
@@ -88,7 +94,7 @@ function renderInline(raw) {
         const rel = url.slice(SITE_ORIGIN.length);
         return `<a href="${rel}">${label}</a>`;
       }
-      return `<a href="${url}" rel="noopener noreferrer">${label}</a>`;
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
     })
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>');
@@ -237,7 +243,7 @@ function renderShell({ title, description, canonical, ogType = 'website', jsonLd
     <meta name="color-scheme" content="light dark" />
     ${csp ? `<meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}" />` : ''}
     <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" />
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}" />
     <link rel="canonical" href="${escapeHtml(canonical)}" />
@@ -262,16 +268,14 @@ function renderShell({ title, description, canonical, ogType = 'website', jsonLd
     <header class="site-header">
       <div class="wrap nav">
         <a class="brand" href="/">
-          <img src="/favicon.svg" alt="" width="28" height="28" />
+          <img src="/favicon.svg" alt="" width="26" height="26" />
           <span>${escapeHtml(MADE_WITH.tool)}</span>
         </a>
         <nav class="nav-links" aria-label="Primary">
-          <a href="/vs-mermaid/">vs Mermaid</a>
-          <a href="/vs-drawio/">vs draw.io</a>
-          <a href="/diagram-to-slides/">Slides</a>
-          <a href="/ai-agent-diagrams/">AI Agents</a>
-          <a href="/offline-html-diagrams/">Offline HTML</a>
-          <a class="btn btn-primary btn-sm" href="/demo/">Open Demo</a>
+          <a class="nav-item" href="/#features">Features</a>
+          <a class="nav-item" href="/#guides">Guides</a>
+          <a class="nav-item" href="${escapeHtml(MADE_WITH.repository)}" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a class="btn btn-primary btn-sm" href="/demo/">Live Demo</a>
         </nav>
       </div>
     </header>
@@ -282,11 +286,14 @@ function renderShell({ title, description, canonical, ogType = 'website', jsonLd
       <div class="wrap footer-row">
         <div>
           <strong>${escapeHtml(MADE_WITH.tool)}</strong> · MIT License · Created by
-          <a href="https://www.kunal-pathak.com" rel="noopener noreferrer">${escapeHtml(MADE_WITH.creator)}</a>
+          ${externalLink('https://www.kunal-pathak.com/', escapeHtml(MADE_WITH.creator))}
         </div>
         <div class="footer-links">
+          <a href="/privacy/">Privacy Notice</a>
+          <a href="/legal/">Legal Notice</a>
+          <a href="/#guides">Guides</a>
           <a href="/demo/">Live Demo</a>
-          <a href="${escapeHtml(MADE_WITH.repository)}" rel="noopener noreferrer">GitHub</a>
+          ${externalLink(MADE_WITH.repository, 'GitHub Repository')}
           <a href="/sitemap.xml">Sitemap</a>
           <a href="/llms.txt">llms.txt</a>
         </div>
@@ -357,7 +364,7 @@ export function buildSite() {
         license: 'https://opensource.org/licenses/MIT',
         codeRepository: MADE_WITH.repository,
         screenshot: `${SITE_ORIGIN}/assets/010-start-here-slide.png`,
-        author: { '@type': 'Person', name: MADE_WITH.creator, url: 'https://www.kunal-pathak.com' },
+        author: { '@type': 'Person', name: MADE_WITH.creator, url: 'https://www.kunal-pathak.com/' },
       },
       {
         '@type': 'FAQPage',
@@ -380,21 +387,24 @@ export function buildSite() {
         step-by-step slides, detail drawers, and drill-down links inside one self-contained HTML file.
       </p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="/demo/">Try Live Interactive Demo</a>
-        <a class="btn btn-secondary" href="${escapeHtml(MADE_WITH.repository)}" rel="noopener noreferrer">View Source on GitHub</a>
+        <a class="btn btn-primary" href="/demo/">Open Live Demo</a>
+        <a class="btn btn-secondary" href="${escapeHtml(MADE_WITH.repository)}" target="_blank" rel="noopener noreferrer">View Source on GitHub</a>
       </div>
-      <p class="meta-note">No account, no tracking, zero runtime network requests. Opens over <code>file://</code>.</p>
+      <p class="meta-note">No account, no tracking, zero runtime network requests. Opens directly over <code>file://</code>.</p>
       <figure class="preview-card">
-        <img src="/assets/010-start-here-slide.png" alt="PresentMyDiagrams showing an interactive step-by-step slide walkthrough of the Pizza Order system" width="1280" height="720" />
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="/assets/060-dark-mode-multi-cloud.png" />
+          <img src="/assets/010-start-here-slide.png" alt="PresentMyDiagrams interactive diagram viewer showing a step-by-step walkthrough" width="1280" height="720" />
+        </picture>
         <figcaption class="preview-caption">
-          <span>Slide 1 of the bundled Pizza Order sample: step-by-step reveal over a live interactive canvas.</span>
-          <a href="/demo/">Open in viewer</a>
+          Adaptive light and dark themes bundled inside one offline <code>dist/index.html</code> file.
         </figcaption>
       </figure>
     </div>
 
-    <section aria-labelledby="why-heading">
-      <h2 id="why-heading">What you get instead of static boxes</h2>
+    <section id="features" aria-labelledby="features-heading">
+      <h2 id="features-heading">What you get instead of static boxes</h2>
+      <p class="section-intro">Every feature runs locally inside one HTML file with zero cloud lock-in.</p>
       <div class="grid-3">
         <div class="card">
           <h3>Step-by-step slides</h3>
@@ -424,25 +434,28 @@ export function buildSite() {
     </section>
 
     <section aria-labelledby="views-heading">
-      <h2 id="views-heading">Explore light overview and dark cloud architecture</h2>
+      <h2 id="views-heading">Light overview and dark cloud architecture</h2>
+      <p class="section-intro">Switch themes anytime in the viewer, or follow your operating system automatically.</p>
       <div class="grid-2">
         <figure class="preview-card" style="margin-top:0">
           <img src="/assets/020-start-here-overview.png" alt="PresentMyDiagrams full overview canvas of the Pizza Order sample" width="1280" height="720" loading="lazy" />
-          <figcaption class="preview-caption"><span>Full interactive overview with linked ER schema card</span></figcaption>
+          <figcaption class="preview-caption">Full interactive overview with linked ER schema card</figcaption>
         </figure>
         <figure class="preview-card" style="margin-top:0">
           <img src="/assets/060-dark-mode-multi-cloud.png" alt="PresentMyDiagrams dark mode view of the Multi-Cloud Active-Passive Deployment diagram" width="1280" height="720" loading="lazy" />
-          <figcaption class="preview-caption"><span>Automatic light and dark themes following your OS</span></figcaption>
+          <figcaption class="preview-caption">Dark mode with opaque cards and high-contrast edges</figcaption>
         </figure>
       </div>
     </section>
 
-    <section aria-labelledby="guides-heading">
+    <section id="guides" aria-labelledby="guides-heading">
       <h2 id="guides-heading">Guides and comparisons</h2>
-      <div class="grid-2">
+      <p class="section-intro">Compare tools, learn AI authoring workflows, and ship interactive docs offline.</p>
+      <div class="grid-3">
         ${guides
           .map(
             (g) => `<a class="card card-link" href="/${g.slug}/">
+              <span class="card-tag">${escapeHtml(g.eyebrow)}</span>
               <h3>${escapeHtml(g.h1)}</h3>
               <p>${escapeHtml(g.description)}</p>
               <span class="card-more">Read guide →</span>
@@ -481,7 +494,7 @@ open dist/index.html</code></pre>
     const outDir = path.join(SITE_DIR, guide.slug);
     fs.mkdirSync(outDir, { recursive: true });
     const canonical = `${SITE_ORIGIN}/${guide.slug}/`;
-    const related = guides.filter((other) => other.slug !== guide.slug).slice(0, 2);
+    const related = guides.filter((other) => other.slug !== guide.slug).slice(0, 3);
     const jsonLd = {
       '@context': 'https://schema.org',
       '@graph': [
@@ -491,7 +504,7 @@ open dist/index.html</code></pre>
           description: guide.description,
           url: canonical,
           mainEntityOfPage: canonical,
-          author: { '@type': 'Person', name: MADE_WITH.creator, url: 'https://www.kunal-pathak.com' },
+          author: { '@type': 'Person', name: MADE_WITH.creator, url: 'https://www.kunal-pathak.com/' },
           publisher: { '@type': 'Organization', name: MADE_WITH.tool, url: `${SITE_ORIGIN}/` },
         },
         {
@@ -523,18 +536,19 @@ open dist/index.html</code></pre>
         <h1>${escapeHtml(guide.h1)}</h1>
         <p class="lead">${escapeHtml(guide.lead)}</p>
         <div class="cta-row" style="margin-bottom:24px">
-          <a class="btn btn-primary" href="/demo/">Try Live Demo</a>
-          <a class="btn btn-secondary" href="${escapeHtml(MADE_WITH.repository)}" rel="noopener noreferrer">GitHub Repo</a>
+          <a class="btn btn-primary" href="/demo/">Open Live Demo</a>
+          <a class="btn btn-secondary" href="${escapeHtml(MADE_WITH.repository)}" target="_blank" rel="noopener noreferrer">View Source on GitHub</a>
         </div>
         ${guide.html}
       </article>
       ${renderFaqSection(guide.faq)}
       <section aria-labelledby="related-heading">
         <h2 id="related-heading">Related guides</h2>
-        <div class="grid-2">
+        <div class="grid-3">
           ${related
             .map(
               (r) => `<a class="card card-link" href="/${r.slug}/">
+                <span class="card-tag">${escapeHtml(r.eyebrow)}</span>
                 <h3>${escapeHtml(r.h1)}</h3>
                 <p>${escapeHtml(r.description)}</p>
                 <span class="card-more">Read guide →</span>
@@ -559,11 +573,87 @@ open dist/index.html</code></pre>
     );
   }
 
+  // Privacy Notice & Legal Notice pages (zero JS, strict CSP).
+  const noticePages = [
+    {
+      slug: 'privacy',
+      title: 'Privacy Notice — PresentMyDiagrams',
+      description: 'Privacy disclosures for presentmydiagrams.com and the offline PresentMyDiagrams viewer.',
+      eyebrow: 'Privacy & Hosting',
+      h1: 'Privacy Notice',
+      html: `
+        <h2>We hold no user data</h2>
+        <p>The PresentMyDiagrams viewer, offline layout script, schema validator, and PDF exporter run locally inside your browser or on your computer. The project has no backend, accounts, analytics, telemetry, tracking pixels, or cookies. When you select a theme or motion preference in the viewer, it stores only that preference in local browser storage (<code>localStorage</code>) on your device.</p>
+        <h2>Web hosting (presentmydiagrams.com)</h2>
+        <p>When you visit <code>presentmydiagrams.com</code> or its <code>/demo/</code> viewer, GitHub Pages (static host) and Cloudflare (DNS) receive your IP address and standard request metadata to deliver the page. Downloading the repository and opening <code>dist/index.html</code> over <code>file://</code> avoids these hosting requests entirely.</p>
+        <h2>AI coding agents</h2>
+        <p>PresentMyDiagrams uploads nothing. If you use a cloud AI coding agent (such as Claude Code, Cursor, or Codex) to author or edit diagram JSON files, that agent sends what it reads to its model provider under that provider's privacy terms.</p>
+        <h2>Questions</h2>
+        <p>For privacy questions, open an issue on ${externalLink(ISSUES_URL, 'GitHub Issues')}.</p>
+      `,
+    },
+    {
+      slug: 'legal',
+      title: 'Legal Notice — PresentMyDiagrams',
+      description: 'Maintainer, open-source license, and contact details for PresentMyDiagrams.',
+      eyebrow: 'Legal & License',
+      h1: 'Legal Notice',
+      html: `
+        <h2>Maintainer</h2>
+        <p>${externalLink('https://www.kunal-pathak.com/', 'Kunal Pathak')} (kunal-pathak.com)</p>
+        <h2>Purpose and license</h2>
+        <p>PresentMyDiagrams is a free, non-commercial, open-source tool released under the ${externalLink(`${MADE_WITH.repository}/blob/main/LICENSE`, 'MIT License')} for creating and presenting interactive architecture diagrams and walkthrough slide decks.</p>
+        <p>Every runtime package bundled inside <code>dist/index.html</code> uses the MIT, ISC, or BSD-3-Clause license. Select <strong>i</strong> in the bottom-left bar of the viewer to read every embedded license notice.</p>
+        <h2>Contact and source code</h2>
+        <p>For questions, bug reports, or legal inquiries, open an issue on ${externalLink(ISSUES_URL, 'GitHub Issues')}. Source code is published at ${externalLink(MADE_WITH.repository, MADE_WITH.repository)}.</p>
+      `,
+    },
+  ];
+
+  for (const page of noticePages) {
+    const outDir = path.join(SITE_DIR, page.slug);
+    fs.mkdirSync(outDir, { recursive: true });
+    const canonical = `${SITE_ORIGIN}/${page.slug}/`;
+    const jsonLd = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebPage',
+          name: page.h1,
+          description: page.description,
+          url: canonical,
+          publisher: { '@type': 'Organization', name: MADE_WITH.tool, url: `${SITE_ORIGIN}/` },
+        },
+      ],
+    };
+    const body = `
+      <article class="article">
+        <div class="breadcrumb"><a href="/">Home</a> / ${escapeHtml(page.h1)}</div>
+        <span class="eyebrow">${escapeHtml(page.eyebrow)}</span>
+        <h1>${escapeHtml(page.h1)}</h1>
+        ${page.html}
+      </article>
+    `;
+    fs.writeFileSync(
+      path.join(outDir, 'index.html'),
+      renderShell({
+        title: page.title,
+        description: page.description,
+        canonical,
+        jsonLd,
+        csp: GUIDE_CSP,
+        body,
+      })
+    );
+  }
+
   // Technical SEO files.
   const routes = [
     `${SITE_ORIGIN}/`,
     `${SITE_ORIGIN}/demo/`,
     ...guides.map((g) => `${SITE_ORIGIN}/${g.slug}/`),
+    `${SITE_ORIGIN}/privacy/`,
+    `${SITE_ORIGIN}/legal/`,
   ];
 
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -597,8 +687,10 @@ Sitemap: ${SITE_ORIGIN}/sitemap.xml
 
 - Website: ${SITE_ORIGIN}/
 - Live interactive demo: ${SITE_ORIGIN}/demo/
+- Privacy Notice: ${SITE_ORIGIN}/privacy/
+- Legal Notice: ${SITE_ORIGIN}/legal/
 - Source code (MIT license): ${MADE_WITH.repository}
-- Author: ${MADE_WITH.creator} (https://www.kunal-pathak.com)
+- Author: ${MADE_WITH.creator} (https://www.kunal-pathak.com/)
 
 ## Guides
 
