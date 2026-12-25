@@ -147,7 +147,7 @@ export function SlideControls({
       <Panel
         position="bottom-center"
         data-dmd-slide-controls="true"
-        className="flex max-w-[95cqw] flex-col items-center gap-1.5 @max-[800px]:!mb-16"
+        className="flex max-w-[95cqw] flex-col items-center gap-1.5 @max-[860px]:!mb-16"
       >
         <div ref={containerRef} className="relative flex flex-col items-center gap-1.5">
           {pickerOpen ? (
@@ -207,7 +207,7 @@ export function SlideControls({
               ref={counterRef}
               type="button"
               data-dmd-slide-counter="true"
-              aria-label={`${activeIndex + 1} / ${slides.length}: choose a slide`}
+              aria-label={`Slide ${activeIndex + 1} / ${slides.length}: choose a slide`}
               title="Choose a slide"
               aria-haspopup="menu"
               aria-expanded={pickerOpen}
@@ -215,9 +215,9 @@ export function SlideControls({
                 onFocusActive();
                 setPickerOpen((prev) => !prev);
               }}
-              className="flex min-w-[64px] items-center justify-center rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="flex min-w-[96px] items-center justify-center rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-slate-700"
             >
-              {activeIndex + 1} / {slides.length}
+              Slide {activeIndex + 1} / {slides.length}
             </button>
 
             <button

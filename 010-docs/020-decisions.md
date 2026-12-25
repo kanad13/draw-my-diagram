@@ -287,17 +287,19 @@ This file holds the fixed project context and the active architectural decision 
 
 ### Selected approach
 
-- Show motion, such as a zoom or a reveal, with short MP4 videos in the README. Keep screenshots for everything that a still picture shows.
-- Record the videos from `dist/index.html` with Playwright's screencast, at twice the window size. Convert them to H.264 with `ffmpeg`.
-- Label each mouse button and key in the recording, because a video shows neither.
+- Show motion and end-to-end workflows with MP4 videos only (no GIFs) in the README: one full ~90–110 second Hero walkthrough up front, plus five focused clips interleaved with text mirrors.
+- Open every MP4 with an Intro Slate (visible at frame 0 on GitHub's paused player), label each beat with a chapter pill and input badge, park the pointer on bare canvas before pauses so tooltips never collide with badges, and close with an Outro Slate.
+- Record from `dist/index.html` with Playwright's screencast at twice the window size. Encode H.264 (`libx264`, `yuv420p`, `+faststart`) and step down CRF or resolution automatically when a clip exceeds 9.5 MB, staying under GitHub's 10 MB attachment limit.
+- Generate full-duration 4x6 contact sheets with `ffprobe` so reviewers inspect frame 0 through the final frame.
 - Upload with `gh issue comment --attach` to the storage issue that [140-videos.json](010-assets/140-videos.json) names. That issue stays closed and locked.
 - Keep each video address in its own paragraph between two markers. GitHub shows a player only for such an address.
+- Pair every video with a short text walkthrough immediately underneath so text-only readers and AI agents grasp what the clip shows.
 - Publish from a signed-in machine, after a person approves the upload.
 - Fingerprint each clip separately. `check:docs` warns about an old video and never fails.
 
 ### Rejected approaches
 
-- `GIF`: Files are many times larger, and a reader cannot pause them.
+- `GIF`: Files are larger, colors degrade, and readers cannot pause or scrub.
 - `Video files in Git`: GitHub shows a broken image instead of a player, and every new recording grows the history.
 - `Publishing from GitHub Actions`: GitHub refuses the built-in token.
 - `A personal access token as a CI secret`: Gives a workflow in a public repository the right to write as its owner.
@@ -307,3 +309,22 @@ This file holds the fixed project context and the active architectural decision 
 ### Revisit when
 
 - The GitHub Actions token can upload, `gh` can delete attachments, or GitHub stops showing a player for attachment addresses.
+
+---
+
+## ADR-130 - Read-only public sample demo on GitHub Pages
+
+### Selected approach
+
+- Deploy `dist/index.html` to GitHub Pages (`https://kanad13.github.io/draw-my-diagram/`) through `.github/workflows/pages.yml` on push to `main` and manual dispatch.
+- Keep the hosted page read-only and limited to the bundled public sample diagrams.
+- Keep user authoring, layout, verification, PDF export, and personal diagrams 100% local and offline.
+
+### Rejected approaches
+
+- `No live demo`: Forces every GitHub visitor to clone and run `npm install && npm run build` before clicking the tool once.
+- `Separate marketing landing page`: Splits maintenance and drifts from the real viewer.
+
+### Revisit when
+
+- Public hosting needs server-side features, accounts, or private diagram storage.

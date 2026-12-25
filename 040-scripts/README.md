@@ -6,7 +6,7 @@ Holds Node.js scripts that run on your machine and never enter `dist/index.html`
 
 ## Start Here
 
-Read [AGENTS.md](AGENTS.md) before you change a script. The root [README.md](../README.md#how-it-works) lists the commands that run them.
+Read [AGENTS.md](AGENTS.md) before you change a script. [Documentation & Contributor Reference](../010-docs/README.md#commands) lists the commands that run them.
 
 ## Contents
 

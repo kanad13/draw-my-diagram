@@ -12,11 +12,11 @@ Read [AGENTS.md](AGENTS.md) and [010-schema.json](010-schema.json) before creati
 
 - [AGENTS.md](AGENTS.md): How to choose an outcome, write each field, and check the result.
 - [010-schema.json](010-schema.json): Closed JSON Schema validating every diagram file.
-- [020-guided-tour.json](020-guided-tour.json): Bundled sample: six-slide tour of the viewer that uses reveal steps and a linked diagram. The viewer opens it first.
-- [030-ticket-management.json](030-ticket-management.json): Bundled sample: a support ticket on its way through three support levels, with a link to the incident deck.
+- [020-start-here-pizza-order.json](020-start-here-pizza-order.json): Bundled sample: five-slide real-world showcase covering reveal steps, details, linked diagrams, zoom, search, nested groups, and every building block. The viewer opens it first.
+- [030-payment-deep-dive.json](030-payment-deep-dive.json): Bundled sample: linked payment flow opened from `Payment` in `Start Here: Pizza Order`.
 - [040-multi-cloud-deployment.json](040-multi-cloud-deployment.json): Bundled sample: an AWS region, its GCP standby, the failover rules between them, and a planned Azure region.
 - [050-incident-walkthrough.json](050-incident-walkthrough.json): Bundled sample: a four-slide incident review with text cards, a timeline that reveals step by step, and a root-cause diagram.
-- [090-smoke-fixture.json](090-smoke-fixture.json): Reference file with one of every node, port, and edge kind, and a group that opens a diagram. Keep it when you delete the samples.
+- [090-smoke-fixture.json](090-smoke-fixture.json): Reference file for AI agents with one of every node, port, and edge kind, and a group that opens a diagram. Keep it when you delete the samples.
 
 To delete the samples, follow [Starting a Clean User Workspace](AGENTS.md#starting-a-clean-user-workspace).
 

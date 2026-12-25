@@ -6,8 +6,8 @@
     "website": "https://www.kunal-pathak.com",
     "repository": "https://github.com/kanad13/draw-my-diagram"
   },
-  "title": "Building Block Samples",
-  "subtitle": "One of every node, port, and line kind",
+  "title": "Building Block Reference",
+  "subtitle": "Reference for AI agents: one of every node, port, and line kind",
   "direction": "LR",
   "nodes": [
     {
@@ -19,7 +19,7 @@
       "tone": "blue",
       "labelPosition": "top-left",
       "details": "A frame around related cards. Its label sits in one corner.",
-      "opensDiagram": "020-guided-tour",
+      "opensDiagram": "020-start-here-pizza-order",
       "position": {
         "x": 40,
         "y": 40

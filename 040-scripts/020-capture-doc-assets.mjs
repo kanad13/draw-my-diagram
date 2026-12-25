@@ -6,11 +6,13 @@
  *   pictures come from that file and not from a development server.
  *
  * Approach & Invariants:
- *   Pauses motion, so a new run changes a picture only when the viewer or a sample
- *   changes. Each picture starts from a fresh page, so no picture depends on the one
- *   before. Files are replaced together after every capture succeeds. A list of source
- *   fingerprints goes beside the pictures, so `080-docs-check.mjs` can tell when the
- *   viewer changed after the last capture.
+ *   Captures with `reducedMotion: 'no-preference'` and freezes CSS animations via
+ *   an injected style tag, so screenshots stay deterministic without turning the
+ *   top-bar motion button into an amber `Resume Motion` alert. Each picture starts
+ *   from a fresh page, so no picture depends on the one before. Files are replaced
+ *   together after every capture succeeds. A list of source fingerprints goes beside
+ *   the pictures, so `080-docs-check.mjs` can tell when the viewer changed after
+ *   the last capture.
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -27,40 +29,44 @@ export const SOURCES_FILE = '130-captured-from.json';
 
 const fit = (page) => page.locator('select[aria-label="Zoom preset"]').selectOption('fit');
 
-/** One entry per picture: file name, start address, and the steps that prepare the page. */
+/** One entry per picture: file name, start address, optional colorScheme, and preparation steps. */
 export const SHOTS = [
-  { file: '010-ticket-management.png', address: '030-ticket-management/overview' },
-  { file: '020-multi-cloud-deployment.png', address: '040-multi-cloud-deployment/overview' },
+  { file: '010-start-here-slide.png', address: '020-start-here-pizza-order/slide/1/step/5' },
+  { file: '020-start-here-overview.png', address: '020-start-here-pizza-order/overview' },
   {
     file: '030-interactive-drawer.png',
-    address: '040-multi-cloud-deployment/overview',
+    address: '020-start-here-pizza-order/overview',
     prepare: async (page) => {
-      await page.locator('[data-dmd-edge-button="e-aws-gw-workers"]').click();
+      await page.locator('[data-dmd-edge-button="e-app-db"]').click();
       await page.locator('[data-dmd-detail-drawer="true"]').waitFor();
       await page.waitForTimeout(300);
       await fit(page);
     },
   },
   {
-    file: '040-devtools-and-search.png',
-    address: '030-ticket-management/overview',
+    file: '040-edit-layout-and-search.png',
+    address: '040-multi-cloud-deployment/overview',
     prepare: async (page) => {
       await page.locator('[data-dmd-devtools]').click();
-      await page.locator('aside[aria-label="DevTools panel"]').waitFor();
+      await page.locator('aside[aria-label="Edit Layout panel"]').waitFor();
       await page.waitForTimeout(300);
       await fit(page);
-      await page.locator('input[aria-label="Search cards"]').fill('SLA');
+      await page.locator('input[aria-label="Search cards"]').fill('AWS');
       await page.locator('[data-dmd-search-result]').first().waitFor();
     },
   },
   { file: '050-slide-walkthrough.png', address: '050-incident-walkthrough/slide/2/step/3' },
-  { file: '070-guided-tour.png', address: '020-guided-tour/slide/1' },
+  {
+    file: '060-dark-mode-multi-cloud.png',
+    address: '040-multi-cloud-deployment/overview',
+    colorScheme: 'dark',
+  },
   { file: '080-reveal-steps.png', address: '050-incident-walkthrough/slide/2/step/2' },
   {
     file: '090-linked-diagram.png',
-    address: '020-guided-tour/slide/4',
+    address: '020-start-here-pizza-order/slide/3',
     prepare: async (page) => {
-      await page.locator('[data-dmd-node="drill-in"] [data-dmd-diagram-link]').click();
+      await page.locator('[data-dmd-node="payment"] [data-dmd-diagram-link]').click();
       await page.locator('[data-dmd-back="true"]').waitFor();
     },
   },
@@ -125,18 +131,22 @@ async function main() {
   const draftDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dmd-assets-'));
   const browser = await launchChromium();
   try {
-    for (const { file, address, prepare, keepPointer = false } of SHOTS) {
+    for (const { file, address, colorScheme = 'light', prepare, keepPointer = false } of SHOTS) {
       const context = await browser.newContext({
         viewport: { width: 1280, height: 760 },
         deviceScaleFactor: 2,
-        colorScheme: 'light',
-        reducedMotion: 'reduce',
+        colorScheme,
+        reducedMotion: 'no-preference',
       });
       const problems = await blockNetwork(context);
       const page = await context.newPage();
       page.on('pageerror', (err) => problems.push(err.message));
       await page.goto(`${pathToFileURL(DIST_HTML)}#/${address}`);
       await page.locator('.react-flow__node').first().waitFor();
+      // Freeze CSS motion and transitions for deterministic captures without flipping the motion button to amber.
+      await page.addStyleTag({
+        content: '*, *::before, *::after { animation-play-state: paused !important; transition: none !important; }',
+      });
       // The viewer frames a new diagram a second time after 120 ms, and nothing on the page marks that.
       await page.waitForTimeout(500);
       await prepare?.(page);

@@ -540,7 +540,14 @@ function DiagramWorkspace({
               DrawMyDiagram
             </span>
             <span className="h-4 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
+            <label
+              htmlFor="dmd-diagram-select"
+              className="hidden shrink-0 text-xs font-medium text-slate-600 sm:inline dark:text-slate-400"
+            >
+              Diagrams
+            </label>
             <select
+              id="dmd-diagram-select"
               aria-label="Select diagram"
               title="Choose a diagram"
               value={activeDoc.id}
@@ -591,12 +598,12 @@ function DiagramWorkspace({
             <button
               type="button"
               data-dmd-devtools="true"
-              title="Show the position and size of every card, for editing the diagram"
+              title="Drag cards, then copy their pinned positions for your AI agent"
               aria-pressed={showDevTools}
               onClick={() => setShowDevTools((prev) => !prev)}
               className={`${HEADER_BUTTON} font-mono ${showDevTools ? PRESSED_BUTTON : QUIET_BUTTON}`}
             >
-              DevTools
+              Edit Layout
             </button>
           </div>
         </header>

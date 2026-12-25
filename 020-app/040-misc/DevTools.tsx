@@ -57,12 +57,12 @@ export function DevTools({ onClose }: { onClose: () => void }) {
 
   return (
     <aside
-      aria-label="DevTools panel"
+      aria-label="Edit Layout panel"
       className="absolute bottom-16 right-3 z-30 @max-[800px]:bottom-32 flex max-h-[60vh] w-[420px] max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-lg border border-slate-300 bg-white/95 shadow-lg backdrop-blur-xs dark:border-slate-700 dark:bg-slate-900/95"
     >
       <div className="flex items-center justify-between border-b border-slate-200 bg-slate-100 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[11px] font-bold text-slate-800 dark:text-slate-100">DevTools</span>
+          <span className="font-mono text-[11px] font-bold text-slate-800 dark:text-slate-100">Edit Layout</span>
           <span className="font-mono text-[10px] text-slate-600 dark:text-slate-400">
             x:{Math.round(viewport.x)} y:{Math.round(viewport.y)} z:{viewport.zoom.toFixed(2)}
           </span>
@@ -80,7 +80,7 @@ export function DevTools({ onClose }: { onClose: () => void }) {
             type="button"
             ref={closeRef}
             onClick={onClose}
-            aria-label="Close DevTools"
+            aria-label="Close Edit Layout"
             title="Close (Esc)"
             className="rounded px-1.5 py-0.5 font-mono text-xs text-slate-600 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-300 dark:hover:bg-slate-700"
           >

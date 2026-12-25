@@ -8,7 +8,7 @@ DrawMyDiagram keeps architecture diagrams and walkthrough decks current. You des
   - [Create and change diagrams with your agent](#3-create-and-update-diagrams-with-an-ai-agent)
   - [Present slides and export a PDF](#4-present-walkthroughs-with-slide-view)
   - [Zoom, search, share a position, and use shortcuts](#5-explore-and-inspect-diagrams)
-  - [Move cards and keep their positions](#6-adjust-and-pin-layouts-with-devtools)
+  - [Move cards and keep their positions](#6-adjust-and-pin-layouts-with-edit-layout)
   - [See every building block](#7-visual-building-blocks)
   - [Fix a problem](#8-troubleshooting)
 
@@ -22,16 +22,16 @@ DrawMyDiagram keeps architecture diagrams and walkthrough decks current. You des
   - Run `npm run setup:browser` once. It downloads the browsers that they use.
   - On Linux, run `npx playwright install --with-deps chromium` instead. It also installs system libraries.
 - **Switch between diagrams:**
-  - Use the dropdown at the top left.
-  - The viewer opens the diagram with the lowest file number first. In a fresh clone, that is the **Guided Tour**.
+  - Use the **Diagrams** dropdown at the top left.
+  - The viewer opens the diagram with the lowest file number first. In a fresh clone, that is **Start Here: Pizza Order**.
 - **See your changes:**
   - Run `npm run verify` after a diagram changes. It checks everything and rebuilds the file.
   - Reload the page.
   - Or run `npm run dev` to see each edit at once while you work.
 
-![Ticket Management & Escalation diagram in DrawMyDiagram](010-assets/010-ticket-management.png)
+![Start Here: Pizza Order slide 1 fully revealed](010-assets/010-start-here-slide.png)
 
-![First slide of the Guided Tour](010-assets/070-guided-tour.png)
+![Start Here: Pizza Order full overview canvas](010-assets/020-start-here-overview.png)
 
 ## 2. Choose Your Outcome
 
@@ -42,8 +42,8 @@ Say what you want in your own words. You never need to name a feature or a file 
 | **Diagram** | *"Draw how our order system fits together."* | One canvas to explore | Pan, zoom, search, and select cards | Multi-Cloud Active-Passive Deployment |
 | **Diagram plus deck** | *"Draw our order system. I also want to present it."* | The full canvas, with slides ready | Select **Present Slides** | Any deck sample, after you select **Overview** |
 | **Deck** | *"Make slides that walk the team through the outage."* | A presentation that opens on slide 1 | Select **Next** or press `ArrowRight` | Incident Walkthrough Deck |
-| **Revealing deck** | *"Explain the outage one piece at a time."* | Slides that show cards step by step | Select **Next** to reveal, **Prev** to undo | Incident Walkthrough Deck, slide 2 |
-| **Linked diagrams** | *"Start simple, and let people click into payments for detail."* | A card that opens a second diagram | Select **Open**, then **Back to** | Ticket Management & Escalation, L3 SRE On-Call card |
+| **Revealing deck** | *"Explain the outage one piece at a time."* | Slides that show cards step by step | Select **Next** to reveal, **Prev** to undo | Start Here: Pizza Order, slide 1 |
+| **Linked diagrams** | *"Start simple, and let people click into payments for detail."* | A card that opens a second diagram | Select **Open**, then **Back to** | Start Here: Pizza Order, Payment card |
 
 - **Combine outcomes:**
   - Ask for several at once: *"Present checkout step by step, and let people click into payments."*
@@ -62,7 +62,7 @@ Say what you want in your own words. You never need to name a feature or a file 
   - Ask your agent to delete the samples after you add your first diagram. It follows [the cleanup steps](../030-diagrams/AGENTS.md#starting-a-clean-user-workspace).
 - **Ask in plain English:**
   - Create a diagram: *"Draw our incident process: alert, triage, root cause, a table of action items, and a timeline we plan to add later."*
-  - Follow a code change: *"Update the ticket diagram: L2 now warns us about P2 tickets."*
+  - Follow a code change: *"Update the pizza diagram: add a Loyalty Program card connected to Order App."*
   - Add a deck: *"Let me present the multi-cloud diagram in four slides."*
   - Add a reveal: *"On the AWS slide, show one card at a time."*
   - Delay a reply: *"Show the bank's answer only after the request."*
@@ -82,7 +82,7 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
 
 - **Move through a deck:**
   - Select **Next** and **Prev**, or press `ArrowRight` and `ArrowLeft`.
-  - Select the counter, such as `2 / 4`, to jump to any slide.
+  - Select the counter, such as `Slide 2 / 4`, to jump to any slide.
   - Press `Home` or `End` for the first or last slide.
   - Select **Overview** or press `Escape` to see the whole canvas. **Present Slides** or an arrow key returns to the same slide.
 - **Reveal cards step by step:**
@@ -145,15 +145,15 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
   - Point at a card to read a short note, if it has one.
   - Select a card or a line to open the detail drawer.
   - Click anywhere outside the drawer or press `Escape` to close it. A click on another card shows that card instead.
-  - Select a button on a line, such as `mTLS policy` in the Multi-Cloud sample, to read the rule behind it.
-  - Select a button on a card edge, such as `auto-tag` in the Ticket Management sample, to read what that port does.
+  - Select a button on a line, such as `refund rule` in **Start Here: Pizza Order**, to read the rule behind it.
+  - Select a button on a card edge, such as `declined?` on `Payment` in **Start Here: Pizza Order**, to read what that port does.
 
-![Detail drawer opened from the mTLS policy button on a line](010-assets/030-interactive-drawer.png)
+![Detail drawer opened from the refund rule button on a line](010-assets/030-interactive-drawer.png)
 
 - **Open a linked diagram:**
   - Select **Open** on a card, or **Open diagram** in the detail drawer.
   - Select **Back to** at the top left, or use your browser's Back button. You return to the same slide and step.
-  - Try the L3 SRE On-Call card in the Ticket Management sample.
+  - Try the `Payment` card in **Start Here: Pizza Order**.
 
 ![Linked diagram with the Back to button in the top-left corner](010-assets/090-linked-diagram.png)
 
@@ -183,30 +183,30 @@ A diagram with slides shows a bar at the bottom center. Slide View shows one sli
 | `Home` / `End` | First or last slide |
 | `Enter` | Open the details of the focused card or line |
 | `?` | Show the shortcut list |
-| `Escape` | Close the top layer, in this order: zoom box, slide list, popup, detail drawer, DevTools, Slide View |
+| `Escape` | Close the top layer, in this order: zoom box, slide list, popup, detail drawer, Edit Layout, Slide View |
 
 - **Find the creator, source, and licenses:**
   - Select **i** in the bottom-left bar.
   - Select **Show licenses** to read the license of every package inside the file.
 
-## 6. Adjust and Pin Layouts with DevTools
+## 6. Adjust and Pin Layouts with Edit Layout
 
 You can drag any card in the browser. The file on disk does not change, so save a new position like this:
 
 1. Drag the cards that you want to move. To move several at once, hold `Shift` and drag a box around them, then drag the box.
-2. Select **DevTools** in the top bar, then **Copy Positions**. It copies only the cards that you moved.
+2. Select **Edit Layout** in the top bar, then **Copy Positions**. It copies only the cards that you moved.
 3. If the browser blocks the clipboard, copy the text from the box that appears.
 4. Paste the text to your agent and say: *"Apply these positions and verify."*
 
 A card with a saved position is pinned: later layout runs never move it. Unpinned cards make room for it. To move a pinned card automatically again, ask your agent to unpin it.
 
-![Search results and DevTools panel with Copy Positions](010-assets/040-devtools-and-search.png)
+![Search results and Edit Layout panel with Copy Positions](010-assets/040-edit-layout-and-search.png)
 
 ## 7. Visual Building Blocks
 
-Diagrams use text, borders, and six colors with fixed meanings. The **Building Block Samples** diagram, last in the dropdown, shows one of every kind.
+Diagrams use text, borders, and six colors with fixed meanings. The **Building Block Reference** diagram, last in the dropdown, shows one of every kind.
 
-![One of every card, port, and line kind in the Building Block Samples diagram](010-assets/110-building-blocks.png)
+![One of every card, port, and line kind in the Building Block Reference diagram](010-assets/110-building-blocks.png)
 
 | Building block | Role in a diagram |
 | :--- | :--- |
@@ -227,7 +227,7 @@ Diagrams use text, borders, and six colors with fixed meanings. The **Building B
   - Run `npm run check:schema`. Each message names the file, the card or line, and the problem.
 - **A line runs through a card or a label:**
   - Ask your agent to route the line from the top or bottom of the card.
-  - Or move the cards apart as [section 6](#6-adjust-and-pin-layouts-with-devtools) describes.
+  - Or move the cards apart as [section 6](#6-adjust-and-pin-layouts-with-edit-layout) describes.
 - **The page stays blank:**
   - Open the file in a current version of Chrome or Safari. The checks cover Chrome and Safari on a Mac.
   - If a company policy blocks scripts in local files, run `npx vite preview` and open the address that it prints.

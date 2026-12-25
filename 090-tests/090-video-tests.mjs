@@ -21,7 +21,7 @@ const fingerprint = (name) => `hash-${name}`;
 const block = (name) => `<!-- video:${name} -->\n\n<!-- /video:${name} -->\n`;
 
 /** Builds a workspace with two recorded clips that no document has published yet. */
-function workspace(t, { readme = block('zoom') + block('details') } = {}) {
+function workspace(t, { readme = block('ai-update') + block('present-and-reveal') } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dmd-video-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const write = (file, text) => {
@@ -31,7 +31,7 @@ function workspace(t, { readme = block('zoom') + block('details') } = {}) {
   write('README.md', readme);
   write('package.json', JSON.stringify({ repository: { url: 'git+https://github.com/o/r.git' } }));
   write(MANIFEST, JSON.stringify({ storageIssue: 4 }));
-  for (const name of ['zoom', 'details']) {
+  for (const name of ['ai-update', 'present-and-reveal']) {
     write(path.join(VIDEO_DIR, `${name}.mp4`), 'video');
     write(path.join(VIDEO_DIR, `${name}.json`), JSON.stringify({ sources: fingerprint(name) }));
   }
@@ -40,13 +40,13 @@ function workspace(t, { readme = block('zoom') + block('details') } = {}) {
 }
 
 /** Records every call and answers as `gh` does. */
-function fakeGh({ answered = ['zoom', 'details'], fail = null } = {}) {
+function fakeGh({ answered = ['ai-update', 'present-and-reveal'], fail = null } = {}) {
   const calls = [];
   const gh = (args) => {
     calls.push(args);
     if (args.includes('--help')) return '--attach file';
     if (args[0] === 'api')
-      return answered.map((name) => `Clip \`${name}\`\n\n${url(name === 'zoom' ? 'a1' : 'b2')}`).join('\n\n');
+      return answered.map((name) => `Clip \`${name}\`\n\n${url(name === 'ai-update' ? 'a1' : 'b2')}`).join('\n\n');
     if (fail) throw Object.assign(new Error('gh failed'), fail);
     return COMMENT;
   };
@@ -62,9 +62,9 @@ test('publishing writes each address into its block and the manifest', (t) => {
   assert.equal(run(root, gh), 0);
   assert.equal(
     read('README.md'),
-    `<!-- video:zoom -->\n\n${url('a1')}\n\n<!-- /video:zoom -->\n<!-- video:details -->\n\n${url('b2')}\n\n<!-- /video:details -->\n`
+    `<!-- video:ai-update -->\n\n${url('a1')}\n\n<!-- /video:ai-update -->\n<!-- video:present-and-reveal -->\n\n${url('b2')}\n\n<!-- /video:present-and-reveal -->\n`
   );
-  assert.equal(JSON.parse(read(MANIFEST)).clips.zoom.url, url('a1'));
+  assert.equal(JSON.parse(read(MANIFEST)).clips['ai-update'].url, url('a1'));
   assert.deepEqual(listStale(root, fingerprint), []);
   run(root, gh);
   assert.equal(uploads(), 1, 'a second run must upload nothing');
@@ -74,7 +74,7 @@ test('publishing writes each address into its block and the manifest', (t) => {
 
 test('a mistyped option or clip name stops before any upload', () => {
   assert.throws(() => parseArgs(['--dryrun']), /Unknown option --dryrun/);
-  assert.throws(() => parseArgs(['zom']), /Unknown clip zom/);
+  assert.throws(() => parseArgs(['hro']), /Unknown clip hro/);
   assert.throws(() => parseArgs(['--from']), /--from needs/);
 });
 
@@ -82,14 +82,14 @@ test('a problem that is visible beforehand stops before any upload', (t) => {
   const cases = [
     [
       'a missing closing marker',
-      (w) => w.write('README.md', `<!-- video:zoom -->\n${block('details')}`),
+      (w) => w.write('README.md', `<!-- video:ai-update -->\n${block('present-and-reveal')}`),
       /one opening and one closing/,
     ],
     ['a block that names no clip', (w) => w.write('README.md', block('nothing')), /names no clip/],
-    ['a missing recording', (w) => fs.rmSync(path.join(w.root, VIDEO_DIR, 'zoom.mp4')), /record it first/],
+    ['a missing recording', (w) => fs.rmSync(path.join(w.root, VIDEO_DIR, 'ai-update.mp4')), /record it first/],
     [
       'an old recording',
-      (w) => w.write(path.join(VIDEO_DIR, 'zoom.json'), '{"sources":"old"}'),
+      (w) => w.write(path.join(VIDEO_DIR, 'ai-update.json'), '{"sources":"old"}'),
       /older than its sources/,
     ],
     ['no storage issue', (w) => w.write(MANIFEST, '{}'), /storageIssue/],
@@ -115,8 +115,8 @@ test('a dry run uploads and changes nothing', (t) => {
 test('a missing address leaves the documents alone, and --from resumes without a second upload', (t) => {
   const { root, read } = workspace(t);
   const before = read('README.md');
-  const first = fakeGh({ answered: ['zoom'], fail: { stdout: `${COMMENT}\n`, stderr: 'one file failed' } });
-  assert.throws(() => run(root, first.gh), /No address for details/);
+  const first = fakeGh({ answered: ['ai-update'], fail: { stdout: `${COMMENT}\n`, stderr: 'one file failed' } });
+  assert.throws(() => run(root, first.gh), /No address for present-and-reveal/);
   assert.equal(read('README.md'), before);
   const second = fakeGh();
   run(root, second.gh, '--from', COMMENT);
@@ -128,13 +128,13 @@ test('a new block gets the published address without a second upload', (t) => {
   const { root, read, write } = workspace(t);
   const { gh, uploads } = fakeGh();
   run(root, gh);
-  write('010-docs/030-user-guide.md', block('zoom').replaceAll('\n', '\r\n'));
-  assert.deepEqual(listStale(root, fingerprint), ['zoom']);
+  write('010-docs/030-user-guide.md', block('ai-update').replaceAll('\n', '\r\n'));
+  assert.deepEqual(listStale(root, fingerprint), ['ai-update']);
   run(root, gh);
   assert.equal(uploads(), 1);
   assert.equal(
     read('010-docs/030-user-guide.md'),
-    `<!-- video:zoom -->\r\n\r\n${url('a1')}\r\n\r\n<!-- /video:zoom -->\r\n`
+    `<!-- video:ai-update -->\r\n\r\n${url('a1')}\r\n\r\n<!-- /video:ai-update -->\r\n`
   );
 });
 
@@ -155,9 +155,9 @@ test('a clip goes out of date only when its own sources change', (t) => {
   const before = Object.fromEntries(Object.keys(CLIPS).map((name) => [name, clipFingerprint(name, root)]));
   write('030-diagrams/050-incident-walkthrough.json', 'edited');
   const changed = Object.keys(CLIPS).filter((name) => clipFingerprint(name, root) !== before[name]);
-  assert.deepEqual(changed, ['present']);
+  assert.deepEqual(changed, ['present-and-reveal']);
   fs.rmSync(path.join(root, '030-diagrams/050-incident-walkthrough.json'));
-  assert.equal(clipFingerprint('present', root), null);
+  assert.equal(clipFingerprint('present-and-reveal', root), null);
 });
 
 test('every clip names diagrams that exist in this repository or were deleted as samples', () => {
@@ -181,5 +181,5 @@ test('a recording with grey padding in place of the app is rejected', { skip: no
     return file;
   };
   assert.doesNotThrow(() => assertFillsFrame(video('full', 'white')));
-  assert.throws(() => assertFillsFrame(video('padded', 'gray')), /does not fill the frame/);
+  assert.throws(() => assertFillsFrame(video('padded', 'gray')), /padding grey/);
 });

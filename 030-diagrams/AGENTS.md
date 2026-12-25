@@ -44,7 +44,7 @@ Choose the outcome above, then follow these steps in order for every new or chan
 
 1. Create or edit `<NNN>-<kebab-name>.json` in this folder. Give a new file the next free multiple of ten.
 2. Add or update its one-line entry in [README.md](README.md).
-3. Run `npm run layout -- <diagram-id>`, for example `npm run layout -- 030-ticket-management`. It sizes and places every card in that file.
+3. Run `npm run layout -- <diagram-id>`, for example `npm run layout -- 020-start-here-pizza-order`. It sizes and places every card in that file.
 4. Run `npm run verify`. Fix each reported problem in the JSON, then repeat step 3.
 5. Open every picture of the diagram in `.verify-artifacts/`: `<diagram-id>-overview.png`, and `<diagram-id>-slide-<n>.png` for each slide. A slide picture shows the last reveal step.
 6. In each picture, confirm that every label clearly belongs to one line. Confirm that no line runs behind an unrelated card, and that the text is large enough to read. The checks cannot judge these points.
@@ -150,7 +150,7 @@ Add `steps` to a slide to build its picture one part at a time:
 - **Size:** Target about 6 nodes or fewer per slide, because the camera frames all targets from the first step.
 - **Shape:** Keep a single row to 3 or 4 cards. A longer row shrinks the text, so pin the cards in two rows or split the slide. The visual check rejects a slide whose text is too small.
 
-[050-incident-walkthrough.json](050-incident-walkthrough.json) uses `steps` on its second slide. The last slide of [020-guided-tour.json](020-guided-tour.json) uses `showEdges`.
+[050-incident-walkthrough.json](050-incident-walkthrough.json) uses `steps` on its second slide. [020-start-here-pizza-order.json](020-start-here-pizza-order.json) uses `showEdges` on its first slide.
 
 ## Links Between Diagrams
 
@@ -166,7 +166,7 @@ Set `opensDiagram` on a node to open another diagram file when a reader wants mo
 - **Overview first:** Keep the parent diagram readable on its own. Move extra detail into the linked file instead of repeating it.
 - **When to use `details` instead:** Put a few sentences about one node in `details`. Use `opensDiagram` when the detail needs its own nodes and lines.
 
-[030-ticket-management.json](030-ticket-management.json) links its `l3-sre-oncall` card to [050-incident-walkthrough.json](050-incident-walkthrough.json).
+[020-start-here-pizza-order.json](020-start-here-pizza-order.json) links its `payment` card to [030-payment-deep-dive.json](030-payment-deep-dive.json).
 
 ## Utility Guidance
 
@@ -274,12 +274,12 @@ All edges accept `tone`, `dashed`, `label`, and `details`. Selecting any line op
 - Leave out `position`, `width`, and `height` on a new node. `npm run layout` writes them, and the schema check rejects a file without them.
 - Pin a node (`"pinned": true` with a `position`) when the automatic order reads badly, such as a long chain of support tiers. Pin a top-level card or group first. Pin a card inside a group only when the order inside reads badly.
 - A pinned node never moves. It grows when its content no longer fits, and a pinned group grows when a card leaves it on the right or at the bottom. Unpinned nodes make room for it. The layout removes a pin that has no `position`.
-- To apply positions from DevTools, copy `position` and `pinned` from each entry into the node with the same `id`. Then run the layout.
+- To apply positions from Edit Layout, copy `position` and `pinned` from each entry into the node with the same `id`. Then run the layout.
 - When a line would pass behind other cards, start it at the `"bottom"` or `"top"` of its card.
 
 ## Reference Example
 
-[090-smoke-fixture.json](090-smoke-fixture.json) shows every node, port, and edge kind in one small file. [020-guided-tour.json](020-guided-tour.json) shows slides, reveals, and a link.
+[090-smoke-fixture.json](090-smoke-fixture.json) shows every node, port, and edge kind in one small file. [020-start-here-pizza-order.json](020-start-here-pizza-order.json) shows slides, reveals, and a link.
 
 ## Articulation
 

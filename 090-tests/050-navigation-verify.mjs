@@ -26,8 +26,8 @@ const VIEWER_URL = pathToFileURL(DIST_HTML).toString();
 const PARALLEL_PAGES = 4;
 
 const DOCS = readDiagrams();
-const TOUR = '020-guided-tour';
-const TICKETS = '030-ticket-management';
+const TOUR = '020-start-here-pizza-order';
+const TICKETS = '030-payment-deep-dive';
 const CLOUD = '040-multi-cloud-deployment';
 const DECK_ID = '050-incident-walkthrough';
 const DECK = `#/${DECK_ID}`;
@@ -41,7 +41,7 @@ const counter = (page) => page.locator('[data-dmd-slide-counter]');
 const card = (page, id) => page.locator(`.react-flow__node[data-id="${id}"]`);
 const back = (page) => page.locator('[data-dmd-back="true"]');
 const drawer = (page) => page.locator('[data-dmd-detail-drawer="true"]');
-const devTools = (page) => page.locator('aside[aria-label="DevTools panel"]');
+const devTools = (page) => page.locator('aside[aria-label="Edit Layout panel"]');
 const search = (page) => page.locator('input[aria-label="Search cards"]');
 const results = (page) => page.locator('[data-dmd-search-result]');
 const presets = (page) => page.locator('select[aria-label="Zoom preset"]');
@@ -208,7 +208,7 @@ const SCENARIOS = {
     await openDiagram(page, DECK_ID);
     await next(page);
     const first = await readDeck(page);
-    assert.equal(first.counter, '2 / 4');
+    assert.equal(first.counter, 'Slide 2 / 4');
     assert.equal(first.step, 'Step 1 of 3');
     assert.equal(first.cards['timeline-notes'], 'shown', 'an unlisted target must show from the start');
     assert.deepEqual(TIMELINE.map((id) => first.cards[id]), ['shown', 'hidden', 'hidden']);
@@ -235,7 +235,7 @@ const SCENARIOS = {
     assert.deepEqual([second.camera, third.camera], [first.camera, first.camera], 'camera moved between steps');
 
     await next(page);
-    assert.equal((await readDeck(page)).counter, '3 / 4');
+    assert.equal((await readDeck(page)).counter, 'Slide 3 / 4');
     const isFramed = (id) =>
       card(page, id).evaluate((element) => {
         const [box, canvas] = [element, document.querySelector('.react-flow')].map((part) => part.getBoundingClientRect());
@@ -249,27 +249,27 @@ const SCENARIOS = {
     await settle(page);
     await move(page, () => page.keyboard.press('ArrowLeft'));
     const back = await readDeck(page);
-    assert.deepEqual([back.counter, back.step], ['2 / 4', 'Step 3 of 3'], 'Prev must undo Next');
+    assert.deepEqual([back.counter, back.step], ['Slide 2 / 4', 'Step 3 of 3'], 'Prev must undo Next');
     await move(page, () => page.keyboard.press('ArrowLeft'));
     assert.deepEqual((await readDeck(page)).cards, second.cards);
   },
 
   'a reply line waits for its own step': async (page) => {
     const readStep = async (step) => {
-      await page.goto(`${VIEWER_URL}#/020-guided-tour/slide/6/step/${step}`);
+      await page.goto(`${VIEWER_URL}#/020-start-here-pizza-order/slide/1/step/${step}`);
       await settle(page);
       return readDeck(page);
     };
-    const before = await readStep(3);
-    assert.equal(before.cards.share, 'shown');
-    assert.ok(before.edges.includes('e-generate-share') && !before.edges.includes('e-share-describe'));
+    const before = await readStep(4);
+    assert.equal(before.cards.oven, 'shown');
+    assert.ok(before.edges.includes('e-pay-oven') && !before.edges.includes('e-confirm-reply'));
     await next(page);
     const after = await readDeck(page);
-    assert.equal(after.step, 'Step 4 of 4');
-    assert.ok(after.edges.includes('e-share-describe'), 'the reply line never appeared');
+    assert.equal(after.step, 'Step 5 of 5');
+    assert.ok(after.edges.includes('e-confirm-reply'), 'the reply line never appeared');
     assert.deepEqual([after.cards, after.camera], [before.cards, before.camera], 'a line-only step changed the cards');
     await move(page, () => toggle(page).click());
-    assert.ok((await readDeck(page)).edges.includes('e-share-describe'), 'Overview must show every line');
+    assert.ok((await readDeck(page)).edges.includes('e-confirm-reply'), 'Overview must show every line');
   },
 
   'upcoming cards and their lines are unreachable': async (page) => {
@@ -344,28 +344,25 @@ const SCENARIOS = {
   },
 
   'drill-down returns to the same slide and step': async (page) => {
-    await openDiagram(page, TICKETS);
+    await open(page, `#/${TOUR}/slide/3`);
     assert.equal(await back(page).count(), 0);
-    await move(page, () => page.locator('[data-dmd-diagram-link="050-incident-walkthrough"]').click());
-    assert.equal(await selected(page), DECK_ID);
-    assert.match(await back(page).innerText(), /Back to Ticket Management/);
-    assert.equal(await page.locator('[data-dmd-detail-drawer="true"]').count(), 0);
-    // Moves inside the opened deck must not add history entries, or Back would need several presses.
-    await next(page);
-    await next(page);
-    await move(page, () => back(page).click());
+    await move(page, () => page.locator(`[data-dmd-diagram-link="${TICKETS}"]`).click());
     assert.equal(await selected(page), TICKETS);
+    assert.match(await back(page).innerText(), /Back to Start Here: Pizza Order/);
+    assert.equal(await page.locator('[data-dmd-detail-drawer="true"]').count(), 0);
+    await move(page, () => back(page).click());
+    assert.equal(await selected(page), TOUR);
     assert.equal(await back(page).count(), 0);
-    await move(page, () => page.goForward());
-    assert.deepEqual([await address(page), (await readDeck(page)).step], [`${DECK}/slide/2/step/2`, 'Step 2 of 3']);
+    assert.equal((await readDeck(page)).counter, 'Slide 3 / 5');
 
     // Enter through the drawer, from a deck position, and return with the browser's Back button.
     await page.goto(`${VIEWER_URL}${DECK}/slide/2/step/3`);
     await settle(page);
     const before = await readDeck(page);
-    await openDiagram(page, TICKETS);
-    await page.locator('[data-dmd-node="l3-sre-oncall"]').click({ position: { x: 60, y: 40 } });
-    await move(page, () => drawer(page).getByRole('button', { name: 'Open diagram: Incident Walkthrough Deck' }).click());
+    await openDiagram(page, TOUR);
+    await move(page, () => page.keyboard.press('0'));
+    await page.locator('[data-dmd-node="payment"]').click({ position: { x: 60, y: 40 } });
+    await move(page, () => drawer(page).getByRole('button', { name: 'Open diagram: Inside Payment' }).click());
     assert.equal(await back(page).count(), 1);
     await move(page, () => page.goBack());
     await move(page, () => page.goBack());
@@ -384,7 +381,7 @@ const SCENARIOS = {
       [DECK]: [`${DECK}/slide/1`, ''],
       [`${DECK}/slide/2`]: [`${DECK}/slide/2`, 'Step 1 of 3'],
       [`${DECK}/zzz`]: [`${DECK}/slide/1`, ''],
-      '#/030-ticket-management/slide/2': ['#/030-ticket-management/overview', ''],
+      '#/030-payment-deep-dive/slide/2': ['#/030-payment-deep-dive/overview', ''],
       '#/999-missing/slide/2': [home, firstStep],
       '#nonsense': [home, firstStep],
       '': [home, firstStep],
@@ -398,7 +395,7 @@ const SCENARIOS = {
     }
     await page.goto(`${VIEWER_URL}${DECK}/slide/3`);
     await move(page, () => page.reload());
-    assert.equal((await readDeck(page)).counter, '3 / 4', 'reload lost the slide');
+    assert.equal((await readDeck(page)).counter, 'Slide 3 / 4', 'reload lost the slide');
     await move(page, () => page.evaluate((hash) => { window.location.hash = hash; }, `${DECK}/slide/2/step/2`));
     assert.equal((await readDeck(page)).step, 'Step 2 of 3', 'a hand-edited address was ignored');
   },
@@ -417,7 +414,7 @@ const SCENARIOS = {
     await openDiagram(page, TOUR);
     await move(page, () => page.goBack());
     const recorded = await page.evaluate(() => window.recorded);
-    assert.deepEqual([...new Set(recorded)], ['#/020-guided-tour/slide/1', `${DECK}/slide/3`]);
+    assert.deepEqual([...new Set(recorded)], ['#/020-start-here-pizza-order/slide/1', `${DECK}/slide/3`]);
   },
 
   'guided tour runs from first slide to linked diagram and back': async (page) => {
@@ -425,16 +422,16 @@ const SCENARIOS = {
     const seen = new Set();
     for (let press = 0; press < 20 && (await button(page, 'Next step or slide').getAttribute('aria-disabled')) !== 'true'; press += 1) {
       const { counter: place } = await readDeck(page);
-      if (place === '4 / 6' && !seen.has(place)) {
+      if (place === 'Slide 3 / 5' && !seen.has(place)) {
         await move(page, () => page.locator('[data-dmd-diagram-link]').click());
         assert.equal(await selected(page), TICKETS);
         await move(page, () => back(page).click());
-        assert.equal((await readDeck(page)).counter, '4 / 6', 'the tour lost its place');
+        assert.equal((await readDeck(page)).counter, 'Slide 3 / 5', 'the tour lost its place');
       }
       seen.add(place);
       await next(page);
     }
-    assert.deepEqual([...seen, (await readDeck(page)).counter], ['1 / 6', '2 / 6', '3 / 6', '4 / 6', '5 / 6', '6 / 6', '6 / 6']);
+    assert.deepEqual([...seen, (await readDeck(page)).counter], ['Slide 1 / 5', 'Slide 2 / 5', 'Slide 3 / 5', 'Slide 4 / 5', 'Slide 5 / 5']);
   },
 
   'info popup shows safe links and licenses, and closes by layer': async (page) => {
@@ -494,15 +491,14 @@ const SCENARIOS = {
     await move(page, () => page.goBack());
     assert.equal(await address(page), `${DECK}/overview`);
     await move(page, () => page.keyboard.press('ArrowRight'));
-    assert.deepEqual([(await readDeck(page)).counter, (await readDeck(page)).step], ['2 / 4', 'Step 3 of 3']);
+    assert.deepEqual([(await readDeck(page)).counter, (await readDeck(page)).step], ['Slide 2 / 4', 'Step 3 of 3']);
   },
 
   'a linked diagram keeps its Back button after a reload': async (page) => {
-    await open(page, `#/${TICKETS}/overview`);
-    await move(page, () => page.locator(`[data-dmd-diagram-link="${DECK_ID}"]`).click());
-    await next(page);
+    await open(page, `#/${TOUR}/slide/3`);
+    await move(page, () => page.locator(`[data-dmd-diagram-link="${TICKETS}"]`).click());
     await move(page, () => page.reload());
-    assert.match(await back(page).innerText(), /Back to Ticket Management/);
+    assert.match(await back(page).innerText(), /Back to Start Here: Pizza Order/);
   },
 
   'search finds every text of a card and centers the match': async (page) => {
@@ -534,16 +530,16 @@ const SCENARIOS = {
       await page.keyboard.press(keys);
       assert.equal(await focusName(page), 'Search cards', `${keys} must focus the search box`);
       await page.keyboard.press('ArrowRight');
-      assert.equal((await readDeck(page)).counter, '2 / 4', 'typing in the search box moved the deck');
+      assert.equal((await readDeck(page)).counter, 'Slide 2 / 4', 'typing in the search box moved the deck');
       await page.keyboard.press('Escape');
       assert.notEqual(await focusName(page), 'Search cards');
-      assert.equal((await readDeck(page)).counter, '2 / 4');
+      assert.equal((await readDeck(page)).counter, 'Slide 2 / 4');
       assert.ok(await page.locator('[data-dmd-slide-title-banner]').count(), 'Escape in the search box left the slides');
     }
     await presets(page).focus();
     await page.keyboard.press('Home');
     await page.locator('select[aria-label="Select diagram"]').focus();
-    assert.equal((await readDeck(page)).counter, '2 / 4', 'a menu lost its Home key');
+    assert.equal((await readDeck(page)).counter, 'Slide 2 / 4', 'a menu lost its Home key');
     await page.evaluate(() => document.activeElement.blur());
     const taken = await page.evaluate(() =>
       [
@@ -556,9 +552,9 @@ const SCENARIOS = {
     );
     assert.equal(taken, 0, 'the viewer blocked a browser shortcut');
     await move(page, () => page.keyboard.press('End'));
-    assert.equal((await readDeck(page)).counter, '4 / 4');
+    assert.equal((await readDeck(page)).counter, 'Slide 4 / 4');
     await move(page, () => page.keyboard.press('Home'));
-    assert.equal((await readDeck(page)).counter, '1 / 4');
+    assert.equal((await readDeck(page)).counter, 'Slide 1 / 4');
     await move(page, () => page.keyboard.press('0'));
     assert.equal(await address(page), `${DECK}/overview`);
     await page.keyboard.press('?');
@@ -588,7 +584,7 @@ const SCENARIOS = {
     await counter(page).click();
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('[data-dmd-slide-picker]').count(), 0);
-    assert.equal((await readDeck(page)).counter, '4 / 4');
+    assert.equal((await readDeck(page)).counter, 'Slide 4 / 4');
     assert.equal(await page.locator('[data-dmd-slide-title-banner]').count(), 1, 'closing the picker left the slides');
     await page.keyboard.press('?');
     await dragTo(page, [300, 300], [600, 500], 'right');
@@ -614,7 +610,7 @@ const SCENARIOS = {
     assert.equal(await focusName(page), 'global-edge');
     await page.locator('[data-dmd-devtools]').focus();
     await page.keyboard.press('Enter');
-    assert.equal(await focusName(page), 'Close DevTools');
+    assert.equal(await focusName(page), 'Close Edit Layout');
     await page.keyboard.press('Enter');
     assert.ok(await page.locator('[data-dmd-devtools]:focus').count(), 'closing DevTools must give focus back to its button');
     await page.locator('.react-flow__edge[data-id="e-awsdb-azure"]').focus();
@@ -634,9 +630,9 @@ const SCENARIOS = {
   },
 
   'the drawer shows the details of cards, lines, and ports': async (page) => {
-    await open(page, `#/${TICKETS}/overview`);
-    const doc = DOCS.find((entry) => entry.id === TICKETS);
-    const node = doc.nodes.find((entry) => entry.id === 'l1-triage');
+    await open(page, `#/${TOUR}/overview`);
+    const doc = DOCS.find((entry) => entry.id === TOUR);
+    const node = doc.nodes.find((entry) => entry.id === 'order-app');
     const expectText = async (texts) => {
       const shown = await drawer(page).innerText();
       for (const text of texts) assert.ok(shown.includes(text), `the drawer misses "${text}"`);
@@ -661,8 +657,8 @@ const SCENARIOS = {
       assert.equal(await drawer(page).count(), 0, `a click on the ${name} left the drawer open`);
     }
     await card(page, node.id).click({ position: { x: 60, y: 40 } });
-    await card(page, 'customer-intake').click({ position: { x: 60, y: 40 } });
-    await expectText([doc.nodes.find((entry) => entry.id === 'customer-intake').title]);
+    await card(page, 'customer').click({ position: { x: 60, y: 40 } });
+    await expectText([doc.nodes.find((entry) => entry.id === 'customer').title]);
     await page.mouse.move(30, 300);
     await page.mouse.down();
     await page.mouse.move(60, 330, { steps: 5 });
@@ -683,11 +679,12 @@ const SCENARIOS = {
     assert.ok(onLine, `the line "${plain.id}" cannot be clicked`);
     await page.mouse.click(onLine.x, onLine.y);
     await expectText([plain.details].flat());
-    const edge = doc.edges.find((entry) => entry.id === 'e-l1-l2');
-    await page.locator('[data-dmd-edge-button="e-l1-l2"]').click();
+    const edge = doc.edges.find((entry) => entry.id === 'e-app-db');
+    await page.locator('[data-dmd-edge-button="e-app-db"]').click();
     await expectText([edge.label, ...edge.details]);
-    const port = node.handles.find((handle) => handle.id === 'p1-fasttrack');
-    await page.locator('[data-dmd-button-handle="p1-fasttrack"]').click();
+    const payNode = doc.nodes.find((entry) => entry.id === 'payment');
+    const port = payNode.handles.find((handle) => handle.id === 'declined');
+    await page.locator('[data-dmd-button-handle="declined"]').click();
     await expectText([port.label, port.actionNote]);
   },
 
@@ -774,7 +771,7 @@ const SCENARIOS = {
   },
 
   'pausing motion stops dots, status lights, and camera moves': async (page) => {
-    await open(page, `#/${TICKETS}/overview`);
+    await open(page, `#/${TOUR}/overview`);
     const dots = page.locator('[data-dmd-animated-dot]');
     const pulse = () =>
       page.evaluate(() => {
@@ -943,16 +940,16 @@ const SCENARIOS = {
     const look = async () => {
       for (const control of await readControls()) seen.set(control.name, control);
     };
-    await open(page, `#/${TICKETS}/overview`);
+    await open(page, `#/${TOUR}/overview`);
     await look();
-    await page.locator('[data-dmd-node="l3-sre-oncall"]').click({ position: { x: 60, y: 40 } });
+    await page.locator('[data-dmd-node="payment"]').click({ position: { x: 60, y: 40 } });
     await look();
     await page.locator('[data-dmd-devtools]').click();
     await button(page, 'Toggle about panel').click();
     await look();
     await button(page, 'Toggle keyboard shortcuts').click();
     await look();
-    await move(page, () => page.locator(`[data-dmd-diagram-link="${DECK_ID}"]`).first().click());
+    await open(page, `#/${DECK_ID}/slide/1`);
     await counter(page).click();
     await look();
     await open(page, `#/${CLOUD}/overview`);
@@ -1222,14 +1219,16 @@ const SCENARIOS = {
       );
       for (const text of texts) if (text) seen.add(text.trim());
     };
-    await open(page, `#/${TICKETS}/overview`);
+    await open(page, `#/${TOUR}/overview`);
     await look();
-    await page.locator('[data-dmd-node="l3-sre-oncall"]').click({ position: { x: 60, y: 40 } });
+    await page.locator('[data-dmd-node="payment"]').click({ position: { x: 60, y: 40 } });
     await look();
     await page.locator('[data-dmd-devtools]').click();
     await button(page, 'Toggle about panel').click();
     await look();
-    await move(page, () => page.locator(`[data-dmd-diagram-link="${DECK_ID}"]`).first().click());
+    await move(page, () => page.locator(`[data-dmd-diagram-link="${TICKETS}"]`).first().click());
+    await look();
+    await open(page, `#/${DECK_ID}/slide/1`);
     await next(page);
     await look();
     await move(page, () => toggle(page).click());

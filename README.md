@@ -1,161 +1,149 @@
 # DrawMyDiagram
 
-**Interactive architecture diagrams and walkthrough decks that your AI coding agent can maintain, in one offline HTML file.**
+**Use agents to visualize work by agents.**
 
-Diagrams drawn by hand fall behind when a codebase changes quickly. DrawMyDiagram gives your AI coding agent a strict JSON format, a layout script, and automated checks. You describe a change in plain English, and the agent updates the diagram. A walkthrough deck is a set of slides that move across the same diagram, so your presentation and your diagram never differ.
+Architecture, processes, and workflows change fast in an agentic world. Open this free, MIT-licensed open-source repository, point your AI coding agent (Claude Code, Codex, or Cursor) at it, describe what you want in plain English, and get interactive diagrams and walkthrough presentations in one offline HTML file. Never draw a diagram by hand again: your agent keeps diagrams and presentations in sync automatically.
 
-An AI coding agent is a tool such as Claude Code, Codex, or Cursor that reads and edits files in a folder.
+**[Try the live interactive demo](https://kanad13.github.io/draw-my-diagram/)** (hosts the public sample diagrams; your own diagrams stay on your computer).
 
-![Multi-Cloud Active-Passive Deployment in DrawMyDiagram](010-docs/010-assets/020-multi-cloud-deployment.png)
+## Full Walkthrough
 
-## What You Get
+Press play for a two-minute silent tour covering the AI workflow, step-by-step slides, drill-down navigation, zoom, search, dark mode, and layout pinning.
 
-- **Your agent draws and places the cards:**
-  - You describe a system or a change in plain English.
-  - A closed schema (a fixed list of allowed fields) rejects invalid diagrams.
-  - An offline script calculates every size and position.
-  - Automated checks find overlaps, cut-off text, and broken links.
-- **Readers explore the diagram:**
-  - Select a card or a line to read its details in a side drawer.
-  - Search by title, tag, subtitle, or ID.
-  - Zoom into any part by dragging a box around it with the right mouse button.
-  - Open a more detailed diagram from a card, then go back to the same place.
-  - Read in a light or a dark theme, with or without motion.
-- **You present from the same canvas:**
-  - Slides frame one part of the diagram and dim the rest.
-  - A slide can reveal its cards one step at a time.
-- **You share one file:**
-  - The build writes `dist/index.html`, about 610 KB with all samples.
-  - The file opens with a double-click and needs no server.
-  - The file never contacts the network.
-  - One command exports a deck or a diagram to PDF.
+<!-- video:hero -->
 
-**Your diagrams stay on your computer.** Layout, checks, PDF export, and viewing all run on your machine. You need no website, account, or upload.
+<!-- /video:hero -->
 
-## See It Work
+**What the walkthrough shows (text summary):**
+- Describe a change in plain English and the AI agent updates the JSON, computes the layout, and verifies the build.
+- Present step-by-step revealing slides over the exact same interactive canvas, then switch to **Overview** at any time.
+- Click cards, line buttons, and port buttons to open the **Detail Drawer**, or click **Open** on a card to drill into a deeper diagram and return to the exact slide.
+- Use the top-left **Diagrams** dropdown to switch between multiple diagrams and decks inside one offline `dist/index.html` file.
 
-Press play on a video. The videos have no sound, and a label names each mouse button and key.
+## Why This Exists
 
-**Zoom into any part:** hold the right mouse button, drag a box, then double right-click to zoom back out.
+| What you use today | Where it breaks | What DrawMyDiagram does instead |
+| :--- | :--- | :--- |
+| Hand-drawn tools (`draw.io`, Lucidchart, PowerPoint) | You place every box by hand and redo the layout whenever code or processes change. | Your AI agent edits structured JSON, runs offline layout, and verifies zero overlaps. |
+| Static AI diagrams (chat images, plain Mermaid) | Dead pictures you cannot click, search, drill into, or present step by step. | Interactive canvas with detail drawers, search, box zoom, drill-down links, and live slides. |
 
-<!-- video:zoom -->
+## What You Can Ask Your Agent
 
-https://github.com/user-attachments/assets/51caf4fc-a0b9-458a-8d9b-83cafc5a6f10
+| You say | Your agent builds | How readers use it |
+| :--- | :--- | :--- |
+| *"Draw how our checkout works."* | Interactive system diagram | Pan, zoom, search (`/`), hover neighbors, and click cards, lines, or ports for details. |
+| *"Make slides to walk new hires through it."* | Walkthrough deck on the same canvas | Press `→` / `←` to step through slides; click **Overview** to explore and **Present Slides** to resume. |
+| *"Explain it one piece at a time."* | Step-by-step revealing deck | Press `→` to reveal cards and delayed reply lines while the camera stays still. |
+| *"Let people click into payments for detail."* | Linked multi-level diagrams | Click **Open** on a card to jump to a deeper diagram; click **Back to** to return to the exact slide and step. |
+| *"Export this deck for email."* | Local PDF export (`npm run export:pdf`) | One page per slide (all steps revealed) or per diagram. |
 
-<!-- /video:zoom -->
+## See Every Interaction in Action
 
-**Read the rule behind a line:** select its button to open the detail drawer.
+Each silent MP4 opens with a summary card and pairs with a text walkthrough so both humans and AI agents get every detail.
 
-<!-- video:details -->
+### 1. Ask for a change and let the agent update it
 
-https://github.com/user-attachments/assets/92301fa0-cb29-4151-83f5-428c6d6b5b65
+**Prompt:** *"Add a Loyalty Program card connected to Order App."*
 
-<!-- /video:details -->
+<!-- video:ai-update -->
 
-**Present from the same canvas:** each press of the right arrow reveals the next step or slide.
+<!-- /video:ai-update -->
 
-<!-- video:present -->
+1. The agent adds the new card and edge to the diagram JSON in `030-diagrams/`.
+2. `npm run layout` sizes and places every card without moving cards that you pinned.
+3. `npm run verify` checks the rendered HTML in a real browser. Reload `dist/index.html` to see the updated diagram.
 
-https://github.com/user-attachments/assets/5b13fb4d-f272-42b7-af89-162b9708aea5
+### 2. Switch between diagrams, search, and inspect details
 
-<!-- /video:present -->
+<!-- video:switch-and-explore -->
 
-**Go one level deeper:** open a detailed diagram from a card, then go back.
+<!-- /video:switch-and-explore -->
 
-<!-- video:linked -->
+1. Open the **Diagrams** dropdown at the top left to switch between every bundled diagram and deck inside `dist/index.html`.
+2. Press `/` (or `Cmd/Ctrl+K`) to search cards by title, tag, subtitle, or ID and jump straight to a match.
+3. Hover a card in Overview to highlight direct neighbors, or click any card, line button, or port button to open the **Detail Drawer** on the right.
 
-https://github.com/user-attachments/assets/f6c365ed-fe09-4877-9782-3ad6a65e8c64
+### 3. Present slides over the exact same live diagram
 
-<!-- /video:linked -->
+<!-- video:present-and-reveal -->
 
-## Try It
+<!-- /video:present-and-reveal -->
 
-You need [Node.js 22 or newer](https://nodejs.org), which includes the `npm` command. Clone into a folder whose path has no `#` character, because the build cannot read such a path.
+1. Slides frame one part of the diagram and dim the rest while keeping the camera still across reveal steps.
+2. Press `→` (`Next`) to reveal upcoming cards and delayed reply lines one step at a time.
+3. Click **Overview** (or press `Esc` / `0`) to explore the entire diagram freely, then click **Present Slides** to resume the exact step.
 
-1. Run `npm install`.
-2. Run `npm run build`.
-3. Double-click `dist/index.html`. The guided tour opens. Press the right arrow to learn the viewer in six slides.
+### 4. Drill into deeper diagrams and zoom to any area
 
-Then open the folder with your AI coding agent and describe your system. For example:
+<!-- video:drill-and-zoom -->
 
-- *"Draw our checkout flow: API, payment retry queue, orders table, and the fraud scoring that we plan to add."*
-- *"Make slides that walk new hires through our checkout flow."*
-- *"Explain our checkout flow one piece at a time."*
+<!-- /video:drill-and-zoom -->
 
-The [user guide](010-docs/030-user-guide.md) covers everything after that, starting with [the kinds of result you can ask for](010-docs/030-user-guide.md#2-choose-your-outcome).
+1. Click **Open** on a linked card to jump into a deeper diagram; click **Back to** at the top left (or browser Back) to return to the exact slide and step.
+2. **Right-drag** a box around any region to zoom smoothly into it.
+3. **Double right-click** to reset back to the active slide or the full diagram.
 
-## How It Works
+### 5. Customize dark mode and pin manual layout tweaks
 
-**Diagram: Plain-English prompts turn into one verified offline HTML file in five steps**
+<!-- video:theme-and-pin -->
 
-```mermaid
----
-title: "DrawMyDiagram Authoring and Build Pipeline"
----
-flowchart LR
-  classDef default fill:#64748B1F,stroke:#64748B,stroke-width:1.5px;
-  classDef c1 fill:#2563EB24,stroke:#3B82F6,stroke-width:2px;
-  classDef c2 fill:#7C3AED24,stroke:#8B5CF6,stroke-width:1.5px;
-  classDef c3 fill:#05966924,stroke:#10B981,stroke-width:1.5px;
-  classDef c4 fill:#D9770624,stroke:#F59E0B,stroke-width:1.5px;
-  classDef c5 fill:#DC262624,stroke:#EF4444,stroke-width:2px;
+<!-- /video:theme-and-pin -->
 
-  Prompt["1. Describe System<br/>━━━<br/>Plain-English prompt"]:::c1
-  Json["2. Edit Diagram JSON<br/>━━━<br/>Closed schema"]:::c2
-  Layout["3. Offline Layout<br/>━━━<br/>npm run layout"]:::c3
-  Verify["4. Automated Checks<br/>━━━<br/>npm run verify"]:::c4
-  Html["5. Open Offline HTML<br/>━━━<br/>dist/index.html"]:::c5
+1. Toggle **Theme** (`System`, `Light`, or `Dark`) in the top bar.
+2. Drag any card to adjust spacing, then open **Edit Layout** in the top bar and click **Copy Positions**.
+3. Paste that JSON to your AI agent so future runs of `npm run layout` keep those cards pinned in place.
 
-  Prompt -->|"AI edits"| Json
-  Json -->|"card content"| Layout
-  Layout -->|"positions"| Verify
-  Verify -->|"builds and tests"| Html
-```
+![Dark mode view of the Multi-Cloud Active-Passive Deployment diagram](010-docs/010-assets/060-dark-mode-multi-cloud.png)
 
-| Command | Action |
-| :--- | :--- |
-| `npm run dev` | Starts a local server that reloads after each edit. |
-| `npm run layout -- <id>` | Sizes and places the cards of one diagram. Without `-- <id>`, it handles every diagram. |
-| `npm run build` | Checks the viewer's types and writes `dist/index.html`. It does not check diagram files. |
-| `npm run setup:browser` | Downloads the browsers that the PDF export and the checks use: Chromium, and WebKit for Safari. Run it once. |
-| `npm run verify` | Runs [every check](090-tests/README.md), including a new build. |
-| `npm run export:pdf -- <id>` | Builds the viewer and writes `exports/<id>.pdf`. |
-| `npm run videos:record` | Records the demo videos into `exports/videos/`. It needs [ffmpeg](https://ffmpeg.org) and uploads nothing. |
-| `npm run videos:publish` | Uploads the videos and writes their addresses into this file. It needs the [GitHub CLI](https://cli.github.com) with write access to the repository. |
-| `npm run capture:docs` | Takes the screenshots in the docs again. It needs a fresh build and every bundled sample. The checks fail when the viewer is newer than the screenshots. |
+## Inside `dist/index.html`: Screen Map
 
-The viewer uses React, React Flow (`@xyflow/react`), and Tailwind CSS. Vite bundles it into one file. `elkjs`, a graph layout library, runs only on your machine and never in the browser. Playwright, a browser automation tool, opens the built file and checks it.
+When you open the [live demo](https://kanad13.github.io/draw-my-diagram/) or double-click `dist/index.html`, four control zones appear:
+
+- **Top bar:**
+  - **Diagrams** dropdown (top left): Switch between all bundled diagrams and decks inside the single HTML file.
+  - **Search** (`/` or `Cmd/Ctrl+K`): Find any card by title, tag, subtitle, or ID and center the camera on it.
+  - **Theme** (`System`, `Light`, or `Dark`): Switch between light and dark mode.
+  - **Pause Motion**: Stop animated traffic dots, status pulses, and camera glides.
+  - **Edit Layout**: Drag cards, inspect coordinates, and click **Copy Positions** so your AI agent can pin them permanently.
+- **Canvas:**
+  - **Hover** a card in Overview for its quick note and neighbor highlighting.
+  - **Click** a card, line button, or port button to open the **Detail Drawer** on the right.
+  - **Click Open** on a linked card to jump to a deeper diagram; click **Back to** (top left) to return to the exact slide and step.
+  - **Right-drag** a box to zoom in; **double right-click** to reset the zoom.
+- **Bottom-center bar (on diagrams with slides):**
+  - **Prev / Next** (`←` / `→`) step through reveal steps and slides.
+  - **Slide X / Y** counter opens a slide picker to jump directly to any slide.
+  - **Overview / Present Slides** (`Esc` or `0`) toggles between full-canvas exploration and slide presentation over the same diagram.
+- **Bottom-left bar:**
+  - Zoom slider, zoom presets, **Map** (toggle minimap), **`?`** (all keyboard and mouse shortcuts), and **`i`** (creator credit and licenses).
+
+## Try It Locally in 30 Seconds
+
+You need [Node.js 22 or newer](https://nodejs.org), which includes `npm`. Clone into a folder whose path has no `#` character.
+
+1. Run `npm install && npm run build`.
+2. Double-click `dist/index.html`. It opens **Start Here: Pizza Order** with zero servers, accounts, or network requests.
+3. Step through the 5 slides, click **Open** on `Payment`, click **Overview**, and use the top-left **Diagrams** dropdown to inspect the other samples.
+4. Open the folder with your AI coding agent (Claude Code, Codex, or Cursor) and describe your system in plain English:
+   - *"Draw our checkout flow: API, payment retry queue, orders table, and the fraud scoring we plan to add."*
+   - *"Make slides that walk new hires through our checkout flow."*
+   - *"Explain our checkout flow one piece at a time, and let people click into payments."*
+
+## Boundaries (What This Is Not)
+
+- **Not a hosted collaborative editor:** The [GitHub Pages link](https://kanad13.github.io/draw-my-diagram/) serves a read-only demo of the public samples. Your own diagrams, layout, checks, and PDF export run 100% locally in one offline HTML file with no servers or multi-user editing.
+- **Not a freehand drawing tool:** No drawing pen, sticky notes, or cloud icon packs. Your AI agent writes closed-schema JSON and an offline layout engine places every card.
+- **Not PowerPoint:** Export runs through `npm run export:pdf -- <id>` on your machine. There are no in-browser export buttons and no `.pptx` export.
 
 ## Where to Go Next
 
-- **Use the viewer and create diagrams:** [User guide](010-docs/030-user-guide.md)
-- **Compare it with draw.io, Excalidraw, Mermaid, D2, and tldraw:** [Tool comparison](010-docs/040-tool-comparison.md)
-- **Read the diagram format:** [Authoring rules](030-diagrams/AGENTS.md) and [schema](030-diagrams/010-schema.json)
-- **Change the viewer:** [Repository rules](AGENTS.md), [viewer architecture](020-app/README.md#architecture-and-how-to-extend), and [checks](090-tests/README.md)
-- **See what is planned and why it works this way:** [Plan](010-docs/010-plan.md) and [decisions](010-docs/020-decisions.md)
-
-## Scope and Repository Layout
-
-| In scope | Out of scope |
-| :--- | :--- |
-| One offline HTML file that opens with a double-click | Web hosting, databases, or several people editing at once |
-| Text-first cards, ports, lines, and controls | Icon packs, web fonts, or anything loaded from the internet |
-| Offline layout that keeps positions you fixed by hand | Automatic layout inside the browser |
-| One closed JSON format for every diagram | Freehand drawing, or custom code for one diagram |
-| Local checks and PDF export by command | Export or share buttons in the viewer, and PowerPoint export |
-
-| Path | Role |
-| :--- | :--- |
-| [010-docs/](010-docs/README.md) | User guide, tool comparison, screenshots, plan, and decisions |
-| [020-app/](020-app/README.md) | The viewer |
-| [030-diagrams/](030-diagrams/README.md) | Diagram files, their schema, and the authoring rules |
-| [040-scripts/](040-scripts/README.md) | Layout, PDF export, and screenshot scripts |
-| [090-tests/](090-tests/README.md) | Every automated check |
-
-Folder numbers `050-` to `080-` are free for later use.
+- **Use every control and workflow:** [User guide](010-docs/030-user-guide.md)
+- **Commands, pipeline diagram, and folder layout:** [Documentation & contributor reference](010-docs/README.md)
+- **Compare with draw.io, Excalidraw, Mermaid, D2, and tldraw:** [Tool comparison](010-docs/040-tool-comparison.md)
+- **Read the diagram format and samples:** [Diagrams index](030-diagrams/README.md), [authoring rules](030-diagrams/AGENTS.md), and [schema](030-diagrams/010-schema.json)
+- **Change the viewer or scripts:** [Repository rules](AGENTS.md), [viewer architecture](020-app/README.md#architecture-and-how-to-extend), [scripts](040-scripts/README.md), and [checks](090-tests/README.md)
+- **Plan and design decisions:** [Plan](010-docs/010-plan.md) and [decisions](010-docs/020-decisions.md)
 
 ## Creator and License
 
-[Kunal Pathak](https://www.kunal-pathak.com) created DrawMyDiagram and publishes the source at [github.com/kanad13/draw-my-diagram](https://github.com/kanad13/draw-my-diagram). The code uses the [MIT license](LICENSE), so you can use, change, and share it if you keep the copyright notice.
-
-Every package inside the built file uses the MIT, ISC, or BSD-3-Clause license, and the file carries each license text. The built file and each diagram file credit the tool. That credit does not claim that the tool's creator drew your diagrams. Select **i** in the bottom-left bar to see the credit and the licenses.
+[Kunal Pathak](https://www.kunal-pathak.com) created DrawMyDiagram and publishes the source at [github.com/kanad13/draw-my-diagram](https://github.com/kanad13/draw-my-diagram). The code uses the [MIT license](LICENSE). Every package inside `dist/index.html` uses the MIT, ISC, or BSD-3-Clause license, and the file carries each license text. Select **`i`** in the bottom-left bar to view credits and licenses.

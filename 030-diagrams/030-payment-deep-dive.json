@@ -1,0 +1,223 @@
+{
+  "id": "030-payment-deep-dive",
+  "madeWith": {
+    "tool": "DrawMyDiagram",
+    "creator": "Kunal Pathak",
+    "website": "https://www.kunal-pathak.com",
+    "repository": "https://github.com/kanad13/draw-my-diagram"
+  },
+  "title": "Inside Payment",
+  "subtitle": "Linked detail diagram opened from Start Here: Pizza Order",
+  "direction": "LR",
+  "nodes": [
+    {
+      "id": "card-check",
+      "kind": "baseCard",
+      "title": "Card Check",
+      "subtitle": "Validates expiry and billing ZIP",
+      "tag": "STEP 1",
+      "tone": "blue",
+      "status": "active",
+      "metric": "p99 15ms",
+      "details": "Rejects expired cards locally before contacting the fraud engine or bank.",
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left"
+        },
+        {
+          "id": "out",
+          "type": "source",
+          "position": "right"
+        },
+        {
+          "id": "receipt-in",
+          "type": "target",
+          "position": "top"
+        }
+      ],
+      "position": {
+        "x": 40,
+        "y": 40
+      },
+      "width": 240,
+      "height": 116
+    },
+    {
+      "id": "fraud-rules",
+      "kind": "baseCard",
+      "title": "Fraud Rules",
+      "subtitle": "Scores risk and checks velocity",
+      "tag": "RISK",
+      "tone": "violet",
+      "status": "active",
+      "metric": "score < 35",
+      "details": "Flags unusual order sizes, mismatched locations, and repeated declines.",
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left"
+        },
+        {
+          "id": "out",
+          "type": "source",
+          "position": "right"
+        }
+      ],
+      "position": {
+        "x": 500,
+        "y": 205
+      },
+      "width": 240,
+      "height": 116
+    },
+    {
+      "id": "bank-auth",
+      "kind": "baseCard",
+      "title": "Bank Auth",
+      "subtitle": "Requests funds hold from issuer",
+      "tag": "ISSUER",
+      "tone": "amber",
+      "status": "active",
+      "metric": "p99 320ms",
+      "details": "Calls the card network and handles 3D Secure (3DS) verification challenges.",
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left"
+        },
+        {
+          "id": "ok-out",
+          "type": "source",
+          "position": "right",
+          "kind": "labeled",
+          "label": "approved"
+        },
+        {
+          "id": "retry-out",
+          "type": "source",
+          "position": "bottom",
+          "kind": "labeled",
+          "label": "retry"
+        }
+      ],
+      "position": {
+        "x": 960,
+        "y": 195
+      },
+      "width": 321,
+      "height": 136
+    },
+    {
+      "id": "capture",
+      "kind": "baseCard",
+      "title": "Capture Funds",
+      "subtitle": "Confirms settlement and receipt",
+      "tag": "DONE",
+      "tone": "emerald",
+      "status": "success",
+      "metric": "99.4% ok",
+      "details": "Finalizes the charge once the pizza enters the oven.",
+      "handles": [
+        {
+          "id": "in",
+          "type": "target",
+          "position": "left"
+        },
+        {
+          "id": "receipt-out",
+          "type": "source",
+          "position": "top"
+        }
+      ],
+      "position": {
+        "x": 1501,
+        "y": 40
+      },
+      "width": 240,
+      "height": 116
+    },
+    {
+      "id": "retry-queue",
+      "kind": "baseCard",
+      "title": "Retry Queue",
+      "subtitle": "Waits for customer card update",
+      "tag": "QUEUE",
+      "tone": "rose",
+      "status": "warning",
+      "metric": "5m hold",
+      "details": "Sends a prompt asking the customer to try another card before canceling.",
+      "position": {
+        "x": 1501,
+        "y": 228
+      },
+      "width": 240,
+      "height": 116
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-card-fraud",
+      "source": "card-check",
+      "target": "fraud-rules",
+      "sourceHandle": "out",
+      "targetHandle": "in",
+      "kind": "animatedSvg",
+      "label": "check risk",
+      "tone": "blue",
+      "durationSec": 2
+    },
+    {
+      "id": "e-fraud-bank",
+      "source": "fraud-rules",
+      "target": "bank-auth",
+      "sourceHandle": "out",
+      "targetHandle": "in",
+      "kind": "edgeWithButton",
+      "label": "authorize",
+      "buttonLabel": "3DS rule",
+      "tone": "violet",
+      "details": [
+        "Orders over $100 or high risk scores trigger 3D Secure verification.",
+        "Low-risk repeat orders skip the challenge to keep checkout fast."
+      ]
+    },
+    {
+      "id": "e-bank-capture",
+      "source": "bank-auth",
+      "target": "capture",
+      "sourceHandle": "ok-out",
+      "targetHandle": "in",
+      "kind": "animatedSvg",
+      "label": "hold ok",
+      "tone": "emerald",
+      "durationSec": 1.8
+    },
+    {
+      "id": "e-bank-retry",
+      "source": "bank-auth",
+      "target": "retry-queue",
+      "sourceHandle": "retry-out",
+      "targetHandle": "in",
+      "kind": "standard",
+      "label": "soft decline",
+      "tone": "rose",
+      "dashed": true
+    },
+    {
+      "id": "e-capture-receipt",
+      "source": "capture",
+      "target": "card-check",
+      "sourceHandle": "receipt-out",
+      "targetHandle": "receipt-in",
+      "kind": "standard",
+      "label": "receipt",
+      "tone": "emerald",
+      "dashed": true,
+      "details": "Returns the payment confirmation ID back to the checkout flow."
+    }
+  ]
+}
